@@ -1,0 +1,7 @@
+Texture packs used by the vehicle kit (vk2lib.TEXPACK), all CC0 1.0 from ambientCG (https://ambientcg.com):
+  PaintedMetal004  (chipped paint mask + paint relief)
+  Metal032         (steel grain)
+  Rubber004        (tyre rubber grain + relief)
+  Fabric061        (canvas, webbing, uniforms)
+  Scratches003     (fine scratches)
+1K JPG colour / displacement maps, unmodified.
