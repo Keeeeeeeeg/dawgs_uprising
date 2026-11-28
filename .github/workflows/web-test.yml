@@ -1,0 +1,34 @@
+# When the copy of the published web game (web/live) changes: boot it in headless Chromium and run the game's own quick test
+# (web/live/tools/quick-test.js: scripts parse, ?v= fingerprints match, version and changelog agree, menu boots, a Devtest
+# battle with every unit type runs 25 s with no script error). Only the model data the test needs is fetched from Git LFS.
+name: web quick test
+on:
+  push:
+    paths: ['web/live/**', '.github/workflows/web-test.yml']
+  pull_request:
+    paths: ['web/live/**', '.github/workflows/web-test.yml']
+  workflow_dispatch:
+jobs:
+  quick-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Is there a game in web/live yet?
+        id: have
+        run: |
+          if [ -f web/live/index.html ] && [ -f web/live/tools/quick-test.js ]; then echo "yes=1" >> "$GITHUB_OUTPUT"
+          else echo "web/live holds no published game yet: nothing to test"; fi
+      - name: Fetch the model data from Git LFS (data/*.js only)
+        if: steps.have.outputs.yes
+        run: git lfs pull --include "web/live/data/*.js"
+      - uses: actions/setup-node@v4
+        if: steps.have.outputs.yes
+        with:
+          node-version: 20
+      - name: Install Playwright and Chromium
+        if: steps.have.outputs.yes
+        run: npm install --no-save --no-package-lock playwright@1 && npx playwright install --with-deps chromium
+      - name: Quick test
+        if: steps.have.outputs.yes
+        run: node web/live/tools/quick-test.js web/live

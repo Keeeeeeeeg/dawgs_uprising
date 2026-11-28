@@ -32,6 +32,10 @@ Dawgs Uprising is a browser RTS: a single HTML page plus supporting files, publi
 - **Every publish:** bump `GAME_VERSION`; newest-first `CHANGELOG` entry with `by:'<your name>'`; keep a copy of what you published; include every changed supporting file in `files`.
 - **Code safety:** `node --check` every `<script>` block; never put a `//` comment mid-line with code after it (this has broken the game many times); every gameplay number in `BALANCE`; test the SIM headless (`G.update(.25)` steps). Game code lives inside the battle boot function, so the menu (`MenuBG`) can't call `vkMesh`/`RIMU` etc.
 - **Afterwards,** update `roadmap.md` and `handoff.md` (here and in the project).
+- **(2026-11-28) Keep the repo in step:** after a publish, copy the published files into `web/live/` in this repo, commit
+  "`<version> <name>`", tag `v<version>` and open a pull request (a Claude chat on this repo does it itself; `CLAUDE.md` has the
+  steps). Before a change, `tools/claude_pipeline/sync_check.py` shows anything published without a commit. CI checks every push
+  (`tools/repo_guard.py`: no raw Sonniss audio, no secrets, no huge non-LFS files) and runs the quick test when `web/live/` changes.
 
 ## Working with Keegan
 - He likes question rounds before work and high-quality stills before anything goes in the game.

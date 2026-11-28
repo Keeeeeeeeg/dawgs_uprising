@@ -1,0 +1,11 @@
+# Every push and pull request: no raw library audio (Sonniss), no secrets, no huge files outside Git LFS.
+name: guard
+on:
+  push:
+  pull_request:
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4          # LFS files stay as pointers: no LFS bandwidth used
+      - run: python3 tools/repo_guard.py

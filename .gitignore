@@ -37,3 +37,29 @@ desktop.ini
 .vscode/
 .idea/
 *.swp
+
+# Python caches
+__pycache__/
+*.pyc
+
+# Blender review renders, bake outputs and hole checks: the scripts make them again. Keep a still someone needs in docs/.
+blender/**/out/
+blender/**/look/
+blender/**/holes/
+
+# Raw sound libraries (Sonniss GDC bundles and the like): licensed for use in the game, never for redistribution.
+# This repo is public. Processed game sounds live in the game (web/live/sfx, unity-slice/Assets/Dawgs/Audio).
+sfx_refs/
+**/sonniss/
+**/Sonniss/
+**/*Sonniss*/
+
+# Secrets never go in git
+.env
+.env.*
+*.pem
+*.key
+credentials*.json
+
+# Node (the web quick test installs Playwright locally)
+node_modules/
