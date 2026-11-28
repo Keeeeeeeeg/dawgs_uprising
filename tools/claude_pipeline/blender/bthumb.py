@@ -24,7 +24,7 @@ UNITS = {
   'flagb':  [('flagb2', 0, 0), ('officer', .85, .8)],
   'bmar':   [('bmBreach', 0, 0), ('bmShot', .95, -.75), ('bmShotB', .95, .75)],
   'marine': [('bmShot', 0, 0)], 'marineB': [('bmBreach', 0, 0)], 'crew': [('rifle', 0, 0)],
-  'ltank': [('V:ltank', 0, 0)], 'mtank': [('V:mtank', 0, 0)], 'htank': [('V:htank', 0, 0)], 'aagun': [('V:aa1', 0, 0)], 'tech': [('V:tech', 0, 0)], 'rover': [('V:rover', 0, 0)], 'flak': [('V:flak', 0, 0)], 'sam': [('V:sam', 0, 0)], 'qaa': [('V:qaa', 0, 0)],
+  'ltank': [('V:ltank', 0, 0)], 'mtank': [('V:mtank', 0, 0)], 'htank': [('V:htank', 0, 0)], 'aagun': [('V:aa1', 0, 0)], 'tech': [('V:tech', 0, 0)], 'rover': [('V:rover', 0, 0)], 'flak': [('V:flak', 0, 0)], 'sam': [('V:sam', 0, 0)], 'qaa': [('V:qaa', 0, 0)], 'how': [('V:how', 0, 0)],
 }
 VD = (.95, .72, 1.25)                       # the game's thumbnail view (from the subject toward the camera, game axes)
 _h = math.hypot(VD[0], VD[2]); TOW = (VD[0]/_h, VD[2]/_h); RIGHT = (VD[2]/_h, -VD[0]/_h)
@@ -118,8 +118,13 @@ def build_kit(t, mode, depth, lat):
 def build_veh(t, mode):
     T = VTEX[t]; x = T['tex'] + '_v'; b = SITE + '/tex/veh/' + x; obs = []
     mat = material('v_' + x, b + '_c.jpg', b + '_n.jpg', b + '_m.png', (1.1, 1.05, .88), mode)
+    TK = {q[0] for q in T.get('trk', [])}; tb = SITE + '/tex/veh/' + T['rig'].get('trkTex', T['tex']) + '_t'
+    if TK and not os.path.exists('/tmp/claude-0/black_m.png'):
+        from PIL import Image as _I; _I.new('RGB', (8, 8), 0).save('/tmp/claude-0/black_m.png')
     for part, d in T['parts'].items():
         if part.endswith('L') and part in ('hullL', 'turretL'): continue
+        if part in TK and os.path.exists(tb + '_c.jpg'):   # (how) the track loops: the tread strip, not the atlas
+            V, NN, UV = dec(d); obs.append(mesh_obj(t + '_' + part, V, NN, UV, material('t_' + tb, tb + '_c.jpg', tb + '_n.jpg', '/tmp/claude-0/black_m.png', (1.1, 1.05, .88), mode))); continue
         if part in ('sam', 'samMast'): pass
         # a site's ground sheet, cable runs and tyre tracks lie flat on the ground: they read as ground in a battle, as floating
         # strips in a picture with no ground, so they stay out of it

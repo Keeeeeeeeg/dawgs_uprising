@@ -16,6 +16,9 @@ for o in list(sc.objects): bpy.data.objects.remove(o, do_unlink=True)
 sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'
 C.prep_mats(mod.PREFIX, mod.PAL)
 out = V.build(K, mod.model); hi, lo = out['hi'], out['lo']; C.remap(mod.PREFIX, hi + lo)
+TRK = []   # (how2) track loops: their own strip UVs for the game's scrolling tread texture; not in the atlas, not baked
+if hasattr(mod, 'tracks'):
+    TRK = mod.tracks(lo[0].users_collection[0], False); C.remap(mod.PREFIX, [o for o, L in TRK])
 V.studio((0, 0, 1.6), 12)                                       # (the floor: contact shading in the AO)
 vl = bpy.context.view_layer; by = {o['grp']: o for o in lo}
 
@@ -69,7 +72,10 @@ lod = V.coll(K.upper() + '_LOD', V.coll(K.upper()), clear=True)
 lods = {n: V.join([by[p] for p in ps], n, lod, ratio=r) for n, (ps, r) in mod.LODS.items()}
 parts = {n: V.export_part(by[n]) for n in mod.EXPORT}
 for n, o in lods.items(): parts[n] = V.export_part(o)
-json.dump({'tex': K, 'parts': parts, 'rig': mod.rig()}, open(os.path.join(OUT, K + '.json'), 'w'), separators=(',', ':'))
+for o, L in TRK: parts[o['grp']] = V.export_part(o)
+J = {'tex': K, 'parts': parts, 'rig': mod.rig()}
+if TRK: J['trk'] = [[o['grp'], 'hull', round(L, 4)] for o, L in TRK]
+json.dump(J, open(os.path.join(OUT, K + '.json'), 'w'), separators=(',', ':'))
 log('exported', {k: v['n'] for k, v in parts.items()})
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, K + '_baked.blend'))
 log('done')
