@@ -1,78 +1,56 @@
 # Dawgs Uprising
 
-RTS, being ported from the single-file HTML game (v22.5) to **Godot 4.7.2**.
-This repo is the source of truth for the whole team.
+A browser RTS. The playable game is a shared claude.ai artifact (the web prototype, version 26.8x in late November 2026); its
+vehicles are modelled in Blender; the port to Unity is in `unity-slice/`. This repo is the team's source of truth for
+everything except the published artifact itself, and `web/live/` is where a copy of that is kept.
 
 ```
-godot/    Godot project (open godot/project.godot)
-blender/  Blender source files (.blend, via Git LFS)
-web/      The original single-file HTML game, kept for reference
+web/live/        copy of the published web game, one commit + tag (v26.xx) per publish  (see web/live/README.md)
+web/             older reference builds (v22.5 single file, fort textures, code snapshots)
+blender/veh2/    Blender-modelled vehicles: kit, models, bakers, weathering
+blender/scripts/ other Blender scripts (fortifications, unit pictures)
+tools/claude_pipeline/  helpers for making web versions (patch scripts, tests, Blender pack/thumb), setup and checks
+tools/           port helpers (balance extraction, web maths/paths/terrain tables)
+unity-slice/     the Unity 6 port (Test Town skirmish)
+godot/           the earlier Godot 4.7.2 port
+docs/            handoff, roadmap, team playbook, plans
+CLAUDE.md        instructions every Claude chat on this repo reads first
 ```
 
 ## Setup
 
-1. Install **Godot 4.7.2** (standard build, not .NET): https://godotengine.org/download
-2. Install **Git LFS** once per machine: https://git-lfs.com, then run
-   ```
-   git lfs install
-   ```
-3. Clone:
-   ```
-   git clone https://github.com/Keeeeeeeeg/dawgs_uprising.git
-   cd dawgs_uprising
-   git lfs pull
-   ```
-4. Open Godot, click **Import**, and pick `godot/project.godot`.
-5. Press **F5** to run. The first open takes a moment while Godot builds its `.godot/` cache.
+1. Install **Git LFS** once per machine (https://git-lfs.com) and run `git lfs install`. Big binary files (images, audio,
+   `.blend`, fonts, and the web game's big generated data files) go through LFS automatically.
+2. Clone with GitHub Desktop or `git clone https://github.com/Keeeeeeeeg/dawgs_uprising.git`.
+   LFS storage and downloads count against the repo owner's GitHub quota, so on a machine that only needs some of the big files
+   clone with `GIT_LFS_SKIP_SMUDGE=1` and fetch what you need: `git lfs pull --include "web/live/data/*.js"`.
+3. Unity: open `unity-slice/` with Unity 6. Godot: open `godot/project.godot` with Godot 4.7.2 (standard build).
 
 ## Team rules
 
-- **Pull before you start.** `git pull` every time you sit down, before touching anything.
-- **Push when you're done.** Small commits with clear messages, e.g. `sim: port orderMove pathing`.
-- **One person per scene file.** `.tscn` files merge badly. Claim a scene in the team chat before editing it, and say when you're finished.
-- **Never commit `.godot/`.** It's in `.gitignore`. If it ever shows up in `git status`, stop and ask.
-- **No numbers in engine code.** Every gameplay number goes in `godot/data/balance.json` (the old `BALANCE` object).
-- **The SIM never touches rendering.** Nothing under `godot/sim/` may use nodes, scenes, input or the renderer.
-- Big binary files (`.blend`, `.glb`, images, audio, fonts) go through Git LFS automatically. Check `git lfs ls-files` if unsure.
+- **Pull before you start, push when you're done.** Small commits with clear messages.
+- **Changes go through a pull request into `main`** (Claude chats always work on a `claude/<topic>` branch). Keegan approves
+  designs; GitHub's review is the place to do it.
+- **After every publish of the web game,** commit the published files into `web/live/` and tag the version (Claude does this
+  as part of the publish; see `CLAUDE.md`).
+- **Never commit raw sound libraries** (Sonniss GDC bundles: licensed for use in the game, not for redistribution) or anything
+  with passwords, keys or tokens. CI checks for both.
+- **No review renders or caches in git:** Blender `out/` and `look/` folders and `__pycache__` are ignored.
+- **One person per scene file** (`.tscn`, `.unity`): they merge badly. Claim it in the team chat first.
+- **Set your commit email to GitHub's private no-reply address** (GitHub > Settings > Emails > "Keep my email addresses private";
+  in GitHub Desktop: File > Options > Git). This repo is public, and commits show the author's email.
 
-## Project layout (godot/)
+## Checks (GitHub Actions)
 
-| Folder | Web version equivalent | Rule |
-|---|---|---|
-| `sim/` | SIM script | Pure logic. `RefCounted` only, no `Node`, deterministic, seeded RNG. Use `dmath.gd` for sin/cos/atan2/pow/hypot/round, and plain floats or `[x, z]` arrays, never `Vector2`/`Vector3` (32-bit). |
-| `render/` | Renderer and HUD script | Reads SIM state, draws it. Never changes the SIM directly; sends commands. |
-| `menus/` | Menus and campaign script | Main menu, battle setup, campaign, settings, changelog. |
-| `data/` | `BALANCE` and map/army data | `balance.json`, `maps.json`, `mapgen.json`, `factions.json`, `version.json` (version and changelog). |
-| `tests/` | Node headless harness | Headless SIM checks (see below). |
+- `guard` on every push and pull request: `python3 tools/repo_guard.py` fails on raw audio outside the Unity audio folder,
+  Sonniss folders, likely secrets and files over 50 MB that aren't in LFS, and warns about caches and files over 10 MB.
+- `web quick test` when `web/live/` changes: boots the game in headless Chromium and runs a Devtest battle
+  (`web/live/tools/quick-test.js`), fetching only the model data it needs from LFS.
 
-Other folders: `web/` holds the web game the port is based on (v22.5, frozen during the port), and `tools/extract_balance.js` regenerates balance numbers from it without running it.
+## The Godot port (earlier work)
 
-**Run the tests:** open `tests/run_tests.tscn` and press **F6**, or from the repo root:
-```
-godot --headless --path godot res://tests/run_tests.tscn
-```
-It prints `TESTS PASSED n/n` when everything is fine. Run it before every push. A check that crashes counts as a failure. If the run never finishes, a script failed to compile: look in the Debugger's **Errors** tab.
-
-**Commit the `.uid` files.** Godot 4.7 writes a `something.gd.uid` next to each script the first time it opens the project. They belong in git; `.godot/` does not.
-
-## Port status
-
-- [x] Repo, LFS and folder setup
-- [x] Godot project skeleton (30/30 tests pass in Godot 4.7.2) (sim / render / menus / data)
-- [x] SIM phase 1: exact maths, maps, terrain, pathfinding, spatial hash, unit/base tables (identical to web v22.5)
-- [ ] SIM: core loop, units, orders, movement, combat
-- [ ] SIM: zones, base types, capture, garrisons
-- [ ] SIM: walls, gates, team grids, manning
-- [ ] SIM: air (airbase cycle, carriers), naval
-- [ ] SIM: AI (`aiThink`, `carrierAI`)
-- [ ] SIM: fog of war
-- [ ] SIM: determinism check (`stateHash` matches across runs)
-- [ ] Renderer: terrain, camera, units, buildings
-- [ ] Renderer: Blender models (HQ, Fortress, light perimeters)
-- [ ] Renderer: effects, scorch, tone mapping, art direction
-- [ ] HUD: selection, command bar, minimap
-- [ ] Menus: main menu, battle setup, settings, changelog
-- [ ] Campaign: ocean of continents, carrier fleets
-- [ ] Tutorial (Training Grounds)
-- [ ] Music rotation
-- [ ] Multiplayer (lockstep, rejoin)
+The first port, `godot/`: open `godot/project.godot` in Godot 4.7.2. Tests: open `tests/run_tests.tscn` and press F6, or
+`godot --headless --path godot res://tests/run_tests.tscn` (prints `TESTS PASSED n/n`). Rules from that work: every gameplay
+number in `godot/data/balance.json`; nothing under `godot/sim/` touches nodes, scenes, input or the renderer; commit the `.uid`
+files, never `.godot/`. The SIM phase 1 (exact maths, maps, terrain, pathfinding, spatial hash, unit/base tables) matches web
+v22.5.
