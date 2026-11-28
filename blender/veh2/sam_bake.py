@@ -17,6 +17,9 @@ sam2.prep_mats()
 out = V.build('sam', sam2.sam); hi, lo = out['hi'], out['lo']; sam2.remap(hi + lo)
 V.studio((0, 0, 1.6), 12)                                       # (the floor: contact shading in the AO)
 vl = bpy.context.view_layer; by = {o['grp']: o for o in lo}
+# (26.78) every face points outward: the lofted cab, its roof and the radar panels' frames were built inside out, and the game
+# draws front faces only, so you could see through them (Andrew, 2026-11-28)
+
 def select(objs, active):
     vl.update()
     for o in sc.objects: o.select_set(False)
@@ -43,12 +46,18 @@ def strip_hidden(o):
                     if not h.tag: h.tag = True; st.append(h)
         comps.append(cur)
     info = []
+    # (26.78) only a CLOSED solid can hide a face: the ray-parity test reads an open shell (the cab's lofted body, a radar panel's
+    # frame) as "inside" all over, which stripped the cab roof and the panels' rims and left holes you could see through
+    def closed(cf):
+        s = set(cf)
+        return all(len(e.link_faces) == 2 and all(h in s for h in e.link_faces) for f in cf for e in f.edges)
     for cf in comps:
+        if not closed(cf): info.append(None); continue
         vs = list({v for f in cf for v in f.verts}); ix = {v: i for i, v in enumerate(vs)}
         tree = BVHTree.FromPolygons([v.co.copy() for v in vs], [[ix[v] for v in f.verts] for f in cf])
         lo_ = Vector([min(v.co[i] for v in vs) for i in range(3)]); hi_ = Vector([max(v.co[i] for v in vs) for i in range(3)])
         info.append((tree, lo_, hi_))
-    DIRS = [Vector((.577, .571, .583)).normalized(), Vector((-.62, .35, -.7)).normalized()]
+    DIRS = [Vector((.577, .571, .583)).normalized(), Vector((-.62, .35, -.7)).normalized(), Vector((.31, -.83, .46)).normalized()]
     def inside(tree, p):
         for d in DIRS:
             n = 0; q = p.copy()
@@ -58,6 +67,7 @@ def strip_hidden(o):
                 n += 1; q = hit[0] + d * 1e-5
             if n % 2 == 0: return False
         return True
+    allT = BVHTree.FromBMesh(bm); import orient
     kill = []
     for ci, cf in enumerate(comps):
         for f in cf:
@@ -66,13 +76,24 @@ def strip_hidden(o):
             pts = [p + nrm * .004 for p in pts]
             ok = True
             for p in pts:
-                if not any(k != ci and all(lo_[i] - 1e-4 <= p[i] <= hi_[i] + 1e-4 for i in range(3)) and inside(tree, p) for k, (tree, lo_, hi_) in enumerate(info)):
+                if not any(I is not None and k != ci and all(I[1][i] - 1e-4 <= p[i] <= I[2][i] + 1e-4 for i in range(3)) and inside(I[0], p) for k, I in enumerate(info)):
                     ok = False; break
+            if ok:   # (26.78) and it really can't be seen: no ray from it, over the hemisphere it faces, gets out of the part
+                for p in pts:
+                    if any(allT.ray_cast(p, d)[0] is None for d in orient._dirs(nrm, 24)): ok = False; break
             if ok: kill.append(f)
+    if os.environ.get('DEBUGSTRIP') and o.name == 'hull_lo':
+        for f in kill:
+            c = f.calc_center_median()
+            if c.z > 2.2 and c.x > -.5: print('KILL', [round(v, 2) for v in c], [round(v, 2) for v in f.normal], round(f.calc_area(), 3), len(f.verts))
     n0 = len(bm.faces); bmesh.ops.delete(bm, geom=kill, context='FACES_ONLY'); bm.to_mesh(o.data); bm.free(); o.data.update()
     return n0, len(kill)
-for o in lo:
+# (26.78) OFF by default: its inside test deleted faces you can see (big panels of the cab's sides and roof, the radar panels'
+# rims), leaving holes in the game model (Andrew, 2026-11-28). STRIP=1 turns it back on.
+for o in (lo if os.environ.get('STRIP') else []):
     n0, k = strip_hidden(o); log('hidden faces', o.name, '%d of %d' % (k, n0))
+if os.environ.get('STRIP_ONLY'):   # (check the game model for holes without baking)
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'sam_strip.blend')); sys.exit(0)
 
 # ---- UVs: one atlas for every part of the game model. The wheels on each side are the same wheel: the first one on each side is
 # unwrapped and the other three share its UVs (more texels for the rest)

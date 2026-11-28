@@ -129,17 +129,108 @@ def edge_bolts(P, pl, a0, a1, b0, b1, step, d, inset=.035, r=.012, mat='metal'):
         b = b0 + (b1 - b0) * j / nb; pts += [(a0 + inset * math.copysign(1, a1 - a0), b), (a1 - inset * math.copysign(1, a1 - a0), b)]
     bolt_row(P, pl, pts, d, r, mat)
 
-# ---------------------------------------------------------------- paints: the Heavy AA's own copies of the kit's (sam_<name>)
+# ---------------------------------------------------------------- paints: the Heavy AA's own weathered copies of the kit's (sam_<name>)
+# Andrew (2026-11-28): "add some rust on it, similar to the pillbox": the pillbox's weathering (chips to bare steel along the edges,
+# rust eating in from the edges and corners and running down the walls, faded patches, grime), on the concept's grey olive.
+# Stills do it in the shader; for the game the bake takes the clean paint plus the ingredients and sam_weather.py mixes it in.
 SAMPAL = {'paint': (.092, .098, .07)}      # the concept's grey olive
+WEATHER = {'paint': dict(rust=.75, chips=1.0), 'dark': dict(rust=.5, chips=.6), 'plate': dict(rust=.45, chips=.8), 'team': dict(rust=.45, chips=.8),
+           'olive': dict(rust=.25, chips=.5), 'steel': dict(rust=.6, chips=0), 'hazard': dict(rust=.3, chips=1.0), 'mesh': dict(rust=.6, chips=0),
+           'black': dict(rust=.25, chips=.3), 'red': dict(rust=.3, chips=.9), 'metal': dict(rust=.4, chips=0)}
+EDGE_AO = .015
+def weather(m, rust=1.0, chips=1.0, stain=False, plain=False):
+    """(from pillbox.py) a copy of a kit paint, weathered: chips, rust, streaks, faded patches, grime.
+       Stills of the HIGH model (mode 0) do it all in the shader, with AO nodes for the edges and corners. AO nodes don't bake
+       (in a bake they came out fully occluded: every face rusted), so for the game the bake writes the CLEAN paint (mode 2)
+       plus the ingredients, each baked on the game model itself: mode 4 how much of each (rust/2, chips/2, stain 1 or plain .5),
+       mode 5 noises (blotch, fine, streak), mode 6 noises (fade, dirt, where streaks run), mode 7 the face normals; then
+       pillbox_weather.py (numpy, in the cloud) finds the edges (UV island borders and creases), takes the corners from the
+       baked AO, and mixes the same recipe into the colour map."""
+    nt = m.node_tree; N = nt.nodes; L = nt.links
+    bs = next(n for n in N if n.type == 'BSDF_PRINCIPLED'); c = bs.inputs['Base Color'].links[0].from_socket
+    ems = [n for n in N if n.type == 'EMISSION']
+    ea = next(n for n in ems if n.inputs[0].is_linked and n.inputs[0].links[0].from_socket == c)
+    P = next(n for n in N if n.type == 'TEX_COORD').outputs['Object']
+    mg = next(n for n in N if n.type == 'GROUP' and n.node_tree and n.node_tree.name == V.MODE_NG).outputs[0]
+    mo = next(n for n in N if n.type == 'OUTPUT_MATERIAL'); last = mo.inputs['Surface'].links[0].from_socket
+    for a in [n for n in N if n.type == 'AMBIENT_OCCLUSION']:   # the kit's own AO wear and grime off: the first mix each feeds
+        todo = [a]; seen = set()
+        while todo:
+            x = todo.pop()
+            for o in x.outputs:
+                for l in o.links:
+                    y = l.to_node
+                    if y.name in seen: continue
+                    seen.add(y.name)
+                    if y.type == 'MIX':
+                        for l2 in list(y.inputs[0].links): L.remove(l2)
+                        y.inputs[0].default_value = 0.0
+                    else: todo.append(y)
+    def nd(t, **kw):
+        n = N.new(t); n.location = (1600, -1600)
+        for k, v in kw.items(): setattr(n, k, v)
+        return n
+    def link(x, sock):
+        if isinstance(x, (int, float)): sock.default_value = x
+        elif isinstance(x, tuple): sock.default_value = x if len(x) == 4 else (*x, 1)
+        else: L.new(x, sock)
+    def noise(scale, detail=6, rough=.6, sc3=None):
+        n = nd('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = scale; n.inputs['Detail'].default_value = detail; n.inputs['Roughness'].default_value = rough
+        if sc3:
+            mp = nd('ShaderNodeMapping'); mp.inputs['Scale'].default_value = sc3; L.new(P, mp.inputs['Vector']); L.new(mp.outputs[0], n.inputs['Vector'])
+        else: L.new(P, n.inputs['Vector'])
+        return n.outputs['Fac']
+    def op(o, a, b=0.0, clamp=True):
+        n = nd('ShaderNodeMath', operation=o, use_clamp=clamp); link(a, n.inputs[0]); link(b, n.inputs[1]); return n.outputs[0]
+    def ss(x, a, b):
+        n = nd('ShaderNodeMapRange', interpolation_type='SMOOTHSTEP'); n.inputs[1].default_value = a; n.inputs[2].default_value = b; link(x, n.inputs[0]); return n.outputs[0]
+    def mix(f, a, b):
+        n = nd('ShaderNodeMix', data_type='RGBA'); link(f, n.inputs[0]); link(a, n.inputs[6]); link(b, n.inputs[7]); return n.outputs[2]
+    def rgb(r, g, b):
+        n = nd('ShaderNodeCombineColor'); link(r, n.inputs[0]); link(g, n.inputs[1]); link(b, n.inputs[2]); return n.outputs[0]
+    def ao(dist, inside):
+        n = nd('ShaderNodeAmbientOcclusion', inside=inside, only_local=True, samples=16); n.inputs['Distance'].default_value = dist
+        return op('SUBTRACT', 1.0, n.outputs['AO'])
+    # ---- the ingredients (the same noises the stills use)
+    nb = noise(2.2, 6, .62); nf = noise(17, 8, .7)
+    geo = nd('ShaderNodeNewGeometry'); sz = nd('ShaderNodeSeparateXYZ'); L.new(geo.outputs['Normal'], sz.inputs[0])
+    vert = op('SUBTRACT', 1.0, ss(op('ABSOLUTE', sz.outputs[2], 0, False), .3, .7))                             # walls, not tops
+    nsN = noise(1.0, 4, .5, (20, 20, .6)); spN = noise(.9, 3, .5)                                           # streak noise, where streaks run
+    streak = op('MULTIPLY', op('MULTIPLY', ss(nsN, .58, .7), ss(spN, .54, .7), False), vert)                     # a few runs, not rain
+    fadeN = noise(1.1, 4, .55); dirtN = noise(1.7, 5, .6); rcN = noise(7, 5)
+    tn = nd('ShaderNodeVectorMath', operation='MULTIPLY_ADD'); L.new(geo.outputs['True Normal'], tn.inputs[0]); tn.inputs[1].default_value = (.5, .5, .5); tn.inputs[2].default_value = (.5, .5, .5)
+    amounts = (0.0, 0.0, .5) if plain else (rust / 2, chips / 2, 1.0 if stain else 0.0)
+    pick = (0.0, 0.0, 0.0)
+    for k, col in ((4, amounts), (5, rgb(nb, nf, nsN)), (6, rgb(fadeN, dirtN, spN)), (7, tn.outputs[0])):   # (raw noises: the cloud spreads and thresholds them)
+        pick = mix(op('COMPARE', mg, float(k)), pick, col)
+    es = nd('ShaderNodeEmission'); L.new(pick, es.inputs[0])
+    ms = nd('ShaderNodeMixShader'); L.new(op('GREATER_THAN', mg, 3.5), ms.inputs[0]); L.new(last, ms.inputs[1]); L.new(es.outputs[0], ms.inputs[2]); L.new(ms.outputs[0], mo.inputs['Surface'])
+    if plain: return m
+    # ---- the stills (mode 0): the recipe in the shader
+    e = ao(EDGE_AO, True); cr = ao(.28, False)   # (Heavy AA: a shorter edge reach, its armour is thin plates on the body)
+    chipM = op('MULTIPLY', ss(op('MULTIPLY', e, op('ADD', nf, .15, False), False), .16, .3), chips)             # bare steel on the edges
+    rustA = ss(op('MULTIPLY', op('ADD', op('MULTIPLY', e, 1.6, False), op('MULTIPLY', cr, 1.3, False), False), nb, False), .27, .55)
+    rustM = op('MULTIPLY', op('MAXIMUM', rustA, op('MULTIPLY', streak, .8)), rust)
+    fade = op('MULTIPLY', ss(fadeN, .48, .78), .55); dirt = op('MULTIPLY', ss(dirtN, .5, .8), .5)
+    hs = nd('ShaderNodeHueSaturation'); hs.inputs['Value'].default_value = 1.45; hs.inputs['Saturation'].default_value = .8; L.new(c, hs.inputs['Color'])
+    w = mix(dirt, mix(fade, c, hs.outputs[0]), (.045, .04, .03))
+    w = mix(op('MULTIPLY', ss(cr, .15, .7), .55), w, (.03, .028, .022))
+    rc = mix(rcN, (.05, .02, .009), (.2, .068, .018)) if not stain else mix(rcN, (.07, .066, .06), (.13, .1, .075))
+    w = mix(chipM, w, (.16, .15, .135)); w = mix(rustM, w, rc)
+    is2 = op('COMPARE', mg, 2.0)
+    L.new(mix(is2, w, c), bs.inputs['Base Color']); L.new(c, ea.inputs[0])                                       # mode 2 bakes it clean
+    rg = nd('ShaderNodeMapRange'); link(rustM, rg.inputs[0]); rg.inputs[3].default_value = bs.inputs['Roughness'].default_value; rg.inputs[4].default_value = .92
+    L.new(rg.outputs[0], bs.inputs['Roughness'])
+    return m
+
 def prep_mats():
+    """fresh copies of the kit's paints for the Heavy AA (sam_<name>), weathered (or plain), added to the kit's slots"""
     for n in V.MATS:
         old = bpy.data.materials.get('sam_' + n)
         if old: bpy.data.materials.remove(old)
         m = V.mat_get(n).copy(); m.name = 'sam_' + n
         for r in [x for x in m.node_tree.nodes if x.type == 'RGB'][:1]: r.outputs[0].default_value = (*SAMPAL.get(n, V.PAL[n][0]), 1)
-        for a in m.node_tree.nodes:   # edge wear: only real edges (the panels are thin plates on the body)
-            if a.type == 'AMBIENT_OCCLUSION' and a.inside: a.inputs['Distance'].default_value = .01
-        V.xmat('sam_' + n, m)
+        V.xmat('sam_' + n, weather(m, **WEATHER.get(n, {'plain': True})))
 
 def remap(objs):
     tab = {V.MI[n]: V.MI['sam_' + n] for n in V.MATS}
