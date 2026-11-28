@@ -1,0 +1,61 @@
+# Dawgs Uprising: handoff for a new Claude chat (2026-11-28, after 26.80)
+
+Written by Claude at the end of a long session with Andrew. Read this first, then work from the live artifact and this folder.
+
+## Where things are
+- **The live game**: the shared claude.ai artifact https://claude.ai/code/artifact/f19e611d-226f-4d81-b847-d27ca14a589b
+  (short link claude.ai/artifact/WqVeoPojxcumQAcHMH8c82). Shared with the org; others (Keegan, Chris, other Claude
+  sessions) also publish to it. Live version at handoff: **26.80 "Flak Season"** (artifact version id 1795896643-507c).
+- **The repo**: `Keeeeeeeeg/dawgs_uprising` (Keegan's), Andrew's clone at `C:\Users\andre\Documents\GitHub\dawgs_uprising`.
+  The game itself is NOT kept in the repo (only snapshots: `web\26.79\` = code of 26.79). Blender sources are in `blender\veh2\`.
+  Andrew commits/pushes with GitHub Desktop (Claude has no git/shell on his PC, only file read/write).
+- **This folder** (`tools\claude_pipeline\`): the helpers the old cloud workspace used (it is gone in a new chat).
+
+## Standing rules (from Andrew)
+- You may keep going with the next changes and publish as you go. Every publish:
+  bump GAME_VERSION and add a newest-first CHANGELOG entry (`by:'Andrew'`, today's date) in js/menus.js;
+  run the quick test (`tools/quick-test.js` inside the artifact; publish only on PASS; it can flake on slowness, rerun);
+  re-read the live artifact first and build on its current files (others publish too); never pass `capabilities`.
+- Keegan approves designs: never say he approved something. Don't reproduce brand/franchise insignia (e.g. left the eagle
+  emblem off the Light AA). Downloads need Andrew's OK (texture/sound packs are fine). Never handle passwords/keys/tokens.
+  Raw Sonniss sound files never go in the public repo. Andrew's email is private.
+- Git commit messages end with Co-Authored-By / Claude-Session lines when Claude writes commits.
+
+## How a version is made (the old pipeline)
+1. Get the live site locally: read the artifact (page) and its js files with the Artifact tool (paths js/sim.js, js/battle.js,
+   js/menus.js, js/editor.js ...; big assets data/*.js, tex/... only when needed). Build a site folder: index.html + js/ + data/ + tex/.
+2. Change it with a patch script (examples in `patches/`): `dsite.py` (Site: loads index.html + js/*.js, `rep()` replaces an
+   anchor that must be unique, `save()`, `stamp()` sets each script tag's ?v= to the file's hash) and `common.py`
+   (`bump()` = new version + changelog entry). Pattern: `copy_site(src, dst); S=Site(dst); S.f['js/menus.js'], nv = bump(...); S.rep(old, new); S.save(); S.stamp()`.
+3. Test: `node tools/quick-test.js <site> --assets <site>`; Playwright screenshots in `tests/` (tshot/wshot = Great Isthmus views,
+   vis*/visr/visa = Devtest close-ups of a unit, wpath = pathing checks, wrun = all-AI battle for errors). Serve with
+   `python3 -m http.server 8777 --bind 127.0.0.1` from the folder holding the site.
+4. Publish with the Artifact tool to the artifact URL: file_path = the page, `files` = only the changed files (js/..., tex/...).
+   Read the live page in full first; if refused because files changed, re-read them, re-apply the change, publish again.
+   Changed textures need cache versions: `VK_TEXV` entries in battle.js (tex/veh/<key>_v_*), `BT_V` (unit pictures tex/thumbs/<key>.webp),
+   and the index.html FILES entry for tex/veh/vtex2.js (?v= hash + byte size). The *_patch.py scripts for vehicles do this.
+
+## Blender vehicles (the current way to make them)
+Modelled from Andrew's concept sheets as real geometry, small detail baked into the game model's normal map, weathered like
+the Pillbox. Sources in the repo `blender\veh2\`: `vk2lib.py` (kit), `sam2.py` (Heavy AA + shared helpers + `weather()`),
+`rover2.py` (Construction Rover), `flak2.py` (Medium AA), `qaa2.py` (Light AA), `vehcommon.py` (paint copies, wheel, spring, barrel).
+- Build/look (cloud bpy 5.x, Cycles CPU): `blender/build.py <module>` then `blender/look.py` renders (env MOD, PFX).
+- Bake: `MOD=flak2 AOS=32 python3 veh_bake.py 2048` (~12-20 min; no hidden-face stripping: it caused see-through holes).
+  Rover/Heavy AA have their own `rov_bake.py` / `sam_bake.py`. Then weather: `pack/veh_weather.py out <key>` (or rov_/sam_weather).
+- Pack into a site: `blender/pack.py <bake out> <site> <key...>` -> tex/veh/<key>_v_*.jpg/png + tex/veh/vtex2.js;
+  unit picture: `blender/thumb.sh <site> <key>` (uses bthumb.py; fix its /home/claude paths). Then a patch like `patches/aa2_patch.py`.
+- Hole check: `blender/holes_render.py` (game model, back faces culled, magenta behind) before publishing.
+
+## Recent versions (this session)
+26.73 Heavy AA rebuilt + rust · 26.74 silhouette strategic-zoom icons · 26.75/26.76 (other sessions: oil & snow, map editor)
+· 26.77 Great Isthmus: Crossway's city wall moved out round the whole city (walls.townBig, map `bigWalls`) · 26.78 Heavy AA
+see-through holes fixed · 26.79 Construction Rover rebuilt · 26.80 Medium AA (MAA-88) + Light AA rebuilt.
+
+## Open items / ideas
+- Wheels don't spin on any vehicle (they only spring up/down). Cheap fix offered: turn each wheel part by ground speed in vkMesh's
+  frame (battle.js, `ud.wheels`) and add the rover's wheels (rover branch adds them statically). Andrew hasn't said yes yet.
+- Crossway's great wall has one gate; offered more gates. Rover boom reads greyish in snowy light (texture is sand).
+- Strategy agreed in discussion: keep the web game as the gameplay prototype; keep making vehicles in Blender (they port to Unity);
+  only cheap visual fixes in the web game; port to Unity (repo `unity-slice`) once the design settles. Option: export Unity-ready
+  files from each bake.
+- Andrew to commit/push in GitHub Desktop: blender\veh2 new scripts, web\26.79 snapshot, tools\claude_pipeline (this folder).

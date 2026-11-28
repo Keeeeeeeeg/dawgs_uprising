@@ -1,0 +1,24 @@
+// node wpath.js <url>: Great Isthmus, Crossway's great wall: can troops walk in through the gate, round to the posts, is the far side shut?
+const { chromium } = require('playwright');
+(async () => { const b = await chromium.launch({ args: ['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'] });
+  const p = await b.newPage({ viewport: { width: 800, height: 480 } });
+  await p.addInitScript(() => { window.__dawgsTest = true; window.__errs = []; addEventListener('error', e => window.__errs.push(String(e.error && e.error.stack || e.message))); });
+  p.on('pageerror', e => console.log('pageerror:', String(e.stack || e).slice(0, 600)));
+  await p.route(/\.(mp3|ogg|wav|mp4)(\?|$)/, r => r.abort());
+  await p.goto(process.argv[2], { waitUntil: 'load' }); await p.waitForFunction(() => typeof window.bootWithT === 'function' && (!window.DAWGS_LOAD || window.DAWGS_LOAD.ready), null, { timeout: 240000 });
+  await p.evaluate(() => window.bootWithT({ map: 'isthmus', mode: 'teams', fog: false, ai: [{ p: 1, team: 1, diff: 'normal' }, { p: 2, team: 2, diff: 'normal' }, { p: 3, team: 2, diff: 'normal' }] }));
+  await p.waitForFunction(() => window.game && window.game._G && window.__setSpeed, null, { timeout: 240000 });
+  await p.evaluate(() => window.__setSpeed(0)); await p.waitForTimeout(1500);
+  const r = await p.evaluate(() => { const G = window.game._G(), PF = G._pf, z = G.zones.find(o => o.name === 'Crossway'), W = z.wall, g = z.gate || 0;
+    const at = (a, bb) => [z.x + a * Math.cos(g) - bb * Math.sin(g), z.z + a * Math.sin(g) + bb * Math.cos(g)];
+    const pass = PF.pass(), ok = (a, bb) => { const [x, y] = at(a, bb); return !!pass[PF.cellOf(x, y)]; };
+    const path = (A, Bq) => { const [sx, sz] = at(...A), [tx, tz] = at(...Bq), P = PF.findPath(sx, sz, tx, tz, pass, 200000); if (!P || !P.length) return null; let L = 0, px = sx, pz = sz; for (const q of P) { const x = q.x != null ? q.x : q[0], y = q.z != null ? q.z : q[1]; L += Math.hypot(x - px, y - pz); px = x; pz = y; } const e = P[P.length - 1]; return { n: P.length, L: Math.round(L), end: [Math.round((e.x != null ? e.x : e[0]) - tx), Math.round((e.z != null ? e.z : e[1]) - tz)] }; };
+    const out = { gateCells: [80, 76, 74, 72, 70, 66, 60].map(a => ok(a, 0)), wallBlocked: [[0, 72], [-72, 0], [50, -50]].map(q => !ok(q[0] * 1, q[1] * 1)), };
+    out.inGate = path([90, 0], [4, 4]); out.farSide = path([-92, 0], [-40, 0]); out.around = path([0, 90], [0, 50]);
+    const L = G.manLayout(z); out.posts = L.walls.length; out.feet = Object.entries(L.routes).map(([k, R]) => { const w = G.wallWorld(z, R[0][0], R[0][2]); return k + ':' + (pass[PF.cellOf(w.x, w.z)] ? 'ok' : 'BLOCKED'); });
+    out.feetPath = Object.entries(L.routes).map(([k, R]) => { const w = G.wallWorld(z, R[0][0], R[0][2]), [sx, sz] = at(4, 4), P = PF.findPath(sx, sz, w.x, w.z, pass, 200000); return k + ':' + (P && P.length ? P.length : 'none'); });
+    out.loop = L.loop && L.loop.length; out.yard = z.yard.length; out.props = (G.propAt ? 0 : 0);
+    return out; });
+  console.log(JSON.stringify(r));
+  console.log('errors', JSON.stringify(await p.evaluate(() => window.__errs.slice(0, 5))));
+  await b.close(); })();
