@@ -29,8 +29,9 @@ CLAUDE.md        instructions every Claude chat on this repo reads first
 ## Team rules
 
 - **Pull before you start, push when you're done.** Small commits with clear messages.
-- **Changes go through a pull request into `main`** (Claude chats always work on a `claude/<topic>` branch). Keegan approves
-  designs; GitHub's review is the place to do it.
+- **Branches:** family work on the family branch (`tanks`, `ground-support`, `aircraft`, `naval`, `buildings`, `mange`,
+  `anim-bank`), merged to `main` when a slice ships; tooling, docs and fixes on a `claude/<topic>` (or `<name>/<topic>`) branch
+  with a pull request into `main`. Keegan approves designs; a pull request review is a good place to do it.
 - **After every publish of the web game,** commit the published files into `web/live/` and tag the version (Claude does this
   as part of the publish; see `CLAUDE.md`).
 - **Never commit raw sound libraries** (Sonniss GDC bundles: licensed for use in the game, not for redistribution) or anything
