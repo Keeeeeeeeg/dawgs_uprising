@@ -12,6 +12,15 @@ Written by Claude at the end of a long session with Andrew. Read this first, the
 - **This folder** (`tools\claude_pipeline\`): the helpers the old cloud workspace used (it is gone in a new chat).
 
 ## Standing rules (from Andrew)
+- **Keep `web/live` current** (from 2026-11-29, for Antigravity's local playtests): after every publish, copy the changed published
+  files (and any new upload-store files into `web/live/_blob/`) into Andrew's clone, update `web/live/VERSION` and the "Current copy"
+  line in `web/live/README.md`; Andrew commits "<version> <name>" and tags v<version>. web/live = the artifact as published plus
+  `_blob/` (the asset store), served with `python -m http.server` from web/live. First copy: 26.93 (2026-11-29, 629 files, ~200 MB).
+  Current copy: 27.4. Antigravity edits web/live locally while it playtests: before overwriting a file there, diff it against the
+  last published copy and keep any unpublished edits (26.96: its city-kit line went to patches/citykit_wip_reapply.py; its
+  models.js changes were left in place). Antigravity's patch scripts are written against the version it pulled: rebase them onto
+  live (26.96: roads_patch.py -> roads2_patch.py).
+  Files sent to his PC through the file transfer get a C2PA manifest added to media (images/audio); text files stay exact.
 - You may keep going with the next changes and publish as you go. Every publish:
   bump GAME_VERSION and add a newest-first CHANGELOG entry (`by:'Andrew'`, today's date) in js/menus.js;
   run the quick test (`tools/quick-test.js` inside the artifact; publish only on PASS; it can flake on slowness, rerun);
@@ -62,6 +71,37 @@ see-through holes fixed · 26.79 Construction Rover rebuilt · 26.80 Medium AA (
   razor wire, and JOIN = parts exported together), then `EP=.09 EPR=.11 FADE=.55 python3 pack\veh_weather.py out flamer` (the
   Pillbox's weathering settings), then flamer_patch.py (VKX.flamer; no revetment/lift/far LOD, like the Pillbox)).
 · 26.93 big group moves form up on the unit nearest the destination, units head in at full speed until they reach their place (gather2_patch.py).
+· 26.94 Open Road (another chat of Andrew's: road types, editor overpasses; sim/battle/editor/menus).
+· 26.95 Clean Lines (ui_patch.py): the quick-action strip wraps (container query on #card), fortification cards show the gun's own
+  picture (FORT_UNIT: aa->aagun, pillbox, flamer; tex/thumbs/pillbox|flamer.webp from blender/bthumb.py: FRAMEZ frames the turret,
+  FLAME adds an emissive flame burst at rig.muz), short card labels (CARD_SHORT), ARMIES/MESSAGES/toast contrast, no trees or
+  ground cover within wall.ap+8 of a bigWall zone.
+· 26.96 Highway Network (roads2_patch.py, Antigravity's roads_patch.py rebased onto 26.94/26.95): shared trunk routing (A* reuse
+  cost .08, markShared/snapShared), duplicate-run culling, solid centre lines, stop bars and junction pads, highways double yellow +
+  lane dashes, units sample unitGround (+1.2 m) for groundAlign/legIK. Tests: tests/mapshot.js (Great Clench overview + junctions).
+· 26.97 True Frame (another chat: the Zeppelin's death frame follows the true hull).
+· 26.98 Clear Field (nociv_patch.py): Grand Strategy removed (Andrew: deprecated): BALANCE.civ, the nation layer and espionage in
+  sim.js, the civ-only factions, Rebels, Agent and Colonist units, makeCivMap/civworld; the Nation UI in battle.js; the setup screen in
+  menus.js; Shift+N in keys.js; the screens and styles in index.html; the full test's Grand Strategy mode. models.js untouched (the
+  Agent car and the three nations' flags stay as unused art). Skirmish lockstep hashes identical to 26.96.
+· 26.99 Signed (Chris: changelog entries carry his name).
+· 27.0 Open Lanes (roadclear_patch.py; common.bump now rolls 26.99 -> 27.0 as the changelog always has): ROADE in battle.js = 1 m raster of distance from the nearest road's DRAWN edge (roadHalf:
+  3.1 m, highway 6.2, dirt 2.3; L.hw); terrain props within c.r+1 of the asphalt are dropped via G.dropProps (sim too, deterministic:
+  roads are laid identically on every screen before tick 0); FLAV nearStreet uses L.hw; rocks (put + open scatter), trees, suburb
+  houses and ground cover (FOLK.size*.6) check roadEdgeD. Bridges: alignBridges() puts a crossing road on the bridge axis from 12 m
+  before the deck to 12 m past it; a bridge no road crosses gets a spur from the nearest road on each side; road ribbons run up to the
+  deck (onBridge s0-5.6/r0+.4); the low bridge deck is continuous tilted beams over the max ground across its width, in OVL (after
+  setPaved, so the sim is unaffected), abutments under the deck. Tests: tests/bridgeshot.js (road offset at each bridge end + shots),
+  tests/propcheck.js (props on the asphalt per map: 26.98 had 6/31/17/27 on Devtest/Great Clench/Twin Valleys/Four Crowns, 27.0 0),
+  G.dropProps re-counts G.relays (kept by prop index: Rush crashed in relayHeld when an earlier prop was dropped),
+  tests/grassshot.js (a verge close-up).
+· 27.1 Wild Country, 27.2 Smooth Shores, 27.3 Sea Cliffs (Chris): nothing built on roads/railways, starting buildings kept off
+  them, drifting sand/snow veils, ice floes, Blender palms and wildlife (env/wild/wild.js, Quaternius CC0, credits in
+  env/wild/credits.json); smooth coastlines with dunes and beach grass; sea cliffs where high ground meets the water.
+· 27.4 Sharp Front (Antigravity's balance pass, written against 27.0 in web/live and merged onto Chris's 27.3 with
+  `git merge-file` (base = 27.0, ours = live 27.3, theirs = Antigravity's files); it called itself 27.1, renumbered 27.4):
+  Sniper/Rocketeer/tank/infantry/heavy-heli numbers, AI mobile-AA cap and late-game reserves, Carrier Battle on the main menu,
+  Carrier HUD and menu/tutorial text fixes. Conflicts were only the changelog head and index.html ?v= fingerprints (restamped).
 
 ## Open items / ideas
 - Crossway's great wall has one gate; offered more gates. Rover boom reads greyish in snowy light (texture is sand).

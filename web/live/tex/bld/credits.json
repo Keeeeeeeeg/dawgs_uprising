@@ -1,0 +1,38 @@
+{
+ "concrete": {
+  "source": "ambientCG (https://ambientcg.com), CC0 1.0",
+  "asset": "Concrete034"
+ },
+ "plaster": {
+  "source": "ambientCG (https://ambientcg.com), CC0 1.0",
+  "asset": "Plaster001"
+ },
+ "bricks": {
+  "source": "ambientCG (https://ambientcg.com), CC0 1.0",
+  "asset": "Bricks090"
+ },
+ "corrugated": {
+  "source": "ambientCG (https://ambientcg.com), CC0 1.0",
+  "asset": "CorrugatedSteel005"
+ },
+ "plates": {
+  "source": "ambientCG (https://ambientcg.com), CC0 1.0",
+  "asset": "MetalPlates006"
+ },
+ "adobe": {
+  "source": "ambientCG (https://ambientcg.com), CC0 1.0",
+  "asset": "Plaster003"
+ },
+ "siding": {
+  "source": "ambientCG (https://ambientcg.com), CC0 1.0",
+  "asset": "WoodSiding009"
+ },
+ "shingles": {
+  "source": "ambientCG (https://ambientcg.com), CC0 1.0",
+  "asset": "WoodSiding011"
+ },
+ "snow": {
+  "source": "ambientCG (https://ambientcg.com), CC0 1.0",
+  "asset": "Snow004"
+ }
+}

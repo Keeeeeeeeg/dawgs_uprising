@@ -1,0 +1,452 @@
+{
+ "w_rifle1": {
+  "src": "The Free Firearm Sound Library (Still North Media), CC0 - archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media / AK-47/C_28P.wav",
+  "len": 0.7,
+  "kind": "oneshot"
+ },
+ "w_rifle2": {
+  "src": "The Free Firearm Sound Library (Still North Media), CC0 - archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media / AK-47/C_28P.wav",
+  "len": 0.7,
+  "kind": "oneshot"
+ },
+ "w_rifle3": {
+  "src": "The Free Firearm Sound Library (Still North Media), CC0 - archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media / AK-47/C_28P.wav",
+  "len": 0.7,
+  "kind": "oneshot"
+ },
+ "w_rifle4": {
+  "src": "The Free Firearm Sound Library (Still North Media), CC0 - archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media / AK-47/C_28P.wav",
+  "len": 0.7,
+  "kind": "oneshot"
+ },
+ "w_rifle5": {
+  "src": "The Free Firearm Sound Library (Still North Media), CC0 - archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media / AK-47/C_31P.wav",
+  "len": 0.7,
+  "kind": "oneshot"
+ },
+ "w_burst1": {
+  "src": "Freesound CC0 - freesound.org/s/145206/ \"M16 gun 3 round burst\" by lensflare8642 (sound pass 3: dry, tail faded)",
+  "len": 1.45,
+  "kind": "oneshot"
+ },
+ "w_burst2": {
+  "src": "Freesound CC0 - freesound.org/s/145206/ \"M16 gun 3 round burst\" by lensflare8642 (sound pass 3: dry, tail faded)",
+  "len": 1.45,
+  "kind": "oneshot"
+ },
+ "w_burst3": {
+  "src": "Freesound CC0 - freesound.org/s/145206/ \"M16 gun 3 round burst\" by lensflare8642 (sound pass 3: dry, tail faded)",
+  "len": 1.45,
+  "kind": "oneshot"
+ },
+ "w_sniper1": {
+  "src": "The Free Firearm Sound Library (Still North Media), CC0 - archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media / Mosin Nagant/M_21P.wav",
+  "len": 1.3,
+  "kind": "oneshot"
+ },
+ "w_sniper2": {
+  "src": "The Free Firearm Sound Library (Still North Media), CC0 - archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media / Mosin Nagant/M_21P.wav",
+  "len": 1.3,
+  "kind": "oneshot"
+ },
+ "w_sniper3": {
+  "src": "The Free Firearm Sound Library (Still North Media), CC0 - archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media / Mosin Nagant/M_21P.wav",
+  "len": 1.3,
+  "kind": "oneshot"
+ },
+ "w_mg1": {
+  "src": "Freesound CC0 - freesound.org/s/383796/ \"Machine Gun Shooting\" by deleted_user_7146007 (sound pass 3: dry, tail faded)",
+  "len": 0.22,
+  "kind": "oneshot"
+ },
+ "w_mg2": {
+  "src": "Freesound CC0 - freesound.org/s/383796/ \"Machine Gun Shooting\" by deleted_user_7146007 (sound pass 3: dry, tail faded)",
+  "len": 0.22,
+  "kind": "oneshot"
+ },
+ "w_mg3": {
+  "src": "Freesound CC0 - freesound.org/s/383796/ \"Machine Gun Shooting\" by deleted_user_7146007 (sound pass 3: dry, tail faded)",
+  "len": 0.22,
+  "kind": "oneshot"
+ },
+ "w_mg4": {
+  "src": "Freesound CC0 - freesound.org/s/383796/ \"Machine Gun Shooting\" by deleted_user_7146007 (sound pass 3: dry, tail faded)",
+  "len": 0.22,
+  "kind": "oneshot"
+ },
+ "w_mg5": {
+  "src": "Freesound CC0 - freesound.org/s/383796/ \"Machine Gun Shooting\" by deleted_user_7146007 (sound pass 3: dry, tail faded)",
+  "len": 0.22,
+  "kind": "oneshot"
+ },
+ "w_hmg1": {
+  "src": "Freesound CC0 - freesound.org/s/396324/ \"HeavyMachineGun.wav\" by SuperPhat (sound pass 3: dry, tail faded)",
+  "len": 0.3,
+  "kind": "oneshot"
+ },
+ "w_hmg2": {
+  "src": "Freesound CC0 - freesound.org/s/396324/ \"HeavyMachineGun.wav\" by SuperPhat (sound pass 3: dry, tail faded)",
+  "len": 0.3,
+  "kind": "oneshot"
+ },
+ "w_hmg3": {
+  "src": "Freesound CC0 - freesound.org/s/396324/ \"HeavyMachineGun.wav\" by SuperPhat (sound pass 3: dry, tail faded)",
+  "len": 0.3,
+  "kind": "oneshot"
+ },
+ "w_hmg4": {
+  "src": "Freesound CC0 - freesound.org/s/396324/ \"HeavyMachineGun.wav\" by SuperPhat (sound pass 3: dry, tail faded)",
+  "len": 0.3,
+  "kind": "oneshot"
+ },
+ "w_shot1": {
+  "src": "The Free Firearm Sound Library (Still North Media), CC0 - archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media / Mossberg/N_26P.wav",
+  "len": 1.0,
+  "kind": "oneshot"
+ },
+ "w_shot2": {
+  "src": "The Free Firearm Sound Library (Still North Media), CC0 - archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media / Mossberg/N_26P.wav",
+  "len": 1.0,
+  "kind": "oneshot"
+ },
+ "w_shot3": {
+  "src": "The Free Firearm Sound Library (Still North Media), CC0 - archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media / Mossberg/N_26P.wav",
+  "len": 1.0,
+  "kind": "oneshot"
+ },
+ "w_pistol1": {
+  "src": "The Free Firearm Sound Library (Still North Media), CC0 - archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media / 1911/A_42P.wav",
+  "len": 0.6,
+  "kind": "oneshot"
+ },
+ "w_pistol2": {
+  "src": "The Free Firearm Sound Library (Still North Media), CC0 - archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media / 1911/A_42P.wav",
+  "len": 0.6,
+  "kind": "oneshot"
+ },
+ "w_pistol3": {
+  "src": "The Free Firearm Sound Library (Still North Media), CC0 - archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media / Walther PPQ/X_31P.wav",
+  "len": 0.6,
+  "kind": "oneshot"
+ },
+ "w_cannon1": {
+  "src": "Freesound CC0 - cannon.mp3 by Kneeling (https://freesound.org/s/448002/)",
+  "len": 2.2,
+  "kind": "oneshot"
+ },
+ "w_cannon2": {
+  "src": "Freesound CC0 - Cannon Shot by qubodup (https://freesound.org/s/187767/)",
+  "len": 2.2,
+  "kind": "oneshot"
+ },
+ "w_cannon3": {
+  "src": "Freesound CC0 - Cannon Shot by qubodup (https://freesound.org/s/187767/)",
+  "len": 2.2,
+  "kind": "oneshot"
+ },
+ "w_cannon4": {
+  "src": "Freesound CC0 - Mortar Shots.flac by qubodup (https://freesound.org/s/184382/)",
+  "len": 2.0,
+  "kind": "oneshot"
+ },
+ "w_cannon5": {
+  "src": "Freesound CC0 - Mortar Shots.flac by qubodup (https://freesound.org/s/184382/)",
+  "len": 2.0,
+  "kind": "oneshot"
+ },
+ "w_cannonbig": {
+  "src": "Freesound CC0 - Mortar by Mozfoo (https://freesound.org/s/529239/)",
+  "len": 2.6,
+  "kind": "oneshot"
+ },
+ "w_rocket1": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/rocket-launch",
+  "len": 2.2,
+  "kind": "oneshot"
+ },
+ "w_rocket2": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/50-cc0-sci-fi-sfx",
+  "len": 1.68,
+  "kind": "oneshot"
+ },
+ "w_sam": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/missile-sound",
+  "len": 2.68,
+  "kind": "oneshot"
+ },
+ "w_node1": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/50-cc0-sci-fi-sfx",
+  "len": 0.11,
+  "kind": "oneshot"
+ },
+ "w_node2": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/50-cc0-sci-fi-sfx",
+  "len": 0.15,
+  "kind": "oneshot"
+ },
+ "r_rifle": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/gun-reload-sounds",
+  "len": 1.36,
+  "kind": "oneshot"
+ },
+ "r_pump": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/gun-reload-sounds",
+  "len": 0.42,
+  "kind": "oneshot"
+ },
+ "r_gen": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/gun-reload-sounds",
+  "len": 1.5,
+  "kind": "oneshot"
+ },
+ "x_boom1": {
+  "src": "Freesound CC0 - Huge Explosion by unfa (https://freesound.org/s/259300/)",
+  "len": 3.0,
+  "kind": "oneshot"
+ },
+ "x_boom2": {
+  "src": "Freesound CC0 - massive explosion by Hugofski (https://freesound.org/s/177556/)",
+  "len": 3.0,
+  "kind": "oneshot"
+ },
+ "x_boom3": {
+  "src": "Freesound CC0 - large explosion 1 by V-ktor (https://freesound.org/s/482993/)",
+  "len": 2.6,
+  "kind": "oneshot"
+ },
+ "x_boom4": {
+  "src": "Freesound CC0 - Explosion by qubodup (https://freesound.org/s/182429/)",
+  "len": 2.6,
+  "kind": "oneshot"
+ },
+ "x_boom5": {
+  "src": "Freesound CC0 - Explosion_01.wav by tommccann (https://freesound.org/s/235968/)",
+  "len": 3.0,
+  "kind": "oneshot"
+ },
+ "x_boom6": {
+  "src": "Freesound CC0 - Explosion 2.wav by Deganoth (https://freesound.org/s/165910/)",
+  "len": 3.0,
+  "kind": "oneshot"
+ },
+ "x_far": {
+  "src": "Freesound CC0 - Muffled Distant Explosion by NenadSimic (https://freesound.org/s/149966/)",
+  "len": 3.5,
+  "kind": "oneshot"
+ },
+ "x_dull": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/dull-explosion",
+  "len": 0.14,
+  "kind": "oneshot"
+ },
+ "x_pop1": {
+  "src": "Freesound CC0 - Explode001 by mitchelk (https://freesound.org/s/136765/)",
+  "len": 1.6,
+  "kind": "oneshot"
+ },
+ "x_pop2": {
+  "src": "Freesound CC0 - Bang/Explosion Metallic by Werra (https://freesound.org/s/244394/)",
+  "len": 1.4,
+  "kind": "oneshot"
+ },
+ "x_pop3": {
+  "src": "Freesound CC0 - bad explosion by deleted_user_364925 (https://freesound.org/s/47252/)",
+  "len": 1.3,
+  "kind": "oneshot"
+ },
+ "x_pop4": {
+  "src": "Freesound CC0 - Real explosions Real gunshots.wav by The_Sound_Side (https://freesound.org/s/262436/)",
+  "len": 1.6,
+  "kind": "oneshot"
+ },
+ "x_pop5": {
+  "src": "Freesound CC0 - Real explosions Real gunshots.wav by The_Sound_Side (https://freesound.org/s/262436/)",
+  "len": 1.6,
+  "kind": "oneshot"
+ },
+ "x_shiphit": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/battle-at-sea",
+  "len": 4.17,
+  "kind": "oneshot"
+ },
+ "x_collapse1": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/battle-at-sea",
+  "len": 4.0,
+  "kind": "oneshot"
+ },
+ "x_collapse2": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+  "len": 0.39,
+  "kind": "oneshot"
+ },
+ "m_metal1": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/metal-impact-sounds",
+  "len": 0.7,
+  "kind": "oneshot"
+ },
+ "m_metal2": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/metal-impact-sounds",
+  "len": 1.2,
+  "kind": "oneshot"
+ },
+ "m_metal3": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/metal-impact-sounds",
+  "len": 0.29,
+  "kind": "oneshot"
+ },
+ "m_metal4": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/metal-impact-sounds",
+  "len": 0.23,
+  "kind": "oneshot"
+ },
+ "m_metal5": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/metal-impact-sounds",
+  "len": 0.27,
+  "kind": "oneshot"
+ },
+ "m_debris1": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+  "len": 0.78,
+  "kind": "oneshot"
+ },
+ "m_debris2": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+  "len": 0.61,
+  "kind": "oneshot"
+ },
+ "m_debris3": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+  "len": 0.23,
+  "kind": "oneshot"
+ },
+ "m_debris4": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+  "len": 0.26,
+  "kind": "oneshot"
+ },
+ "e_charge": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/electricity-game-sound-pack",
+  "len": 4.13,
+  "kind": "oneshot"
+ },
+ "e_zap": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/electricity-game-sound-pack",
+  "len": 6.23,
+  "kind": "oneshot"
+ },
+ "e_down": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/electricity-game-sound-pack",
+  "len": 1.99,
+  "kind": "oneshot"
+ },
+ "e_spark": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/electricity-game-sound-pack",
+  "len": 1.48,
+  "kind": "oneshot"
+ },
+ "u_alarm": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/short-alarm",
+  "len": 1.41,
+  "kind": "oneshot"
+ },
+ "u_ping": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/ui-click-sounds-sci-fi",
+  "len": 0.56,
+  "kind": "oneshot"
+ },
+ "u_click": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/10-clicks-and-switches",
+  "len": 0.21,
+  "kind": "oneshot"
+ },
+ "u_switch": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks",
+  "len": 0.15,
+  "kind": "oneshot"
+ },
+ "u_beep": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/50-cc0-sci-fi-sfx",
+  "len": 0.13,
+  "kind": "oneshot"
+ },
+ "l_rumble": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/underwater-or-space-engine-rumble",
+  "len": 4.0,
+  "kind": "loop"
+ },
+ "l_hum": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/steamboat-engine-sound",
+  "len": 3.0,
+  "kind": "loop"
+ },
+ "l_rotor": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/helicopter-sfx",
+  "len": 3.0,
+  "kind": "loop"
+ },
+ "l_jet": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/underwater-or-space-engine-rumble",
+  "len": 3.0,
+  "kind": "loop"
+ },
+ "l_clank": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/metal-footsteps-on-concrete",
+  "len": 3.0,
+  "kind": "loop"
+ },
+ "l_whine": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/electricity-game-sound-pack",
+  "len": 0.57,
+  "kind": "loop"
+ },
+ "l_steps": {
+  "src": "OpenGameArt CC0 - opengameart.org/content/footsteps-0",
+  "len": 3.0,
+  "kind": "loop"
+ },
+ "amb_wind_light": {
+  "src": "OpenGameArt CC0 - windy-ambient-noise",
+  "kind": "loop"
+ },
+ "amb_wind_strong": {
+  "src": "OpenGameArt CC0 - storm-arwen-2022",
+  "kind": "loop"
+ },
+ "amb_wind_desert": {
+  "src": "OpenGameArt CC0 - windy-ambient-noise",
+  "kind": "loop"
+ },
+ "amb_wind_whoosh": {
+  "src": "OpenGameArt CC0 - wind-whoosh-loop",
+  "kind": "loop"
+ },
+ "amb_birds_day": {
+  "src": "OpenGameArt CC0 - park-ambiences",
+  "kind": "loop"
+ },
+ "amb_river": {
+  "src": "OpenGameArt CC0 - park-ambiences",
+  "kind": "loop"
+ },
+ "amb_insects_night": {
+  "src": "OpenGameArt CC0 - crickets-ambient-noise-loopable (Ted Kerr)",
+  "kind": "loop"
+ },
+ "amb_surf": {
+  "src": "OpenGameArt CC0 - beach-ocean-waves",
+  "kind": "loop"
+ },
+ "amb_rain": {
+  "src": "OpenGameArt CC0 - amb-rain-loop-1",
+  "kind": "loop"
+ },
+ "amb_fire_crackle": {
+  "src": "OpenGameArt CC0 - fireplace-sound-loop",
+  "kind": "loop"
+ },
+ "amb_town": {
+  "src": "OpenGameArt CC0 - \"Scifi City - Ambient Loop\" (opengameart.org/node/82668), low-passed to sound distant",
+  "kind": "loop",
+  "len": 29.4
+ }
+}

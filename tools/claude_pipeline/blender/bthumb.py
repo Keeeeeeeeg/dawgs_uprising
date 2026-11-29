@@ -27,6 +27,12 @@ UNITS = {
   'ltank': [('V:ltank', 0, 0)], 'mtank': [('V:mtank', 0, 0)], 'htank': [('V:htank', 0, 0)], 'aagun': [('V:aa1', 0, 0)], 'tech': [('V:tech', 0, 0)], 'rover': [('V:rover', 0, 0)], 'flak': [('V:flak', 0, 0)], 'sam': [('V:sam', 0, 0)], 'qaa': [('V:qaa', 0, 0)], 'how': [('V:how', 0, 0)],
 }
 VD = (.95, .72, 1.25)                       # the game's thumbnail view (from the subject toward the camera, game axes)
+# (26.95) the fortification towers: framed on their upper part (the turret is what tells them apart: FRAMEZ = the height fraction the
+# frame starts at), the Flamethrower Emplacement seen side-on (its fuel tanks behind, the nozzle in front) with a burst of flame
+UNITS.update({'pillbox': [('V:pillbox', 0, 0)], 'flamer': [('V:flamer', 0, 0)]})
+VIEWS = {'flamer': (.12, .5, 1.3)}
+FRAMEZ = {'pillbox': .5, 'flamer': .5}
+FLAME = {'flamer'}
 _h = math.hypot(VD[0], VD[2]); TOW = (VD[0]/_h, VD[2]/_h); RIGHT = (VD[2]/_h, -VD[0]/_h)
 def place(depth, lat):                      # -> game (x, z)
     return (-depth*TOW[0] + lat*RIGHT[0], -depth*TOW[1] + lat*RIGHT[1])
@@ -194,20 +200,49 @@ def setup_scene():
     co = bpy.data.objects.new('cam', cam); sc.collection.objects.link(co); sc.camera = co
     return sc, co
 
-def frame(co, obs):
+def frame(co, obs, u=None):
     pts = [o.matrix_world @ Vector(c) for o in obs for c in o.bound_box]
+    if u in FRAMEZ:   # (26.95) only the upper part: the vertices above the cut height
+        V = [o.matrix_world @ v.co for o in obs if o.type == 'MESH' for v in o.data.vertices]
+        z0 = min(v.z for v in V); z1 = max(v.z for v in V); cut = z0 + (z1 - z0) * FRAMEZ[u]; pts = [v for v in V if v.z >= cut]
     lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts))); hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
     c = (lo + hi) / 2; r = (hi - lo).length / 2
-    d = Vector((VD[0], -VD[2], VD[1])).normalized()          # the game's thumbnail view: front right, from above
+    vd = VIEWS.get(u, VD); d = Vector((vd[0], -vd[2], vd[1])).normalized()          # the game's thumbnail view: front right, from above
     co.location = c + d * (r / math.sin(math.radians(13)) * float(os.environ.get('FIT', .78)))
     co.rotation_euler = (c - co.location).to_track_quat('-Z', 'Y').to_euler()
+
+def flame(u, mode):
+    """(26.95) a short burst of fire from the Flamethrower's nozzle (rig.muz[0], game axes -> Blender): two emissive cones and a
+       puff, orange outside, yellow-white at the core; black in the mask (not army colour)"""
+    import bmesh
+    mx, my, mz = VTEX[u]['rig']['muz'][0]; base = Vector((mx, -mz, my)); obs = []
+    for i, (L, r0, r1, col, st) in enumerate(((2.9, .1, .62, (1, .36, .06), 1.35), (1.7, .05, .26, (1, .8, .42), 1.9))):
+        bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=16, radius1=r0, radius2=r1, depth=L)
+        bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, 0, 0), matrix=__import__('mathutils').Matrix.Rotation(math.pi / 2, 3, 'Y'))
+        bmesh.ops.translate(bm, verts=bm.verts, vec=(L / 2, 0, L * .06))
+        me = bpy.data.meshes.new('flame%d' % i); bm.to_mesh(me); bm.free()
+        m = bpy.data.materials.new('flame%d_%s' % (i, mode)); m.use_nodes = True; N = m.node_tree.nodes; Ln = m.node_tree.links
+        for x in list(N): N.remove(x)
+        out = N.new('ShaderNodeOutputMaterial'); em = N.new('ShaderNodeEmission')
+        em.inputs[0].default_value = (0, 0, 0, 1) if mode == 'mask' else (*col, 1); em.inputs[1].default_value = 0 if mode == 'mask' else st
+        Ln.new(em.outputs[0], out.inputs[0]); me.materials.append(m)
+        ob = bpy.data.objects.new('flame%d' % i, me); bpy.context.scene.collection.objects.link(ob); ob.location = base; obs.append(ob)
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=10, radius=.55); me = bpy.data.meshes.new('puff'); bm.to_mesh(me); bm.free()
+    mp = bpy.data.materials.new('puff_' + mode); mp.use_nodes = True; N = mp.node_tree.nodes; Ln = mp.node_tree.links
+    for x in list(N): N.remove(x)
+    out = N.new('ShaderNodeOutputMaterial'); em = N.new('ShaderNodeEmission'); Ln.new(em.outputs[0], out.inputs[0])
+    em.inputs[0].default_value = (0, 0, 0, 1) if mode == 'mask' else (1, .22, .04, 1); em.inputs[1].default_value = 0 if mode == 'mask' else 1.1
+    me.materials.append(mp); ob = bpy.data.objects.new('puff', me); bpy.context.scene.collection.objects.link(ob)
+    ob.location = base + Vector((3.0, 0, .32)); ob.scale = (1.1, .85, .8); obs.append(ob)
+    return obs
 
 def render(u, mode):
     sc, co = setup_scene(); MATS.clear(); IMG.clear(); obs = []
     for key, depth, lat in UNITS[u]:
         obs += build_veh(key[2:], mode) if key.startswith('V:') else build_kit(key, mode, depth, lat)
     for o in obs: o.select_set(False)
-    bpy.context.view_layer.update(); frame(co, obs)
+    fl = flame(u, mode) if u in FLAME else []
+    bpy.context.view_layer.update(); frame(co, obs + fl, u)
     if 'corners' in FLAGQ and mode == 'beauty':
         from bpy_extras.object_utils import world_to_camera_view
         bpy.context.view_layer.update()

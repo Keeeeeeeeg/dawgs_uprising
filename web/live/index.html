@@ -1,0 +1,1212 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Dawgs Uprising</title>
+<link rel="preload" as="image" href="tex/ui/loading_outpost.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: full-bleed 3D battlefield; HUD floats in chamfered instrument panels on the edges. */
+:root{
+  color-scheme:dark;
+  --ink:#12150e; --panel:rgba(22,26,17,.9); --panel-hi:rgba(30,35,23,.95);
+  --line:#38422c; --line-hi:#56643f; --text:#ece6d2; --dim:#a39c84; --faint:#6b6754;
+  --militia:#7cc94f; --directorate:#b08a60; --pact:#e05ad8; --tide:#6f9bff; --good:#9be06a; --bad:#ff5a40; --warn:#ffd25a;
+  --f-display:'Chakra Petch','Bahnschrift','Arial Narrow',sans-serif;
+  --f-body:'IBM Plex Sans Condensed','Arial Narrow',system-ui,sans-serif;
+  --f-mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+  --cut:8px;
+  --ui:1.15;   /* interface size (Settings): the battle HUD is scaled by this */
+}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(--text);font-family:var(--f-body);font-size:14px;user-select:none;-webkit-user-select:none}
+#gl,#ov{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ov{cursor:default}
+#bigMap{position:fixed;inset:0;z-index:40;background:#0d1c22}
+#empire{position:fixed;inset:0;z-index:41;background:rgba(10,13,9,.96);color:var(--text);display:flex;flex-direction:column;padding:16px max(16px,3vw) 20px}
+#empire[hidden]{display:none}
+.good{color:var(--good)}.mid{color:var(--warn)}.bad{color:var(--bad)}
+#score{position:fixed;inset:0;z-index:42;background:rgba(10,13,9,.94);color:var(--text);display:flex;flex-direction:column;padding:16px max(16px,4vw) 20px}
+#score[hidden]{display:none}
+#score .empHead{display:flex;align-items:flex-end;gap:24px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:12px}
+#score h2{margin:2px 0 0;font-family:var(--f-display);font-size:28px;letter-spacing:.05em}
+#score .empStats{display:flex;gap:18px;flex-wrap:wrap;flex:1}#score .empStats div{display:flex;flex-direction:column}#score .empStats .num{font-size:18px;font-family:var(--f-mono)}
+#scClose{width:36px;height:36px;font-size:16px;background:rgba(20,22,16,.9);border:1px solid var(--line-hi);color:var(--text);cursor:pointer;align-self:flex-start}
+.scList{flex:1;overflow:auto;padding-top:10px}
+.scTeam{margin:10px 0 4px;font-family:var(--f-display);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.scTeam.me{color:var(--militia)}
+.scRow{display:grid;grid-template-columns:minmax(180px,2fr) repeat(6,minmax(64px,.7fr)) minmax(230px,1.6fr);align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--line);border-left:4px solid var(--c);background:rgba(255,255,255,.03);margin-bottom:4px;font-size:14px}
+.scList.noDon .scRow{grid-template-columns:minmax(180px,2fr) repeat(6,minmax(64px,.7fr))}
+.scRow.hd{border:0;background:none;padding:0 10px 2px;font-family:var(--f-display);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.scRow.dead{opacity:.45}.scRow.you{background:rgba(160,200,90,.08)}
+.scRow .nm{display:flex;align-items:center;gap:8px;font-weight:600;min-width:0}.scRow .nm i{width:11px;height:11px;background:var(--c);flex:none}.scRow .nm .fflag{margin-right:0}
+.scRow .nm span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.scRow .nm small{font-weight:400;color:var(--dim);font-size:11px}
+.scRow .v{font-family:var(--f-mono);font-size:13.5px}.scRow .v.dim{color:var(--dim)}
+.scDon{display:flex;gap:4px;justify-content:flex-end}
+.scDon button{font-family:var(--f-mono);font-size:12px;padding:4px 8px;border:1px solid #4f7a3c;color:var(--good);background:rgba(80,120,60,.12);cursor:pointer}
+.scDon button:hover:not(:disabled){background:var(--good);color:var(--ink)}.scDon button:disabled{opacity:.35;cursor:not-allowed}
+.scHint{margin:8px 0 0;font-size:12px;color:var(--dim)}
+@media (max-width:900px){.scRow{grid-template-columns:minmax(120px,2fr) repeat(6,minmax(44px,.7fr));}.scDon{grid-column:1/-1;justify-content:flex-start}}
+#empire .empHead{display:flex;align-items:flex-end;gap:24px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:12px}
+#empire h2{margin:2px 0 0;font-family:var(--f-display);font-size:28px;letter-spacing:.05em}
+#empire .empStats{display:flex;gap:18px;flex-wrap:wrap;flex:1}
+#empire .empStats div{display:flex;flex-direction:column}#empire .empStats .num{font-size:18px;font-family:var(--f-mono)}
+#empClose{width:36px;height:36px;font-size:16px;background:rgba(20,22,16,.9);border:1px solid var(--line-hi);color:var(--text);cursor:pointer;align-self:flex-start}
+#empire .empList{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;padding-top:14px;align-content:start}
+.empCard{background:rgba(255,255,255,.035);border:1px solid var(--line);border-left:4px solid var(--c);padding:10px 12px}
+.empCard h3{margin:0;font-family:var(--f-display);font-size:16px;display:flex;align-items:center;gap:8px}
+.empCard h3 .sq{width:11px;height:11px;background:var(--c);flex:none}
+.empCard h3 small{font-family:var(--f-mono);font-size:10.5px;color:var(--dim);font-weight:400;margin-left:auto}
+.empCard .meta{font-size:11.5px;color:var(--dim);margin:4px 0 8px;display:flex;gap:10px;flex-wrap:wrap}
+.empCard .meta b{color:var(--text);font-weight:600}
+.empCard .bar{height:6px;background:rgba(255,255,255,.08);margin:3px 0 8px}.empCard .bar i{display:block;height:100%;background:var(--c)}
+.empCard .prod{font-size:12px}.empCard .warn{color:#ff8a70}
+.empCard ul{list-style:none;margin:0;padding:0;font-size:12px}
+.empCard li{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;padding:5px 0;border-top:1px solid var(--line)}
+.empCard li b{font-weight:600}.empCard li span{color:var(--dim);grid-column:1 / 3}
+.empCard li .mini{grid-column:1 / 3;height:3px;background:rgba(255,255,255,.08)}.empCard li .mini i{display:block;height:100%;background:#ffd25a}
+.empCard .go{margin-top:8px;font-size:11px;padding:4px 10px}
+.empEmpty{color:var(--dim);padding:20px 0}
+#loadScreen{position:fixed;inset:0;z-index:70;background:#0b0f0a url(tex/ui/loading_outpost.jpg) 55% 42%/cover no-repeat;display:flex;flex-direction:column;justify-content:flex-end;color:var(--text)}   /* (v26.16) the key art */
+#loadScreen::before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(to top,rgba(5,7,4,.9) 0%,rgba(5,7,4,.58) 15%,rgba(5,7,4,.14) 33%,rgba(5,7,4,0) 46%),radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 55%,rgba(0,0,0,.42) 100%)}
+#loadScreen>*{position:relative}
+#loadScreen[hidden]{display:none}
+#loadScreen .ldMid{margin:0;text-align:left;padding:0 max(16px,6vw) 18px;max-width:720px;text-shadow:0 2px 10px rgba(0,0,0,.85)}
+#loadScreen h2{font-family:var(--f-display);font-size:clamp(28px,5vw,46px);letter-spacing:.06em;margin:6px 0}
+#loadScreen .ldTip{margin-top:12px;color:#c9cfc2;font-size:14px;line-height:1.5}
+#loadScreen .ldBot{padding:0 max(16px,6vw) 34px}
+#loadScreen .ldStep{font-family:var(--f-mono);font-size:12px;color:var(--dim);margin-bottom:8px}
+#loadScreen .ldBar{height:10px;background:rgba(255,255,255,.08);border:1px solid var(--line-hi);overflow:hidden}
+#loadScreen .ldBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4f9a2c,#7cc94f);transition:width .35s ease}
+#toast{z-index:45}
+#airAlarm{position:fixed;inset:0;pointer-events:none;z-index:44;opacity:0}
+#airAlarm span{position:absolute;top:calc(128px * var(--ui));left:50%;transform:translateX(-50%);font:700 15px var(--f-display);letter-spacing:.2em;color:#ffd6cc;background:rgba(120,10,6,.8);padding:5px 14px;border:1px solid #ff5a40;white-space:nowrap}
+#airAlarm.on{animation:airAlarm .8s ease-in-out 5}
+@keyframes airAlarm{0%{opacity:0}35%{opacity:1}70%{opacity:.25}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#airAlarm.on{animation:airAlarmStill 4s linear 1}@keyframes airAlarmStill{0%,90%{opacity:.6}100%{opacity:0}}}
+#renameDlg{position:fixed;left:50%;top:30%;transform:translateX(-50%);z-index:46;padding:14px 16px;width:min(340px,calc(100vw - 32px));display:flex;flex-direction:column;gap:8px}
+#renameDlg[hidden]{display:none}
+#renameDlg input{font:inherit;font-size:16px;padding:8px 10px;background:rgba(0,0,0,.35);color:var(--text);border:1px solid var(--line-hi)}
+#renameDlg .row{display:flex;gap:8px}
+#bigMap[hidden]{display:none}
+#bigC{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+#bigC.drag{cursor:grabbing}
+#bigHelp{position:absolute;left:50%;top:12px;transform:translateX(-50%);font-family:var(--f-mono);font-size:11px;color:var(--text);background:rgba(20,22,16,.85);border:1px solid var(--line-hi);padding:5px 12px;white-space:nowrap;pointer-events:none;max-width:calc(100vw - 90px);overflow:hidden;text-overflow:ellipsis}
+#bigHelp b{font-family:var(--f-display);color:var(--warn);letter-spacing:.1em}
+#bigHelp kbd{font-family:var(--f-mono);font-size:10px;border:1px solid var(--line-hi);padding:0 4px}
+#bigClose{position:absolute;right:14px;top:10px;width:34px;height:34px;font-size:16px;background:rgba(20,22,16,.9);border:1px solid var(--line-hi);color:var(--text);cursor:pointer}
+#ov.fight{cursor:crosshair}
+.panel{position:fixed;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(6px);
+  clip-path:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut))}
+.lbl{font-family:var(--f-display);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible{outline:2px solid var(--militia);outline-offset:2px}
+
+/* top bar */
+#top{top:calc(10px + env(safe-area-inset-top,0px));left:max(10px,env(safe-area-inset-left,0px));transform:scale(var(--ui));transform-origin:top left;display:flex;align-items:stretch;gap:0}
+#top .cell{display:flex;flex-direction:column;justify-content:center;gap:2px;padding:7px 14px;border-right:1px solid var(--line)}
+#top .cell:last-child{border-right:0}
+#brand{font-family:var(--f-display);font-weight:700;font-size:15px;letter-spacing:.08em;color:var(--militia);line-height:1}
+#brand small{display:block;font-size:9.5px;letter-spacing:.2em;color:var(--dim);font-weight:600;margin-top:3px}
+.stat{font-family:var(--f-mono);font-size:16px;font-weight:600;line-height:1.1}
+.stat em{font-style:normal;font-size:11px;color:var(--good);margin-left:4px;font-weight:400}
+.ctl{display:flex;gap:4px;align-items:center}
+.ctl button{font-family:var(--f-mono);font-size:11px;padding:4px 7px;border:1px solid var(--line-hi);color:var(--dim)}
+.ctl button[aria-pressed="true"]{color:var(--ink);background:var(--militia);border-color:var(--militia)}
+
+/* right column: armies */
+#spawnPanel,#spawnBtn{top:calc(10px + 66px * var(--ui) + env(safe-area-inset-top,0px));left:max(10px,env(safe-area-inset-left,0px));transform:scale(var(--ui));transform-origin:top left}
+#spawnBtn{padding:7px 11px;font-size:12px}#spawnBtn[hidden]{display:none}
+#spawnPanel{width:388px;box-sizing:border-box;padding:9px 12px 10px;display:flex;flex-direction:column;gap:6px;z-index:6;
+  max-height:max(240px,calc((100vh - 66px * var(--ui) - 278px * var(--ui) - 26px) / var(--ui)))}
+#spawnPanel[hidden]{display:none}
+body.spawnOn #log{display:none}
+.spHead{display:flex;align-items:center;gap:8px}
+.spHead b{font-family:var(--f-display);font-size:15px;letter-spacing:.08em;text-transform:uppercase}
+.spHead span{font-family:var(--f-mono);font-size:10px;letter-spacing:.08em;color:var(--warn);border:1px solid rgba(255,210,90,.4);padding:1px 5px}
+.spHead button{margin-left:auto;color:var(--dim);font-size:14px;padding:2px 6px}.spHead button:hover{color:var(--text)}
+.spRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.spRow[hidden]{display:none}
+.spN{display:flex;align-items:center;gap:8px}
+.spGrp small{text-transform:none;letter-spacing:0;font-family:var(--f-body,inherit);font-size:10.5px;color:var(--faint)}
+#spList{display:flex;flex-direction:column;gap:2px;flex:1 1 auto;min-height:60px;overflow-y:auto;overscroll-behavior:contain;padding-right:4px;margin-right:-4px}
+.spGrp{font-family:var(--f-mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:5px 0 2px}
+.spGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+.spGrid button{text-align:left;font-size:11.5px;line-height:1.2;padding:4px 7px;min-height:30px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--text)}
+.spGrid button:hover{border-color:var(--line-hi);background:rgba(255,255,255,.07)}
+.spGrid button[aria-pressed="true"]{background:var(--militia);border-color:var(--militia);color:var(--ink)}
+#spawnPanel.enemy .spGrid button[aria-pressed="true"]{background:var(--bad);border-color:var(--bad)}
+#spSide button[data-side="enemy"][aria-pressed="true"]{background:var(--bad);border-color:var(--bad)}
+.spHint{margin:4px 0 0;font-size:11.5px;line-height:1.45;color:var(--dim)}
+.spHint kbd{font-family:var(--f-mono);font-size:10px;color:var(--militia)}
+#right{top:calc(10px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));transform:scale(var(--ui));transform-origin:top right;width:270px;padding:4px 8px;display:flex;flex-direction:column;gap:0}
+#right:has(#facList:empty){display:none}
+#facList{max-height:calc((100vh - 320px) / var(--ui));overflow-y:auto;overscroll-behavior:contain}
+.fac{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:5px 2px;border-top:1px solid var(--line)}
+.fac:first-child{border-top:0}
+.fac .sw{width:30px;height:22px;grid-row:span 2;display:flex;align-items:center}.fac .sw .fflag{width:30px;height:20px}
+.fflag{width:24px;height:16px;object-fit:cover;vertical-align:middle;border-radius:1px;box-shadow:0 0 0 1px rgba(0,0,0,.4);margin-right:6px;flex:none}
+.flagRow{display:flex;gap:10px;margin:2px 0 14px;flex-wrap:wrap}.flagRow figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px;font:600 10px/1.1 'Chakra Petch',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:rgba(230,232,220,.75)}
+.flagRow .fflag{width:68px;height:45px;margin:0;box-shadow:0 2px 8px rgba(0,0,0,.5),0 0 0 1px rgba(0,0,0,.5)}
+.endFlags{display:flex;gap:8px;justify-content:center;margin:6px 0 12px}.endFlags .fflag{width:42px;height:28px}.endFlags .gone{filter:grayscale(1) brightness(.55)}
+.kick.rot{transition:opacity .9s ease}
+.fac .nm{font-family:var(--f-display);font-weight:600;font-size:12.5px;letter-spacing:.04em}
+.fac .ct{font-family:var(--f-mono);font-size:11px;color:var(--dim);text-align:right}
+.fac .sub{grid-column:2 / 4;display:flex;align-items:center;gap:6px;font-size:11px;color:var(--dim)}
+.heat{flex:1;height:4px;background:#1a2a31;position:relative;overflow:hidden}
+.heat i{position:absolute;inset:0 auto 0 0;background:currentColor}
+.fac.dead{opacity:.4}
+
+/* bottom command bar: minimap | selection | command card */
+#cmd{left:8px;transform:scale(var(--ui));transform-origin:0 100%;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:auto minmax(200px,300px) 1fr;
+  width:calc((100% - 16px) / var(--ui));height:262px;grid-template-rows:minmax(0,1fr)}
+#mapBox{position:relative;padding:8px;border-right:1px solid var(--line);display:flex;align-items:center}
+#bPing{position:absolute;top:12px;left:12px;z-index:2;font-family:var(--f-display);font-size:10px;letter-spacing:.1em;text-transform:uppercase;padding:3px 7px;background:rgba(20,22,16,.85);border:1px solid var(--line-hi);color:var(--warn)}
+#bPing[aria-pressed="true"]{background:var(--warn);color:var(--ink)}
+#bDraw{position:absolute;top:12px;left:74px;z-index:2;font-family:var(--f-display);font-size:10px;letter-spacing:.1em;text-transform:uppercase;padding:3px 7px;background:rgba(20,22,16,.85);border:1px solid var(--line-hi);color:#8fd0ff}
+#bDraw[aria-pressed="true"]{background:#8fd0ff;color:var(--ink)}
+#bErase{position:absolute;top:12px;left:148px;z-index:2;font-family:var(--f-display);font-size:10px;letter-spacing:.1em;text-transform:uppercase;padding:3px 7px;background:rgba(20,22,16,.85);border:1px solid var(--line-hi);color:#f0b0a0}
+#bErase[aria-pressed="true"]{background:#f0b0a0;color:var(--ink)}
+body.erasing #ov{cursor:cell}#bDraw kbd{font-family:var(--f-mono);font-size:9.5px;margin-left:4px;color:inherit;opacity:.8}
+#drawTip{position:fixed;z-index:30;pointer-events:none;padding:3px 8px;font-size:12px;background:rgba(12,14,10,.9);border:1px solid var(--line-hi);color:var(--text);white-space:nowrap}
+#drawTip[hidden]{display:none}
+body.drawing #ov{cursor:crosshair}
+#bPing kbd{font-family:var(--f-mono);font-size:9.5px;margin-left:4px;color:inherit;opacity:.8}
+#mini{display:block;width:290px;height:auto;max-height:244px;object-fit:contain;background:#1d4b5c;border:1px solid var(--line);cursor:pointer}
+#selBox{padding:8px 12px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:6px;min-width:0;overflow:hidden}
+#selHead{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:12.5px;line-height:1.3}
+#selHead b{font-family:var(--f-display);font-weight:600;color:var(--militia);font-size:15px}
+#selHead .dim{color:var(--dim)}
+#selBody{flex:1;min-height:0;overflow:auto;font-size:12.5px;line-height:1.35;color:var(--text)}
+#selBody .hint{color:var(--dim);margin:0 0 4px;font-size:12px;line-height:1.25}
+#selBody .tips{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;font-size:11.5px;line-height:1.25;color:var(--dim)}
+#selBody .tips kbd{font-family:var(--f-mono);font-size:10px;color:var(--militia)}
+/* unit type list */
+.ulist{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:4px}
+.urow{display:block;width:100%;height:58px;padding:0;border:1px solid #4e6476;background:radial-gradient(ellipse at 50% 46%,#4a6278 0%,#24313c 60%,#141b21 100%);color:var(--text);position:relative;overflow:hidden;cursor:pointer}
+.urow:hover{border-color:var(--militia)}
+.urow .ui{position:absolute;inset:2px 2px 6px;display:flex;align-items:center;justify-content:center;color:var(--militia)}.urow .ui svg,.urow .ui img{width:100%;height:100%;object-fit:contain}
+.urow .un{position:absolute;left:3px;right:3px;top:1px;font-size:9.5px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--dim);text-align:right}.urow .un em{display:none}
+.urow .ux{position:absolute;left:3px;bottom:5px;font-family:var(--f-mono);font-size:14px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000,0 0 4px #000;line-height:1}
+.urow .uh{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(0,0,0,.6)}.urow .uh i{display:block;height:100%}
+/* unit portraits */
+.ports{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:4px}
+.por{position:relative;height:40px;border:1px solid var(--line-hi);background:var(--panel-hi);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--militia)}
+.por:hover{border-color:var(--militia)}
+.por svg{width:24px;height:15px}
+.por .cnt{position:absolute;top:1px;right:3px;font-family:var(--f-mono);font-size:10px;color:var(--text)}
+.por .gar{position:absolute;top:1px;left:3px;font-family:var(--f-mono);font-size:9px;color:var(--warn)}
+.por .hp{position:absolute;left:3px;right:3px;bottom:3px;height:3px;background:rgba(0,0,0,.6)}
+.por .hp i{display:block;height:100%;background:var(--good)}
+.por .st{position:absolute;bottom:6px;right:3px;font-family:var(--f-mono);font-size:8.5px;color:var(--dim)}
+.chip{display:inline-block;font-family:var(--f-display);font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding:1px 6px;border:1px solid var(--line-hi);color:var(--dim);margin-left:4px;line-height:1.5}
+.chip.up{color:#8fd0ff;border-color:#3d6a86}.chip.bonus{color:var(--good);border-color:#4f7a3c}.chip.busy{color:var(--warn);border-color:#7a6a2e}.chip.bad{color:var(--bad);border-color:#7a3a2e}
+.bstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(122px,1fr));gap:5px;margin-top:5px}
+.bst{display:flex;flex-direction:column;gap:1px;padding:4px 7px;background:rgba(255,255,255,.03);border:1px solid var(--line);border-left:3px solid var(--line-hi);min-width:0}
+.bst .k{font-family:var(--f-display);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.bst .v{font-size:14px;white-space:nowrap;font-weight:600;color:var(--text);line-height:1.15}
+.bst .s{font-size:10.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bst.up{border-left-color:#5aa8d8}.bst.up .v{color:#8fd0ff}.bst.bonus{border-left-color:var(--good)}.bst.bonus .v{color:var(--good)}
+.bst.warn{border-left-color:var(--warn)}.bst.warn .v{color:var(--warn)}.bst.bad{border-left-color:var(--bad)}.bst.bad .v{color:var(--bad)}
+em.bonus{font-style:normal;color:var(--good)}em.warn{font-style:normal;color:var(--warn)}em.bad{font-style:normal;color:var(--bad)}
+.gpool{display:flex;align-items:center;gap:4px;margin-top:5px;flex-wrap:wrap}.gpool .lbl{margin-right:2px}
+.gpool .gp{display:inline-flex;padding:1px 3px;border:1px solid var(--line);color:var(--militia)}.gpool .gp svg{width:18px;height:11px}
+.gpool .gnext{font-size:10.5px;margin-left:6px}.gpool .gnext.up{color:#8fd0ff}
+.plot.lv2{border-color:#5aa8d8}.plot.lv2 .pt{color:#8fd0ff}
+.gbar{height:4px;background:rgba(0,0,0,.5);margin:3px 0 4px}.gbar i{display:block;height:100%;width:0}
+.plotGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:4px;margin-top:6px}
+#selBody .plot{padding:3px 5px 5px}#selBody .plot .pi{font-size:14px}
+/* command card */
+#card{width:auto;padding:6px 10px 8px;display:flex;flex-direction:column;gap:5px;min-width:0;container:card/inline-size}
+#cardTabs{display:flex;gap:2px;border-bottom:1px solid var(--line);align-items:flex-end}
+#cardTabs button{font-family:var(--f-display);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;padding:4px 10px 5px;color:var(--dim);border-bottom:2px solid transparent;margin-bottom:-1px}
+#cardTabs button[aria-selected="true"]{color:var(--text);border-bottom-color:var(--militia)}
+#cardTop{display:flex;align-items:center;gap:5px;font-size:11.5px;margin-left:auto;padding-bottom:3px;min-width:0;white-space:nowrap;overflow:hidden}
+#cardTop b{font-family:var(--f-display);font-weight:600;color:var(--text)}
+#cardTop button{font-family:var(--f-display);font-size:11px;padding:1px 7px;border:1px solid var(--line-hi)}
+#cardGrid .cgsub{grid-column:1/-1;align-self:end;font:600 11px "Chakra Petch",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#9a9584;border-bottom:1px solid rgba(255,255,255,.12);padding:0 2px 3px}
+#cardGrid > .cb{min-height:var(--cbh,62px)}
+#cardGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--cbw,84px),1fr));grid-auto-rows:auto;gap:4px;flex:1;min-height:0;overflow:auto;align-content:start}
+.cbcats{grid-column:1/-1;display:flex;gap:4px;min-width:0}
+.cbcat{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:stretch;font-family:var(--f-display);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--line-hi);color:var(--dim);padding:2px 4px}
+.cbcat[aria-pressed="true"]{background:var(--militia);color:var(--ink);border-color:var(--militia)}
+.cbcat .num{opacity:.7;margin-left:3px}
+#cardGrid:has(.cbcat){grid-template-rows:24px}
+.cb{position:relative;border:1px solid var(--line-hi);background:var(--panel-hi);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px;text-align:center;min-width:0}
+.cb:hover:not(:disabled){border-color:var(--militia)}
+.cb:disabled{opacity:.38;cursor:not-allowed}
+.cb[aria-pressed="true"]{background:var(--militia);color:var(--ink);border-color:var(--militia)}
+.cb[aria-pressed="true"] svg,.cb[aria-pressed="true"] .ic{color:var(--ink)}
+.cb svg{width:30px;height:18px;color:var(--militia);flex:none}
+.cb .ic svg.facsvg{width:28px;height:20px;display:block}.plot .pi svg.facsvg{width:18px;height:13px;vertical-align:middle;color:currentColor}
+.cb .ic{font-family:var(--f-display);font-weight:700;font-size:18px;color:var(--militia);line-height:1.1}
+.cb .n{font-family:var(--f-display);font-weight:600;font-size:12px;line-height:1.15;letter-spacing:.02em;max-width:100%;overflow:hidden;white-space:normal;overflow-wrap:normal;word-break:keep-all;hyphens:manual;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.cb .c{font-family:var(--f-mono);font-size:11px;line-height:1.2;color:var(--dim)}
+.cb[aria-pressed="true"] .c{color:var(--ink)}
+.cb kbd{position:absolute;top:2px;right:4px;font-family:var(--f-mono);font-size:9.5px;color:var(--militia)}
+.cb .pb{position:absolute;left:0;bottom:0;height:4px;background:var(--warn);width:0}
+/* unit thumbnails: the model fills the tile; hotkey top left, cost bottom left, name top right */
+.cb:has(> img.uth){padding:0;overflow:hidden;justify-content:flex-end;background:radial-gradient(ellipse at 50% 46%,#4a6278 0%,#24313c 55%,#141b21 100%);border-color:#4e6476}
+.cb > img.uth{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;transform:scale(1.12) translateY(2px)}
+.cb:has(> img.uth) .n{position:absolute;top:2px;right:4px;max-width:calc(100% - 24px);font-size:9.5px;line-height:1.05;color:#e8eef2;text-shadow:0 1px 2px #000,0 0 3px #000;text-align:right}
+.cb:has(> img.uth) .c{position:absolute;left:4px;bottom:2px;font-size:10px;font-weight:600;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000}
+.cb:has(> img.uth) kbd{left:4px;right:auto;top:2px;font-size:10.5px;font-weight:700;color:#bff08f;text-shadow:0 1px 2px #000,0 0 3px #000}
+.cb:has(> img.uth):hover:not(:disabled){border-color:var(--militia);box-shadow:inset 0 0 0 1px var(--militia)}
+.cb:has(> img.uth):disabled{opacity:.6;filter:grayscale(.9) brightness(.8)}
+.cb:has(> img.uth)[aria-pressed="true"]{background:radial-gradient(ellipse at 50% 46%,#7cc94f 0%,#3d6a24 70%)}
+.por:has(> img.uth){background:radial-gradient(ellipse at 50% 46%,#4a6278 0%,#1c262e 85%);height:46px;overflow:hidden}
+.por > img.uth{position:absolute;inset:1px;width:calc(100% - 2px);height:calc(100% - 6px);object-fit:contain;pointer-events:none}
+.urow .ui img.uth{width:34px;height:24px;object-fit:contain;display:block}.urow .ui:has(img.uth){background:radial-gradient(ellipse at 50% 46%,#4a6278 0%,#1c262e 85%);border:1px solid #4e6476}
+.plot .pi img.uth{width:30px;height:22px;object-fit:contain;display:block;margin:1px 0}.plot:has(.pi img.uth){background:radial-gradient(ellipse at 50% 40%,rgba(74,98,120,.55) 0%,rgba(20,27,33,.6) 90%)}
+.gpool .gp img.uth{width:26px;height:18px;object-fit:contain;display:block}
+.rqc img.uth{width:28px;height:22px;object-fit:contain;display:block;pointer-events:none}
+.ucard{display:flex;gap:10px;align-items:stretch}
+.ucimg{position:relative;width:118px;height:88px;flex:none;border:1px solid #4e6476;background:radial-gradient(ellipse at 50% 46%,#4a6278 0%,#24313c 55%,#141b21 100%)}
+.ucimg img.uth{width:100%;height:100%;object-fit:contain}.ucimg .gar{position:absolute;left:3px;top:2px;font-family:var(--f-mono);font-size:9px;color:var(--warn)}
+.ucinfo{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.ucinfo b{font-family:var(--f-display);font-size:15px;color:var(--text)}
+.uchp{position:relative;height:16px;background:rgba(0,0,0,.55);border:1px solid var(--line-hi)}
+.uchp i{position:absolute;left:0;top:0;bottom:0;background:var(--good)}
+.uchp span{position:absolute;inset:0;text-align:center;font-family:var(--f-mono);font-size:11px;line-height:14px;color:#fff;text-shadow:0 1px 2px #000}
+.ucst{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:11.5px;color:var(--dim)}
+.ucinfo .ucname{font-family:var(--f-display);font-size:15px;color:var(--text);font-weight:700;display:flex;align-items:center;gap:6px}
+.ucname .rel{font-family:var(--f-body,inherit);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;padding:1px 5px;border:1px solid}
+.ucname .rel.foe{color:#ff6a50}.ucname .rel.ally{color:#8fd0ff}
+.sx4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin-top:1px}
+.sx{display:flex;flex-direction:column;align-items:center;gap:0;padding:3px 2px 2px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-top:2px solid var(--c);color:var(--c);min-width:0}
+.sx svg{width:14px;height:14px;fill:currentColor}
+.ucinfo .sx b{font-family:var(--f-mono);font-size:13px;font-weight:600;color:var(--text);line-height:1.15}
+.sx small{font-size:8.5px;letter-spacing:.02em;text-transform:uppercase;color:var(--dim);white-space:nowrap}
+.sx.soft{--c:#7cc94f}.sx.hard{--c:#f2a03a}.sx.arm{--c:#8fd0ff}.sx.pen{--c:#ff6a50}
+.sx.hi{background:color-mix(in srgb,var(--c) 16%,transparent)}
+.sxs{display:flex;gap:10px;font-family:var(--f-mono);font-size:11px;color:var(--text)}
+.sxs span{display:inline-flex;align-items:center;gap:3px}.sxs svg{width:11px;height:11px;fill:var(--dim);stroke:var(--dim)}.sxs span:first-child svg{fill:none}
+.sxw{font-size:12px;color:var(--dim);line-height:1.25}
+#cmd.wideSel{grid-template-columns:auto minmax(420px,520px) 1fr}
+.sx6{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.ucard2 .sx6 .sx{flex-direction:column;align-items:center;gap:2px;padding:5px 2px 4px}
+.ucard2 .sx6 .sx>div{align-items:center}
+.ucard2 .sx6 .sx svg{width:18px;height:18px}
+.ucinfo .ucard2 .sx6 .sx b,.ucard2 .sx6 .sx b{font-size:20px}
+.ucard2 .sx6 .sx small{font-size:9.5px}
+.sx.rng{--c:#b48cff}.sx.spd{--c:#ffe066}.sx.hp{--c:#7cc94f}
+.sx svg[fill=none]{fill:none;stroke:currentColor}
+.bico{display:flex;align-items:center;justify-content:center;width:100%;height:100%}.bico svg{width:56px;height:56px;color:var(--text);fill:currentColor}.bico img{max-width:100%;max-height:100%}
+.btrain{display:flex;align-items:center;gap:3px;flex-wrap:wrap}.btrain small{font-size:10px;text-transform:uppercase;letter-spacing:.06em;margin-right:4px}
+.btrain span{display:inline-flex;width:30px;height:24px;border:1px solid var(--line);background:rgba(255,255,255,.04)}.btrain span img,.btrain span svg{width:100%;height:100%;object-fit:contain}
+@media (max-width:1100px){#cmd.wideSel{grid-template-columns:auto minmax(330px,400px) 1fr}}
+#cmd.midSel{grid-template-columns:auto minmax(330px,390px) 1fr}
+@media (max-width:1100px){#cmd.midSel{grid-template-columns:auto minmax(300px,340px) 1fr}}
+@media (max-width:760px){#cmd.wideSel{grid-template-columns:1fr}}
+@media (max-width:760px){#cmd.midSel{grid-template-columns:1fr}}
+#cmd.midSel .sx6{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ucard2{display:flex;flex-direction:column;gap:7px}
+.uctop{display:flex;gap:12px;align-items:stretch}
+.uctop .ucimg{width:112px;height:84px}
+.ucard2 .ucinfo{gap:5px;justify-content:center}
+.ucard2 .ucname{font-size:18px}
+.ucsub{font-size:13px;color:var(--dim)}
+.ucard2 .uchp{height:20px}.ucard2 .uchp span{font-size:13px;line-height:18px}
+.ucard2 .sx4{gap:5px}
+.ucard2 .sx{flex-direction:row;justify-content:center;gap:7px;padding:5px 4px 4px}
+.ucard2 .sx svg{width:20px;height:20px}
+.ucard2 .sx>div{display:flex;flex-direction:column;align-items:flex-start;line-height:1}
+.ucinfo .ucard2 .sx b,.ucard2 .sx b{font-family:var(--f-mono);font-size:21px;font-weight:700;color:var(--text);line-height:1}
+.ucard2 .sx small{font-size:10px;letter-spacing:.04em;margin-top:2px}
+.ucard2 .sxs{gap:18px;font-size:15px}
+.ucard2 .sxs span{gap:5px}.ucard2 .sxs svg{width:15px;height:15px}
+.ucard2 .sxs b{font-weight:700}.ucard2 .sxs small{font-family:var(--f-body,inherit);font-size:10.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}.ucst b{color:var(--text);font-weight:600}
+#unitTip{position:fixed;z-index:60;width:290px;background:var(--panel-hi);border:1px solid var(--line-hi);box-shadow:0 8px 24px rgba(0,0,0,.45);padding:10px 12px 11px;font-size:12px;color:var(--dim);line-height:1.35;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .14s,transform .14s}
+#unitTip.on{opacity:1;transform:none}
+#unitTip h4{margin:0;font-size:14px;color:var(--text);font-weight:600;display:flex;justify-content:space-between;gap:8px}#unitTip h4 span{font-size:11px;color:var(--dim);font-weight:400;text-transform:uppercase;letter-spacing:.06em;align-self:center}
+#unitTip .role{margin:5px 0 8px;color:var(--text)}
+#unitTip .st{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 10px;margin-bottom:7px}
+#unitTip .st div{display:flex;flex-direction:column}#unitTip .st b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums;font-size:12.5px}#unitTip .st small{font-size:10px;text-transform:uppercase;letter-spacing:.05em}
+#unitTip .vs{font-size:11.5px}#unitTip .vs .g{color:#7fe08f}#unitTip .vs .w{color:#ff8a6a}
+.ucard2 .ctr{font-size:12px;line-height:1.35;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ucard2 .ctr .g{color:#7fe08f;font-weight:600}.ucard2 .ctr .w{color:#ff8a6a;font-weight:600}   /* (v26.29) counters on the unit card */
+.rqrow{grid-column:1/-1;display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:2px}.rqrow .lbl{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim)}
+.rqc{color:var(--text);position:relative;width:30px;height:26px;border:1px solid var(--line-hi);background:var(--panel-hi);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;overflow:hidden}
+.rqc:hover{border-color:#ff8a6a}.rqc svg{width:20px;height:14px}.rqc i{position:absolute;left:0;bottom:0;height:3px;width:0;background:#8fd0ff}
+.cbfoot{grid-column:1;align-self:end;height:var(--cbh,62px);display:flex}.cbfoot .cb{flex:1}.cbfoot .cb:hover{border-color:#ff8a6a}
+/* when the card has room to spare its tiles grow to fill it (fitCardGrid sets --cbw/--cbh, --cbk for icons, --cbf for text) */
+#cardGrid .cb svg{width:calc(30px*var(--cbk,1));height:calc(18px*var(--cbk,1))}
+#cardGrid .cb .ic svg.facsvg{width:calc(28px*var(--cbk,1));height:calc(20px*var(--cbk,1))}
+#cardGrid .cb .ic{font-size:calc(18px*var(--cbk,1))}
+#cardGrid .cb .n{font-size:calc(12px*var(--cbf,1))}
+#cardGrid .cb .c{font-size:calc(11px*var(--cbf,1))}
+#cardGrid .cb kbd{font-size:calc(9.5px*var(--cbf,1))}
+#cardGrid .cb:has(> img.uth) .n{font-size:calc(9.5px*var(--cbf,1));top:calc(2px*var(--cbf,1));right:calc(4px*var(--cbf,1))}
+#cardGrid .cb:has(> img.uth) .c{font-size:calc(10px*var(--cbf,1));left:calc(4px*var(--cbf,1));bottom:calc(2px*var(--cbf,1))}
+#cardGrid .cb:has(> img.uth) kbd{font-size:calc(10.5px*var(--cbf,1));left:calc(4px*var(--cbf,1));top:calc(2px*var(--cbf,1))}
+#cardGrid .cb .pb{height:calc(4px*var(--cbf,1))}
+#cardHint{font-size:11.5px;color:var(--dim);line-height:1.3;min-height:15px;max-height:46px;overflow:hidden}
+#cardHint b{color:var(--text);font-weight:600}#cardHint .why{color:var(--warn)}
+.gstrip{display:flex;gap:4px;row-gap:4px;align-items:center;flex-wrap:wrap;white-space:nowrap;border-top:1px solid var(--line);padding-top:5px;overflow:visible}   /* (v26.95) wraps instead of scrolling out of sight */
+@container card (max-width:780px){.gstrip{gap:3px}.gstrip button{padding:2px 4px;letter-spacing:0;font-size:9.5px}.gstrip button kbd{display:none}.gstrip .tog{font-size:10px;gap:2px}}
+.gstrip button{font-family:var(--f-display);font-size:10px;letter-spacing:.04em;text-transform:uppercase;padding:3px 6px;border:1px solid var(--line-hi);color:var(--text)}
+.gstrip button kbd{font-family:var(--f-mono);font-size:9.5px;color:var(--militia);margin-left:4px}
+.gstrip button:disabled{opacity:.35;cursor:default}
+.gstrip button[aria-pressed="true"]{background:var(--militia);color:var(--ink)}
+.gstrip .tog{font-size:10.5px;gap:3px}
+#bMissile b{color:var(--dim);margin-left:4px}#bMissile small{font-size:9.5px;color:var(--dim);margin-left:5px;letter-spacing:0}
+#bMissile.ready{border-color:#ff6a50}#bMissile.ready b{color:#ff8a70}
+.tog{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--dim);cursor:pointer}
+.tog input{accent-color:var(--militia)}
+.fogtog{font-size:13px;color:var(--text);margin-top:4px}.fogtog input{width:16px;height:16px}.fogtog small{font-size:11.5px}
+
+/* log */
+#log{left:max(10px,env(safe-area-inset-left,0px));bottom:calc(16px + var(--cmdH,262px) * var(--ui) + env(safe-area-inset-bottom,0px));transform:scale(var(--ui));transform-origin:bottom left;width:300px;padding:8px 10px;display:flex;flex-direction:column;gap:3px;font-size:12px;line-height:1.3;pointer-events:none}
+#logBody{display:flex;flex-direction:column;gap:3px}
+#perfHud{position:fixed;left:max(10px,env(safe-area-inset-left,0px));top:calc(64px + env(safe-area-inset-top,0px));z-index:60;pointer-events:none;background:rgba(8,10,6,.82);border:1px solid var(--line);padding:6px 9px;font-family:var(--f-mono);font-size:11px;line-height:1.45;color:var(--dim);display:flex;flex-direction:column;font-variant-numeric:tabular-nums}
+#perfHud[hidden]{display:none}#perfHud b{color:#7fe08f;font-size:13px}#perfHud b.meh{color:#ffd25a}#perfHud b.bad{color:#ff6a50}
+/* (v26.30) the command bar's fold tab, and the folded bar */
+#cmdTog{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(8px + var(--cmdH,262px) * var(--ui) + env(safe-area-inset-bottom,0px));z-index:31;font-family:var(--f-display);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-bottom:0;padding:3px 9px 2px;cursor:pointer;pointer-events:auto;display:flex;gap:6px;align-items:center}
+#cmdTog:hover,#cmdTog:focus-visible{color:var(--text)}#cmdTog kbd{font-size:9px}
+#cmd.mini{display:none}body.cmdMini{--cmdH:0px}
+body.inmenu #cmdTog{display:none}
+/* (v26.30) messages fade out after a while; point at "Messages" to read them again; an empty log drops its panel */
+#logBody div{animation:logFade .9s ease forwards}#logBody div.old{animation:none;opacity:.45}
+@keyframes logFade{to{opacity:.45}}
+#log:has(.paneTog:hover) #logBody div{animation:none;opacity:1}
+#log.quiet{background:transparent;border-color:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}#log.quiet .paneTog{opacity:.7}
+@media (prefers-reduced-motion:reduce){#logBody div{animation-duration:.01s}}
+#logBody div{display:flex;gap:7px;align-self:flex-start;max-width:100%;background:rgba(10,12,8,.62);padding:1px 7px 1px 5px;border-radius:3px}
+.paneTog{all:unset;box-sizing:border-box;cursor:pointer;pointer-events:auto;display:flex;align-items:center;justify-content:space-between;width:100%;padding:2px 2px 4px;font-family:var(--f-display);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.paneTog:hover,.paneTog:focus-visible{color:var(--text)}.paneTog:focus-visible{outline:1px solid var(--line)}
+.paneTog b{font-size:11px;transition:transform .15s}
+.collapsed>.paneTog{padding-bottom:2px}.collapsed>.paneTog b{transform:rotate(-90deg)}
+#right.collapsed #facList,#log.collapsed #logBody{display:none}
+#log.collapsed{width:auto;padding:4px 10px}
+.sig{display:inline-flex;align-items:flex-end;gap:1.5px;height:10px;margin-left:6px;vertical-align:-1px}
+.sig i{display:block;width:3px;background:var(--dim);opacity:.3}
+.sig i:nth-child(1){height:4px}.sig i:nth-child(2){height:7px}.sig i:nth-child(3){height:10px}
+.sig.good i{background:#7cc94f;opacity:1}
+.sig.lag i{background:#f2c230;opacity:1}.sig.lag i:nth-child(3){background:var(--dim);opacity:.3}
+.sig.down i{background:#ff5a40;opacity:.3}.sig.down i:nth-child(1){opacity:1}
+.scRow .nm .sig{margin:0 4px 0 0}
+#log .t{font-family:var(--f-mono);color:var(--faint);font-size:10.5px;flex:none;padding-top:1px}
+#log .alert{color:#fff}
+/* zone view (city builder) */
+.cityHead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.cityHead h2{font-family:var(--f-display);font-weight:700;font-size:22px;margin:2px 0 0;color:var(--militia);line-height:1.05;text-wrap:balance}
+.cityHead .sub{font-size:12px;color:var(--dim)}
+.cityHead .exit,.factions button{font-family:var(--f-display);font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:6px 9px;border:1px solid var(--line-hi);white-space:nowrap}
+.cityHead .exit kbd{font-family:var(--f-mono);font-size:10px;color:var(--militia);margin-left:6px}
+.cstats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;border-block:1px solid var(--line);padding-block:8px}
+.cstats div{display:flex;flex-direction:column;gap:2px;min-width:0}.cstats b{font-size:14px}
+.warn{margin:0;font-size:12px;color:var(--bad)}
+.plot{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:5px 6px 7px;border:1px dashed var(--line-hi);background:rgba(255,255,255,.02);text-align:left;min-width:0;overflow:hidden}
+.plot.full{border-style:solid;background:var(--panel-hi)}
+.plot.on{border-color:var(--militia);box-shadow:inset 0 0 0 1px var(--militia)}
+.plot .pn{font-size:9.5px;color:var(--faint)}.plot .pi{font-family:var(--f-display);font-weight:700;font-size:16px;color:var(--militia);line-height:1}
+.plot .pt{font-size:10.5px;line-height:1.15;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.plot .pb{position:absolute;left:0;bottom:0;height:3px;background:var(--warn);width:0}
+.blist{display:flex;flex-direction:column;gap:4px}
+.bopt{display:grid;grid-template-columns:26px 1fr auto;gap:8px;align-items:center;padding:6px 8px;border:1px solid var(--line-hi);background:var(--panel-hi);text-align:left}
+.bopt:hover:not(:disabled){border-color:var(--militia)}.bopt:disabled{opacity:.42;cursor:not-allowed}
+.bopt .bi{font-family:var(--f-display);font-weight:700;font-size:15px;color:var(--militia);text-align:center;border:1px solid var(--line-hi);line-height:24px}
+.bopt .bt{display:flex;flex-direction:column;gap:1px;min-width:0}.bopt b{font-family:var(--f-display);font-weight:600;font-size:13px}
+.bopt small{font-size:11px;color:var(--dim);line-height:1.25}.bopt .why{color:var(--warn)}
+.bopt .bc{display:flex;flex-direction:column;align-items:flex-end;font-size:12px}.bopt .bc small{font-size:10px}
+.fdet h3{font-family:var(--f-display);font-size:18px;margin:2px 0 4px}.fdet p{margin:0 0 6px;font-size:12.5px;color:#cfc8b2;line-height:1.4}
+.factions{display:flex;gap:6px;flex-wrap:wrap}.factions button:disabled{opacity:.4;cursor:not-allowed}.factions .ghost{color:var(--dim)}
+.sethead{display:flex;justify-content:space-between;align-items:center}
+.sethead button,.setbtn{font-family:var(--f-display);font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:5px 9px;border:1px solid var(--line-hi);color:var(--text)}
+.setrow{display:flex;justify-content:space-between;align-items:baseline;font-size:13px}
+.setrow small{color:var(--dim);margin-left:6px;font-size:11px}
+.setrow output{font-size:12px;color:var(--militia)}
+.tog kbd{font-size:10px;color:var(--militia);margin-left:4px}
+/* menus */
+body.inmenu #top,body.inmenu #right,body.inmenu #log,body.inmenu #cmd,body.inmenu #tut{display:none}
+/* tutorial coach panel */
+#tut{left:max(10px,env(safe-area-inset-left,0px));top:calc(10px + 66px * var(--ui) + env(safe-area-inset-top,0px));width:350px;max-width:calc((100% - 20px) / var(--ui));max-height:calc((100vh - 360px * var(--ui)) / var(--ui));transform:scale(var(--ui));transform-origin:top left;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px;z-index:5}
+.tutHead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#tutTitle{margin:0;font-family:var(--f-display);font-size:19px;color:var(--militia);line-height:1.1}
+#tutBody{font-size:13px;line-height:1.5;color:#d8d2bd}#tutBody p{margin:0 0 6px}#tutBody ul{margin:0 0 6px;padding-left:18px}
+#tutBody kbd,#tutGoal kbd{font-family:var(--f-mono);font-size:11px;color:var(--militia);border:1px solid var(--line-hi);padding:0 4px}
+#tutBody b{color:var(--text)}
+#tutGoal{margin:0;padding:7px 9px;border:1px dashed var(--warn);color:var(--warn);font-size:12.5px;line-height:1.4}
+#tutGoal.done{border-style:solid;border-color:var(--good);color:var(--good)}
+#tutGoal:empty{display:none}
+.tutNav{display:flex;justify-content:space-between;align-items:center}.tutNav .go{padding:8px 18px;font-size:12px}
+.tutNav button:disabled{opacity:.3;cursor:default}
+@media (max-width:760px){#tut.shift{left:10px;top:auto;bottom:10px}}
+#menuBg{position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none;opacity:0;transition:opacity 1.4s ease}
+#menuBg.on{opacity:1}
+body.inmenu.menubg #modal{background:rgba(12,15,10,.84)}
+body.inmenu.menubg #modal:has(> #mainMenu:not([hidden])){background:
+  linear-gradient(90deg,rgba(12,15,10,.93) 0%,rgba(12,15,10,.8) 30%,rgba(12,15,10,.25) 58%,rgba(12,15,10,0) 80%),
+  linear-gradient(0deg,rgba(12,15,10,.6) 0%,rgba(12,15,10,0) 28%)}
+@media (max-width:760px){body.inmenu.menubg #modal:has(> #mainMenu:not([hidden])){background:rgba(12,15,10,.74)}}
+body.inmenu #modal{background:
+  radial-gradient(ellipse 80% 70% at 70% 60%,rgba(79,154,44,.16),transparent 60%),
+  repeating-radial-gradient(circle at 72% 58%,transparent 0 22px,rgba(236,230,210,.045) 22px 23px),
+  var(--ink)}
+.screen{max-height:calc(100% - 20px);overflow:auto}
+.card.wide{width:min(980px,100%)}
+.card h2{font-family:var(--f-display);font-weight:700;font-size:26px;margin:0 0 14px;letter-spacing:.03em}
+.menuCol{width:min(640px,100%);display:flex;flex-direction:column;gap:14px;padding-inline:8px}
+#mainMenu{position:fixed;inset:0;max-height:none;overflow-x:hidden;overflow-y:auto;display:flex;align-items:flex-start;box-sizing:border-box;padding:clamp(24px,6vh,72px) clamp(24px,8vw,140px)}
+#mainMenu .menuCol{width:min(760px,100%);box-sizing:border-box;padding-inline:0;margin-block:auto}
+.title{font-family:var(--f-display);font-weight:700;font-size:clamp(44px,9vw,120px);line-height:.92;margin:0;letter-spacing:.02em;text-wrap:balance}
+.title span{color:var(--militia);display:block}
+.lede{margin:0;max-width:52ch;line-height:1.55;color:#c9c2ab;font-size:15px}
+.chips{display:flex;gap:8px}.chips i{width:30px;height:10px;background:var(--c);display:block;clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%)}
+.menuBtns{display:flex;flex-direction:column;gap:10px;align-items:flex-start;margin-top:10px}
+.menuBtns .go{min-width:220px;text-align:left;font-size:16px;padding:13px 22px}
+.resumeBox{display:flex;align-items:center;justify-content:space-between;gap:14px 18px;flex-wrap:wrap;max-width:640px;box-sizing:border-box;margin-top:6px;padding:13px 16px 13px 18px;
+  background:rgba(16,21,12,.88);border:1px solid var(--line-hi);border-left:4px solid var(--militia);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.crashBox{border-color:var(--warn)!important}.crashBox b{color:var(--warn)!important}
+.resumeBox b{display:block;font-family:var(--f-display);font-weight:700;font-size:18px;letter-spacing:.03em;color:var(--text)}
+.resumeBox small{display:block;margin-top:4px;font-size:13px;line-height:1.45;color:#c9c2ab}
+.resumeBox .rsVer{color:var(--warn);max-width:46ch}
+.resumeBox .rsTxt{flex:1 1 280px;min-width:0}
+.resumeBox .rsBtns{display:flex;gap:8px;flex-wrap:wrap}
+.resumeBox .go{font-size:15px;padding:10px 20px}
+.pauseNote{margin:-6px 0 14px;padding:8px 12px;border-left:3px solid var(--militia);background:rgba(124,201,79,.08);color:#dfe9cf;font-size:13.5px;line-height:1.45}
+.ver{margin:8px 0 0;font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;color:var(--faint)}
+.ver b{color:var(--militia);font-weight:600}
+.chlog{margin-top:6px;max-width:560px}
+@media (min-width:761px){#mainMenu .chlog{position:absolute;top:clamp(16px,3.5vh,34px);right:clamp(16px,3vw,40px);width:min(430px,36vw);margin:0;z-index:2;box-sizing:border-box;
+  padding:9px 14px;background:rgba(12,15,10,.78);border:1px solid var(--line);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+  #mainMenu .chlog:not([open]){width:auto}#mainMenu .chlog summary{cursor:pointer}#mainMenu .chlog #chlogBody{max-height:min(62vh,560px)}}
+#chlogBody{max-height:min(46vh,460px);overflow-y:auto;padding-right:8px;overscroll-behavior:contain}.chlog summary{font-size:11px}
+.chlog h4{margin:10px 0 4px;font-family:var(--f-mono);font-size:11.5px;color:var(--militia);font-weight:600}
+.chlog h4 .chBy{color:var(--warn)}
+.chlog ul{margin:0;padding-left:18px;font-size:12.5px;line-height:1.5;color:#c9c2ab}
+.go.ghost{background:transparent;color:var(--text);box-shadow:inset 0 0 0 1px var(--line-hi)}
+.go.danger{color:#ff9a8a}.go.danger.armed{background:#7a2a20;color:#fff;box-shadow:inset 0 0 0 1px #ff6a50}
+#surrInfo{margin:8px 0 0;font-size:12px}
+.go.ghost:hover{box-shadow:inset 0 0 0 1px var(--militia);color:var(--militia);filter:none}
+.go:disabled{opacity:.4;cursor:not-allowed;filter:none}
+.go kbd{font-family:var(--f-mono);font-size:10px;margin-left:8px;opacity:.7}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.volrow{display:flex;flex-direction:column;gap:9px;max-width:420px}
+.card h2.plHead{margin-top:24px}
+.plNote{font-size:11.5px;color:var(--dim);margin:4px 0 10px}
+.mplayer{box-sizing:border-box;max-width:420px;border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:6px 0 14px;display:grid;gap:10px}
+.mplayer.compact{margin:12px 0 4px}
+.mplayer.mini{position:fixed;right:16px;bottom:16px;z-index:5;width:230px;max-width:calc(100vw - 32px);margin:0;padding:8px 10px;gap:6px;grid-template-columns:1fr auto;align-items:center;
+  background:rgba(12,16,10,.72);backdrop-filter:blur(6px);border-color:var(--line)}
+.mplayer.mini .mpNow{grid-column:1}.mplayer.mini .mpBtns{grid-column:2;grid-row:1;gap:4px;flex-wrap:nowrap}
+.mplayer.mini .mpBar{grid-column:1/3;font-size:10px;gap:6px}
+.mplayer.mini .mpLbl{font-size:9px}.mplayer.mini .mpTitle{font-size:12px}
+.mplayer.mini .mpBtn{width:26px;height:26px}.mplayer.mini .mpBtn.big{width:30px;height:30px}
+.mplayer.mini .mpBtn svg{width:12px;height:12px}.mplayer.mini .mpBtn.big svg{width:14px;height:14px}
+.mpNow{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mpLbl{font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.08em}
+.mpTitle{font-size:15px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mpBar{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:12px;color:var(--dim)}
+.mpSeek{width:100%;accent-color:var(--militia);margin:0}
+.mpSeek:disabled{opacity:.35}
+.mpBtns{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mpGap{flex:1}
+.mpBtn{width:36px;height:36px;display:grid;place-items:center;padding:0;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--text);cursor:pointer}
+.mpBtn.big{width:44px;height:44px;border-color:var(--militia);color:var(--militia)}
+.mpBtn:hover{border-color:var(--line-hi)}
+.mpBtn svg{width:16px;height:16px;fill:currentColor}
+.mpBtn.big svg{width:20px;height:20px}
+.mpTog{font-size:12px;padding:5px 10px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--dim);cursor:pointer}
+.mpTog[aria-pressed="true"]{color:var(--militia);border-color:var(--militia)}
+.playlist button.tn{background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.playlist button.tn:hover{text-decoration:underline}
+.playlist li.cur .tn{font-weight:600}
+.playlist{list-style:none;margin:0;padding:0;max-width:420px;border-top:1px solid var(--line)}
+.playlist li{display:grid;grid-template-columns:auto 1fr auto auto;gap:10px;align-items:center;padding:7px 2px;border-bottom:1px solid var(--line);font-size:13px}
+.playlist li.on .tn{color:var(--militia)}
+.playlist .tn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.playlist small{color:var(--faint);font-size:11px;white-space:nowrap}
+.playlist input{accent-color:var(--militia);width:16px;height:16px;margin:0}
+.playlist .del{font-size:15px;line-height:1;padding:2px 6px;color:var(--dim);border:1px solid transparent}
+.playlist .del:hover{color:var(--text);border-color:var(--line-hi)}
+.plBtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.go.sm{font-size:11px;padding:7px 14px}
+.volSlider,.uiSlider{width:100%;accent-color:var(--militia)}
+.midrow{margin-top:14px}
+details{margin-top:16px}details summary{cursor:pointer;font-family:var(--f-display);letter-spacing:.1em;text-transform:uppercase;font-size:12px;color:var(--dim)}
+.setupGrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px}
+.setupGrid .col{display:flex;flex-direction:column;gap:10px;min-width:0}
+.mapCards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mapcard{display:flex;flex-direction:column;gap:5px;padding:10px;border:1px solid var(--line-hi);background:rgba(255,255,255,.02);text-align:left;min-width:0}
+.mapcard canvas{width:100%;height:auto;display:block;border:1px solid var(--line)}
+.mapcard.on{border-color:var(--militia);box-shadow:inset 0 0 0 1px var(--militia)}
+.mapcard .mn{font-family:var(--f-display);font-weight:700;font-size:16px}
+.mapcard .mm{font-size:11px;color:var(--militia)}
+.seg{display:flex}.seg button{flex:1;padding:9px 12px;border:1px solid var(--line-hi);font-family:var(--f-display);letter-spacing:.06em;text-transform:uppercase;font-size:12px}
+.seg button+button{border-left:0}.seg button[aria-pressed="true"]{background:var(--militia);color:var(--ink);border-color:var(--militia)}
+.aihead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.stepper{display:flex;align-items:center;border:1px solid var(--line-hi)}
+.stepper button{width:32px;height:30px;font-size:18px;color:var(--militia)}.stepper button:disabled{opacity:.3;cursor:not-allowed}
+.stepper b{min-width:28px;text-align:center;font-size:16px}
+.dim{color:var(--dim)}
+.armyrow{display:grid;grid-template-columns:24px minmax(0,1fr) auto auto 28px;gap:4px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.armyrow .sw{width:10px;height:28px;grid-row:span 2}
+.diffSel.easy{color:var(--good)}.diffSel.hard{color:var(--bad)}
+.armyrow .an{font-family:var(--f-display);font-weight:600}.armyrow .an small{color:var(--dim);font-weight:400;margin-left:6px}
+.armyrow .ab{grid-column:2 / 6;font-size:11.5px;color:var(--dim)}
+.swbtn{width:24px;height:24px;grid-row:span 2;align-self:start;margin-top:3px;border:2px solid rgba(0,0,0,.45);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3);position:relative}
+.swbtn::after{content:'';position:absolute;right:-1px;bottom:-1px;border:4px solid transparent;border-right-color:rgba(0,0,0,.55);border-bottom-color:rgba(0,0,0,.55)}
+.swbtn:hover{outline:1px solid var(--text);outline-offset:2px}
+.armyrow.you .swbtn{grid-row:auto;margin-top:0;align-self:center}
+.rmbtn{width:28px;height:28px;border:1px solid var(--line-hi);color:var(--dim);font-size:17px;line-height:1}
+.rmbtn:hover:not(:disabled){color:var(--bad);border-color:var(--bad)}.rmbtn:disabled{opacity:.3;cursor:not-allowed}
+.addrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--line)}
+.addbtn{font-family:var(--f-display);font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:8px 14px;border:1px dashed var(--line-hi);color:var(--militia)}
+.addbtn:hover:not(:disabled){border-style:solid;border-color:var(--militia)}.addbtn:disabled{opacity:.35;cursor:not-allowed}
+.colorPop{z-index:40;padding:10px;display:grid;grid-template-columns:repeat(6,26px);gap:6px}
+.colorPop .lbl{grid-column:1 / -1;margin-bottom:2px}
+.colorPop button{width:26px;height:26px;border:2px solid rgba(0,0,0,.4)}
+.colorPop button:hover{outline:1px solid var(--text);outline-offset:1px}
+.colorPop button[aria-pressed="true"]{border-color:#fff;box-shadow:0 0 0 1px #000}
+.colorPop button{position:relative}
+.colorPop button.taken{cursor:not-allowed;opacity:.7;outline:none}
+.colorPop button.taken::before,.colorPop button.taken::after{content:'';position:absolute;left:50%;top:50%;width:30px;height:3px;margin:-1.5px 0 0 -15px;background:#111;box-shadow:0 0 0 1px rgba(255,255,255,.7)}
+.colorPop button.taken::before{transform:rotate(45deg)}.colorPop button.taken::after{transform:rotate(-45deg)}
+.armyrow select{font:inherit;font-size:13px;color:var(--text);background:var(--panel-hi);border:1px solid var(--line-hi);padding:5px 6px;min-width:0}
+.tfix{font-size:12px;color:var(--dim);font-family:var(--f-display);letter-spacing:.06em;text-transform:uppercase}
+.summary{margin:4px 0 0;font-family:var(--f-display);font-size:15px;color:var(--militia)}
+.err{margin:0;color:var(--bad);font-size:13px;min-height:1em}
+.fac .team{font-family:var(--f-mono);font-size:10px;padding:0 4px;border:1px solid var(--line-hi);color:var(--text)}
+.fac .ally{color:var(--good)}
+#lobReady[aria-pressed="true"]{background:var(--good);color:var(--ink);box-shadow:none}
+.armyrow .rdy{font-family:var(--f-display);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin-left:8px}
+.armyrow .rdy.on{color:var(--good)}
+#lobErr.wait{color:var(--warn)}
+.mpStatus{margin:0;color:var(--dim);font-size:13px;min-height:1.2em}.mpTop{margin-top:10px}.mpHead{display:block;margin-top:20px}
+.mpList{display:flex;flex-direction:column;margin-top:6px;border-top:1px solid var(--line)}
+.mpRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line)}
+.mpRow b{font-family:var(--f-display);font-size:15px}.mpRow small{display:block;color:var(--dim);font-size:12px;margin-top:2px}.mpRow .go{padding:8px 16px;font-size:12px}
+.mpEmpty{padding:14px 2px;color:var(--dim);font-size:13px}
+.cvbox{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;padding:12px 14px;border:1px solid #3d6a86;background:rgba(30,70,100,.18)}
+.cvbox div{flex:1;min-width:220px;display:flex;flex-direction:column;gap:3px}.cvbox b{font-family:var(--f-display);font-size:15px;color:#8fd0ff}.cvbox small{font-size:12px;color:var(--dim);line-height:1.4}
+.cvbox .go{padding:9px 18px;font-size:12px}
+.mpRow.mine{border:1px solid var(--warn);padding:10px 12px;margin-bottom:8px;background:var(--panel-hi)}.mpRow.mine b{color:var(--warn)}
+.mpNote{margin:16px 0 0;font-size:12.5px;color:var(--dim);line-height:1.5;max-width:70ch}
+.armyrow .tagYou{font-family:var(--f-display);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--militia);margin-left:6px}
+.armyrow .tagHost{font-family:var(--f-display);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--warn);margin-left:6px}
+#lobbyScreen.guest .mapcard,#lobbyScreen.guest #lobMode button{cursor:default}
+#lobbyScreen.guest .mapcard:not(.on){opacity:.45}
+.setbtn kbd{font-family:var(--f-mono);font-size:9.5px;color:var(--militia);margin-left:6px}
+/* (v25.14) the battle setup screens use most of the screen: wider, with the map column given the room */
+#setupScreen.card.wide,#lobbyScreen.card.wide,#hordeScreen.card.wide,#rushScreen.card.wide{box-sizing:border-box;width:min(1600px,calc(100vw - 32px));max-height:calc(100% - 16px);padding:30px 36px}
+#setupScreen .setupGrid,#lobbyScreen .setupGrid,#hordeScreen .setupGrid,#rushScreen .setupGrid{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:36px}
+#setupScreen h2,#lobbyScreen h2,#hordeScreen h2,#rushScreen h2{font-size:30px}
+#setupScreen .mapCards,#lobbyScreen .mapCards{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+#setupScreen .mapcard .mn,#lobbyScreen .mapcard .mn{font-size:18px}#setupScreen .mapcard .mm,#lobbyScreen .mapcard .mm{font-size:12px}
+.mapLegend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:11.5px;color:var(--dim);margin-top:-2px}
+.mapLegend span{display:inline-flex;align-items:center;gap:5px}.mapLegend img{width:20px;height:20px}
+.mapLegend .lgRoad{display:inline-block;width:18px;height:3px;background:#e6d6a4;box-shadow:0 0 0 1px rgba(40,32,20,.6);border-radius:2px}
+@media (max-width:760px){.setupGrid,#setupScreen .setupGrid,#lobbyScreen .setupGrid,#hordeScreen .setupGrid,#rushScreen .setupGrid{grid-template-columns:1fr}.mapCards{grid-template-columns:1fr}}
+/* campaign */
+#campScreen{position:fixed;inset:0;max-height:none;background:var(--ink)}
+.campWrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;height:100%}
+.chartBox{position:relative;min-width:0;min-height:0}
+#chart{display:block;width:100%;height:100%;cursor:pointer}
+.campSide{border-left:1px solid var(--line);background:var(--panel);padding:14px max(16px,env(safe-area-inset-right,0px)) 14px 16px;display:flex;flex-direction:column;gap:8px;overflow:auto}
+.campSide h2{font-family:var(--f-display);font-weight:700;font-size:22px;margin:2px 0 0}
+.cstats3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;border-block:1px solid var(--line);padding-block:8px}
+.cstats3>div{display:flex;flex-direction:column;gap:2px;min-width:0}.cstats3 b{font-size:16px}.cstats3 small{font-size:11px;color:var(--good)}
+.hint{margin:0;font-size:12px;color:#cfc8b2;line-height:1.4}
+.fleets{display:flex;flex-direction:column;gap:4px}.shop{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.shop .bon{grid-template-columns:1fr;padding:5px 7px}.shop .bon em{grid-column:1;grid-row:auto}.shop .bon small{font-size:10.5px;line-height:1.25}
+.fleet,.bon{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 8px;padding:6px 9px;border:1px solid var(--line-hi);background:var(--panel-hi);text-align:left}
+.fleet b,.bon b{font-family:var(--f-display);font-size:13px}.fleet span,.bon small{grid-column:1;font-size:11px;color:var(--dim)}
+.fleet em,.bon em{grid-column:2;grid-row:1 / 3;align-self:center;font-style:normal;font-size:11px;color:var(--militia)}
+.fleet.on{border-color:var(--militia);box-shadow:inset 0 0 0 1px var(--militia)}
+.fleet:disabled,.bon:disabled{opacity:.42;cursor:not-allowed}
+.bon b i{font-style:normal;color:var(--warn)}
+.pinfo{border:1px solid var(--line-hi);background:var(--panel-hi);padding:8px 10px;display:flex;flex-direction:column;gap:5px}
+.pinfo h3{margin:0;font-family:var(--f-display);font-size:15px}.pinfo .pm{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.pinfo .pm div{display:flex;flex-direction:column;font-size:10.5px;color:var(--dim)}.pinfo .pm b{font-family:var(--f-mono);font-size:15px;color:var(--text)}
+.pinfo ul{margin:0;padding-left:16px;font-size:11.5px;color:#cfc8b2;line-height:1.45}
+.clog{font-size:11.5px;color:var(--dim);display:flex;flex-direction:column;gap:3px;border-top:1px solid var(--line);padding-top:8px;min-height:40px;max-height:110px;overflow:auto}
+.clog div:first-child{color:var(--text)}
+.banner{position:absolute;left:50%;top:24px;transform:translateX(-50%);background:var(--panel-hi);border:1px solid var(--militia);padding:10px 18px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.banner b{font-family:var(--f-display);font-size:20px;color:var(--militia)}
+.dlg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(640px,calc(100% - 32px));z-index:30;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.dlgGrid{display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;align-items:start}
+.dlgGrid canvas{width:100%;height:auto;border:1px solid var(--line)}
+.dlgGrid p{margin:0 0 8px;font-size:13px;line-height:1.45}
+.dlg select,.bigsel{font:inherit;font-size:13px;color:var(--text);background:var(--panel-hi);border:1px solid var(--line-hi);padding:6px;width:100%}
+.odds{color:var(--warn)!important;font-family:var(--f-mono);font-size:12px!important;margin-top:8px!important}
+.contbox{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--militia);margin:6px 0 14px}
+.contbox div{display:flex;flex-direction:column;gap:2px}
+@media (max-width:860px){.campWrap{grid-template-columns:1fr;grid-template-rows:55% 45%}.campSide{border-left:0;border-top:1px solid var(--line)}.dlgGrid{grid-template-columns:1fr}}
+/* aircraft panel */
+.airall{display:inline-flex;gap:4px;margin-left:8px;vertical-align:middle}
+.airall button,.airrow .tg button{font-family:var(--f-display);font-size:10px;letter-spacing:.06em;text-transform:uppercase;padding:2px 6px;border:1px solid var(--line-hi);color:var(--dim)}
+.airrow .tg button[aria-pressed="true"]{background:var(--militia);color:var(--ink);border-color:var(--militia)}
+.airlist{display:flex;flex-direction:column;margin-top:4px}
+.airrow{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0 8px;align-items:center;padding:3px 0 4px;border-top:1px solid var(--line)}
+.airrow .an{font-family:var(--f-display);font-weight:600;font-size:11.5px;white-space:nowrap}.airrow .as{font-size:10.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.airrow .tg{display:flex;gap:2px}
+.airrow .hb{position:absolute;left:0;bottom:0;height:2px;background:var(--good)}
+.afmode{margin-top:4px}.afmode button{padding:6px 4px;font-size:10px}
+.zhp{display:block;height:5px;background:#2a2f22;margin:4px 0 3px;position:relative;overflow:hidden}
+.zhp i{position:absolute;inset:0 auto 0 0;background:var(--good)}
+.zhp.low i{background:var(--warn)}.zhp.gone i{background:var(--bad)}
+.zrow{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:11.5px;color:var(--dim)}.zrow b{color:var(--text);font-weight:600}
+.ztag{font-family:var(--f-display);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-left:4px}
+.plot .pk{position:absolute;top:4px;right:5px;font-family:var(--f-mono);font-size:8.5px;letter-spacing:.06em;color:var(--faint)}
+.plot.k-fort .pk{color:#d9a066}.plot.k-eco .pk{color:#d9c25a}.plot.k-mil .pk{color:#8fb7d9}
+.slotkey{display:flex;gap:10px;font-size:11px;color:var(--dim)}.slotkey b{font-family:var(--f-mono);font-weight:600}
+.mapcard .mt{font-size:10.5px;color:var(--dim);font-family:var(--f-mono)}
+#toast{position:fixed;top:calc(64px * var(--ui) + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%) scale(var(--ui));transform-origin:50% 0;font-family:var(--f-display);font-size:13px;letter-spacing:.05em;padding:7px 14px;background:rgba(40,12,10,.92);border:1px solid var(--bad);color:#ffd9d4;pointer-events:none;opacity:0;transition:opacity .2s;border-radius:999px;box-shadow:0 3px 14px rgba(0,0,0,.55),0 0 0 3px rgba(0,0,0,.18);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#toast.on{opacity:1}
+#rushTag{position:fixed;left:calc(10px + env(safe-area-inset-left,0px));top:calc(76px * var(--ui) + env(safe-area-inset-top,0px));transform:scale(var(--ui));transform-origin:0 0;z-index:6;display:flex;align-items:center;gap:14px;padding:7px 14px;max-width:calc((100% - 20px) / var(--ui))}
+body.inmenu #rushTag{display:none}
+body.rushOn #toast,body.rushOn #planTag{top:calc(138px * var(--ui) + env(safe-area-inset-top,0px))}
+#hordeTag{position:fixed;left:calc(10px + env(safe-area-inset-left,0px));top:calc(76px * var(--ui) + env(safe-area-inset-top,0px));transform:scale(var(--ui));transform-origin:0 0;z-index:6;display:flex;align-items:center;gap:14px;padding:7px 14px;border-color:rgba(99,220,203,.45)}
+body.inmenu #hordeTag,body.inmenu #hordeBanner{display:none}
+body.hordeOn #toast,body.hordeOn #planTag{top:calc(138px * var(--ui) + env(safe-area-inset-top,0px))}
+body.carrierOn #toast,body.carrierOn #planTag{top:calc(162px * var(--ui) + env(safe-area-inset-top,0px))}
+body.carrierOn #sHrCell,body.carrierOn #bBld,body.carrierOn #bIdle,body.carrierOn #bRallyG,body.carrierOn #bRallyGx,body.carrierOn #autoGLbl{display:none!important}
+#hordeTag .hrd{display:flex;flex-direction:column;line-height:1.05}#hordeTag .hrd b{font-family:var(--f-display);font-size:19px;letter-spacing:.06em;color:#63dccb}#hordeTag .hrd small{font-size:10.5px;color:var(--dim);letter-spacing:.1em;text-transform:uppercase}
+#hordeTag .hst{display:flex;flex-direction:column;min-width:150px}#hordeTag .hst span{font-size:10.5px;color:var(--dim);letter-spacing:.06em;text-transform:uppercase}#hordeTag .hst b{font-family:var(--f-display);font-size:17px}
+#hordeTag .hst u{display:block;height:3px;background:rgba(255,255,255,.12);margin-top:2px}#hordeTag .hst u i{display:block;height:3px;background:#63dccb}#hordeTag .hst.brk u i{background:#ffcf6a}#hordeTag .hst.brk b{color:#ffcf6a}
+#hordeTag .hpay{font-size:11px;color:var(--dim);line-height:1.35}#hordeTag .hpay b{color:#f0eedf;font-family:var(--f-display);font-size:13px}
+#hordeBanner{position:fixed;left:50%;top:21%;transform:translate(-50%,0);z-index:6;pointer-events:none;text-align:center;opacity:0;transition:opacity .7s ease;white-space:nowrap}
+#hordeBanner.on{opacity:1}
+#hordeBanner b{display:block;font-family:var(--f-display);font-size:calc(34px * var(--ui));letter-spacing:.3em;margin-right:-.3em;color:#eafffb;text-shadow:0 0 18px rgba(99,220,203,.75),0 2px 6px rgba(0,0,0,.9)}
+#hordeBanner b::after{content:'';display:block;height:1px;margin:6px auto 0;width:72%;background:linear-gradient(90deg,transparent,#63dccb,transparent)}
+#hordeBanner span{display:block;margin-top:7px;font-size:calc(13px * var(--ui));letter-spacing:.16em;text-transform:uppercase;color:#d8dccf;text-shadow:0 1px 4px rgba(0,0,0,.95)}
+#hordeBanner.pay b{color:#ffe7ad;text-shadow:0 0 18px rgba(255,190,80,.6),0 2px 6px rgba(0,0,0,.9)}#hordeBanner.pay b::after{background:linear-gradient(90deg,transparent,#ffcf6a,transparent)}
+#hordeBanner.bad b{color:#ffb9ad;text-shadow:0 0 18px rgba(255,80,60,.6),0 2px 6px rgba(0,0,0,.9)}
+#hordeScreen .hcards{display:flex;gap:14px}#hordeScreen .hcards .mapcard{flex:1;display:block;text-align:left}#hordeScreen .hcards canvas{width:100%;height:auto;display:block}
+#hordeScreen .hcards .mn,#hordeScreen .hcards .mm{display:block;margin-top:5px}
+#rushTag .rside{font-family:var(--f-display);font-size:11px;letter-spacing:.14em;text-transform:uppercase;padding:3px 7px;border:1px solid currentColor}
+#rushTag .rsec{display:flex;flex-direction:column;line-height:1.05}#rushTag .rsec b{font-family:var(--f-display);font-size:17px;letter-spacing:.06em}#rushTag .rsec small{font-size:10.5px;color:var(--dim)}
+#rushTag .robjs{display:flex;gap:6px}
+#rushTag .robj{display:flex;flex-direction:column;min-width:86px;padding:3px 7px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.03);font-size:11px;line-height:1.2;position:relative;overflow:hidden;cursor:pointer;text-align:left;transition:border-color .15s,background .15s}
+#rushTag .robj:hover{border-color:#ffcf6a;background:rgba(255,207,106,.12)}
+#rushTag .robj b{font-family:var(--f-display);font-size:13px}#rushTag .robj span{color:var(--dim);white-space:nowrap}
+#rushTag .robj.taken{border-color:rgba(124,201,79,.6)}#rushTag .robj.hot{border-color:#ff8a3a;animation:rpulse .8s ease-in-out infinite alternate}
+#rushTag .robj i{position:absolute;left:0;bottom:0;height:2px;background:#ffb22e}
+@keyframes rpulse{from{box-shadow:0 0 0 rgba(255,138,58,0)}to{box-shadow:0 0 10px rgba(255,138,58,.55)}}
+#rushTag .rtk{display:flex;flex-direction:column;min-width:128px}#rushTag .rtk span{font-size:10.5px;color:var(--dim);letter-spacing:.06em;text-transform:uppercase}
+#rushTag .rtk b{font-family:var(--f-display);font-size:19px}#rushTag .rtk u{display:block;height:3px;background:rgba(255,255,255,.12);margin-top:2px}#rushTag .rtk u i{display:block;height:100%;background:#e8705f}
+#rushTag .rtk.low b{color:#ff5a40;animation:rpulse .6s ease-in-out infinite alternate}
+#rushTag .rclk{display:flex;flex-direction:column;min-width:92px}#rushTag .rclk span{font-size:10.5px;color:var(--dim);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+#rushTag .rclk b{font-family:var(--f-display);font-size:19px;letter-spacing:.04em}#rushTag .rclk u{display:block;height:3px;background:rgba(255,255,255,.12);margin-top:2px}#rushTag .rclk u i{display:block;height:100%;background:#ffcf6a}
+#rushTag .rclk.low b{color:#ff5a40;animation:rpulse .6s ease-in-out infinite alternate}#rushTag .rclk.low u i{background:#ff5a40}
+#rushTag .rclk.ot b{color:#ffb22e;animation:rpulse .4s ease-in-out infinite alternate}#rushTag .rclk.ot span{color:#ffb22e}
+#rushScreen .mapCards{display:block}#rushScreen .rushcard .mn,#rushScreen .rushcard .mm{display:block;margin-top:5px}#rushScreen .rushcard{display:block;width:100%;max-width:none;cursor:default;text-align:left}.rushcard canvas{width:100%;height:auto;display:block}
+.rushfoe{display:flex;gap:8px}.rushfoe select{flex:1}
+.rushrules{font-size:13px;line-height:1.5;color:var(--ink);margin-top:10px}.rushrules p{margin:0 0 8px}.rushrules b{color:#ffcf6a}
+#planTag{left:50%;top:calc(76px * var(--ui) + env(safe-area-inset-top,0px));transform:translateX(-50%) scale(var(--ui));transform-origin:50% 0;z-index:7;display:flex;align-items:center;gap:14px;padding:10px 16px;max-width:calc((100% - 20px) / var(--ui));border-color:var(--warn)}
+#planTag .planNum{display:flex;flex-direction:column;align-items:center;min-width:64px}
+#planTag .planNum b{font-size:34px;line-height:1;color:var(--warn)}
+#planTag.soon .planNum b{color:var(--bad);animation:planPulse .5s ease-in-out infinite alternate}
+#planTag .planTxt{display:flex;flex-direction:column;gap:2px;max-width:290px;font-size:12.5px;line-height:1.35;color:var(--dim)}
+#planTag .planTxt b{font-family:var(--f-display);font-size:15px;color:var(--text);letter-spacing:.04em}
+@keyframes planPulse{to{opacity:.55}}
+@media (prefers-reduced-motion:reduce){#planTag.soon .planNum b{animation:none}}
+body.inmenu #planTag{display:none}
+#netTag{position:fixed;top:calc(100px * var(--ui) + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%) scale(var(--ui));transform-origin:50% 0;font-family:var(--f-display);letter-spacing:.08em;font-size:12px;color:var(--warn);border:1px solid var(--warn);padding:5px 12px;background:var(--panel);z-index:6;pointer-events:none}
+body.inmenu #netTag{display:none}
+#netTag.big{top:42%;font-size:15px;padding:12px 22px;color:var(--text);border-color:var(--warn);background:rgba(20,22,16,.92)}
+#modeTag{position:fixed;top:calc(64px * var(--ui) + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%) scale(var(--ui));transform-origin:50% 0;font-family:var(--f-display);letter-spacing:.12em;font-size:12px;color:var(--warn);border:1px solid var(--warn);padding:5px 12px;background:var(--panel)}
+
+/* modal */
+#modal{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(18,21,14,.5),rgba(18,21,14,.9));padding:16px}
+.card{width:min(720px,100%);max-height:calc(100% - 20px);overflow:auto;padding:26px 28px;background:var(--panel-hi)}
+.card h1{font-family:var(--f-display);font-weight:700;font-size:40px;letter-spacing:.04em;margin:0;line-height:1;text-wrap:balance}
+.card h1 span{color:var(--militia)}
+.card .kick{margin:0 0 10px}
+.card p{line-height:1.5;max-width:62ch;color:#b9cdd3}
+.facs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
+.facs div{border-top:3px solid;padding-top:8px;font-size:12.5px;line-height:1.4;color:#b9cdd3;min-width:0}
+.facs b{display:block;font-family:var(--f-display);font-size:14px;color:var(--text)}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:12.5px;margin:14px 0 20px}
+.keys kbd{font-family:var(--f-mono);font-size:11px;color:var(--militia);white-space:nowrap}
+.go{font-family:var(--f-display);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:14px;padding:11px 26px;background:var(--militia);color:var(--ink);clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+.go:hover{filter:brightness(1.1)}
+.endstats{display:flex;gap:26px;margin:14px 0 22px;flex-wrap:wrap}
+.endtl{margin:0 0 20px;max-width:780px}
+.endtabs{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.endtabs button{font:600 12px "Chakra Petch",sans-serif;letter-spacing:.06em;text-transform:uppercase;background:rgba(255,255,255,.05);color:#cfc9b8;border:1px solid rgba(255,255,255,.14);padding:6px 12px;cursor:pointer}
+.endtabs button.on{background:rgba(124,201,79,.18);color:#e9f6dc;border-color:#7cc94f}
+#endChart{width:100%;height:auto;display:block;background:rgba(10,12,10,.55);border:1px solid rgba(255,255,255,.1)}
+.endlegend{display:flex;gap:6px 16px;flex-wrap:wrap;margin-top:8px;font-size:12px}
+.endlegend span{display:inline-flex;align-items:center;gap:6px;cursor:pointer;opacity:.95}
+.endlegend span.off{opacity:.35}
+.endlegend i{width:14px;height:3px;display:inline-block;border-radius:2px}
+.endstats div{display:flex;flex-direction:column;gap:2px}
+.endstats .num{font-size:22px;font-weight:600}
+@media (max-width:1100px){#log{display:none}}
+@media (max-width:1100px){#cmd{grid-template-columns:auto minmax(170px,230px) 1fr}#mini{width:200px}}
+@media (max-width:760px){
+  :root{--ui:1!important}
+  #right{width:170px}
+  #cmd{grid-template-columns:1fr;height:auto;max-height:60vh;overflow:auto}
+  #mapBox{display:none}
+  #selBox{border-right:0;border-bottom:1px solid var(--line);max-height:120px}
+  #card{width:auto}
+  #top .cell.hide-sm{display:none}
+  .card h1{font-size:30px}
+}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+.secbox{margin-top:6px;padding:5px 8px;border:1px solid rgba(255,255,255,.14);border-radius:4px;font-size:11.5px;line-height:1.5;background:rgba(255,255,255,.03)}
+.secbox .lbl{opacity:.6;text-transform:uppercase;font-size:10px;letter-spacing:.07em;margin-right:2px}.secbox .dim{opacity:.65}.secbox em.bonus{font-style:normal}
+.vetl{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text)}.vetl small{color:var(--dim);font-size:10.5px}
+.vchev{fill:none;stroke:#e6e9de;stroke-width:2;flex:none}.vchev.gold{stroke:#f2c230}
+.vxp{flex:1;min-width:30px;height:3px;background:rgba(255,255,255,.1);display:block}.vxp i{display:block;height:100%;background:#f2c230}
+/* (v25.89/91) multiplayer rejoin: the spinner and wait time in the battle's row, and why a rejoin failed. These rules sat in the page's outer style block, which publishing replaces, so v25.89 and v25.90 shipped without them */
+.mpRow .go.ghost{padding:8px 16px;font-size:12px}   /* (v25.95) Watch */
+.mpBusy{font-size:13px;opacity:.85;max-width:320px;text-align:right}.mpBusy::before{content:'';display:inline-block;width:10px;height:10px;margin-right:8px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:mpSpin 1s linear infinite;vertical-align:-1px}@keyframes mpSpin{to{transform:rotate(360deg)}}.mpErr{color:#ff9b8a;font-size:13px;margin:-4px 0 10px 4px}
+</style>
+
+<canvas id="gl"></canvas>
+<canvas id="ov"></canvas>
+<div id="drawTip" hidden></div>
+<div id="loadScreen" hidden><div class="ldMid"><p class="lbl kick" id="ldKick">Multiplayer</p><h2 id="ldTitle">Deploying</h2><p id="ldMap" class="dim"></p><p id="ldTip" class="ldTip"></p></div>
+  <div class="ldBot"><div id="ldStep" class="ldStep">Building the battlefield…</div><div class="ldBar"><i id="ldFill"></i></div></div></div>
+<div id="empire" hidden><div class="empHead"><div><p class="lbl kick">Overview</p><h2>Your bases</h2></div><div id="empStats" class="empStats"></div>
+  <button id="empClose" title="Close (T or Esc)">✕</button></div><div id="empList" class="empList"></div></div>
+<div id="score" hidden><div class="empHead"><div><p class="lbl kick">Scoreboard</p><h2>Armies</h2></div><div id="scStats" class="empStats"></div>
+  <button id="scClose" title="Close (Tab or Esc)">✕</button></div><div id="scList" class="scList"></div>
+  <p class="scHint">Tab toggles this board · Send money to a teammate with the buttons on their row</p></div>
+<div id="bigMap" hidden><canvas id="bigC" aria-label="Full-screen map"></canvas>
+  <div id="bigHelp"><b>MAP</b> · wheel zooms · drag pans · click jumps there · right-click sends selected units · <kbd>M</kbd> / <kbd>Esc</kbd> closes</div>
+  <button id="bigClose" title="Close the map (M)">✕</button></div>
+
+<div id="top" class="panel">
+  <div class="cell"><div id="brand">DAWGS<small>Uprising</small></div></div>
+  <div class="cell"><span class="lbl">Funds</span><span class="stat" id="sMoney">$0</span></div>
+  <div class="cell" id="sHrCell"><span class="lbl">Manpower</span><span class="stat" id="sHr">0</span></div>
+  <div class="cell"><span class="lbl">Zones held</span><span class="stat" id="sZones">0</span></div>
+  <div class="cell hide-sm"><span class="lbl">Clock</span><span class="stat" id="sTime">00:00</span></div>
+  <div class="cell"><button id="setBtn" class="setbtn" title="Pause menu (Esc)">Menu<kbd>Esc</kbd></button></div>
+  <div class="cell hide-sm"><span class="lbl">Speed</span>
+    <div class="ctl" id="speedCtl">
+      <button data-s="0" aria-pressed="false" title="Pause (P)">II</button>
+      <button data-s="1" aria-pressed="true">1×</button>
+      <button data-s="2" aria-pressed="false">2×</button>
+      <button data-s="3" aria-pressed="false">3×</button>
+    </div></div>
+</div>
+
+<div id="right" class="panel">
+  <button id="rightTog" class="paneTog" aria-expanded="true" title="Hide or show the armies list">Armies<b aria-hidden="true">▾</b></button>
+  <div id="facList"></div>
+</div>
+
+<button id="spawnBtn" class="setbtn panel" aria-expanded="false" aria-controls="spawnPanel" title="Devtest: spawn friendly or enemy units of any type (J)" hidden>Spawn units<kbd>J</kbd></button>
+<div id="spawnPanel" class="panel" role="region" aria-label="Spawn units" hidden>
+  <div class="spHead"><b>Spawn units</b><span>Devtest</span><button id="spClose" title="Close (J)" aria-label="Close the spawn panel">✕</button></div>
+  <div class="spRow"><div class="ctl" id="spSide" role="group" aria-label="Side"><button data-side="own" aria-pressed="true">Friendly</button><button data-side="enemy" aria-pressed="false">Enemy</button></div>
+    <span class="spN"><span class="lbl">How many</span><span class="ctl" id="spN" role="group" aria-label="How many"><button data-n="1" aria-pressed="true">1</button><button data-n="5" aria-pressed="false">5</button><button data-n="10" aria-pressed="false">10</button></span></span></div>
+  <div class="spRow" id="spEnvRow"><span class="lbl">Sky</span><select id="spTod" aria-label="Time of day" style="background:#1d201a;color:#e9e4d6;border:1px solid #4a4d40;font:inherit;padding:2px 4px"><option value="auto">Map default</option><option value="day">Day</option><option value="cloudy">Cloudy</option><option value="overcast">Overcast</option><option value="golden">Golden hour</option><option value="dusk">Dusk</option><option value="night">Night</option><option value="misty">Misty</option></select>
+    <div class="ctl" id="spWx" role="group" aria-label="Weather"><button data-w="clear" aria-pressed="true">Clear</button><button data-w="rain" aria-pressed="false">Rain</button><button data-w="storm" aria-pressed="false">Storm</button><button data-w="fog" aria-pressed="false">Fog</button></div></div>
+  <div class="spRow" id="spOrdRow" hidden><span class="lbl">Enemy ground units</span><div class="ctl" id="spOrd" role="group" aria-label="Enemy orders"><button data-o="hold" aria-pressed="true" title="They stay where they land and fight whatever comes in range">Hold</button><button data-o="attack" aria-pressed="false" title="They fight-move on your nearest base">Attack</button></div></div>
+  <div id="spList"></div>
+  <p class="spHint">Pick a unit, then click the map; keep clicking for more. Right-click or <kbd>Esc</kbd> stops.</p>
+</div>
+
+<div id="log" class="panel"><button id="logTog" class="paneTog" aria-expanded="true" title="Hide or show the message log">Messages<b aria-hidden="true">▾</b></button><div id="logBody"></div></div>
+
+<!-- classic RTS command bar: minimap | selection | command card -->
+<button id="cmdTog" type="button" aria-expanded="true" title="Hide or show the command bar (Shift+O)">Hide bar <kbd>⇧O</kbd></button>
+<div id="cmd" class="panel">
+  <div id="mapBox"><button id="bPing" title="Ping: click a spot on the map or the minimap to alert your team (I)">Ping<kbd>I</kbd></button><button id="bErase" title="Eraser: click or drag over your own drawings to rub them out (Alt+`)">Erase</button><button id="bDraw" title="Draw on the map for your team: drag on the battlefield, minimap or full-screen map (` key). Shift+` or right-click this button clears your drawings">Draw<kbd>`</kbd></button><canvas id="mini" width="300" height="200" aria-label="Minimap"></canvas></div>
+  <div id="selBox">
+    <div id="selHead"></div>
+    <div id="selBody"></div>
+  </div>
+  <div id="card">
+    <div id="cardTabs"><span id="cardTabList" role="tablist" style="display:flex;gap:2px"></span><span id="cardTop"></span></div>
+    <div id="cardGrid"></div>
+    <div id="cardHint"></div>
+    <div class="gstrip">
+      <button id="bMissile" title="Launch a tactical nuke from your HQ (Q). Each HQ with a Nuke Silo builds one every 4 minutes.">Tactical nuke <b id="mslN" class="num">0</b><small id="mslT" class="num"></small><kbd>Q</kbd></button>
+      <label class="tog" title="Fire tactical nukes automatically at the densest enemy target"><input type="checkbox" id="autoM"> Auto</label>
+       <button id="bRelay" hidden title="Sensor relay (V): while your infantry hold the relay, reveal any spot on the map for a few seconds. Recharges between pings.">Relay ping <small id="rlyT" class="num"></small><kbd>V</kbd></button>
+      <button id="bRallyG" title="Pick one rally point where every base sends its new troops">Rally all</button><button id="bRallyGx" title="Clear the global rally point" aria-label="Clear global rally">×</button>
+      <button id="bMil" title="Select all your military units in the field (not builders, aircraft or garrison troops) · Ctrl+A">All military</button><button id="bBld" title="Select all your Construction Rovers · Ctrl+B">All builders</button><button id="bIdle" title="Jump to a Construction Rover with nothing to do; press again for the next one · . (full stop)">Idle rovers <b id="bIdleN">0</b></button>
+      <button id="bAir" title="Select all your aircraft">All Aircraft</button>
+      <label class="tog" id="autoGLbl" title="New troops fill each base's garrison before they gather outside"><input type="checkbox" id="autoG" checked> Garrison</label>
+    </div>
+  </div>
+</div>
+
+<div id="tut" class="panel" hidden role="region" aria-label="Tutorial">
+  <div class="tutHead"><span class="lbl" id="tutStep"></span><button id="tutEnd" class="setbtn">End tutorial</button></div>
+  <h3 id="tutTitle"></h3><div id="tutBody"></div>
+  <p id="tutGoal"></p>
+  <div class="tutNav"><button id="tutBack" class="setbtn">Back</button><button id="tutNext" class="go">Next</button></div>
+</div>
+<div id="toast"></div>
+<div id="renameDlg" class="panel" hidden role="dialog" aria-label="Rename base"><label class="lbl" for="renameIn">Rename base</label>
+  <input id="renameIn" maxlength="24" autocomplete="off" spellcheck="false"><div class="row"><button class="go" id="renameOk">Rename</button><button class="go ghost" id="renameCancel">Cancel</button></div></div>
+<div id="modeTag" hidden>FIGHT · click a target point</div>
+<div id="netTag" hidden></div>
+<div id="rushTag" class="panel" hidden role="status" aria-live="polite"></div>
+<div id="hordeTag" class="panel" hidden role="status"></div>
+<div id="hordeBanner" role="status" aria-live="polite"><b></b><span></span></div>
+<div id="planTag" class="panel" hidden role="status">
+  <div class="planNum"><span class="lbl">Planning</span><b id="planSec" class="num">15</b></div>
+  <div class="planTxt"><b>Get ready</b><span>The battle is on hold. Give orders, queue builds and set rally points now: they take effect when the timer runs out.</span></div>
+  <button id="planGo" class="setbtn" title="Start the battle now">Start now</button>
+</div>
+
+<div id="modal">
+  <section class="screen" id="mainMenu" hidden>
+    <div class="mplayer mini" aria-label="Music player">
+      <div class="mpNow"><span class="mpLbl">Now playing</span><b class="mpTitle">Nothing playing</b></div>
+      <div class="mpBar"><span class="mpT num">0:00</span><input type="range" class="mpSeek" min="0" max="1000" step="1" value="0" aria-label="Track position"><span class="mpD num">0:00</span></div>
+      <div class="mpBtns">
+        <button class="mpBtn mpPrev" title="Previous track" aria-label="Previous track"></button>
+        <button class="mpBtn mpPlay big" title="Play / pause" aria-label="Play or pause"></button>
+        <button class="mpBtn mpNext" title="Next track" aria-label="Next track"></button>
+      </div>
+    </div>
+    <div class="menuCol">
+      <p class="lbl kick rot" id="menuVoice">They were only friends. Then the world pushed back. Now the Dawgs rise together, and they will not kneel.</p>
+      <h1 class="title">DAWGS <span>UPRISING</span></h1>
+      <p class="lede">War never changes.</p>
+      <div class="flagRow" id="flagRow" aria-label="The armies"></div>
+      <div class="resumeBox crashBox" id="crashBox" role="region" aria-label="Last battle closed" hidden>
+        <div class="rsTxt"><b>Your last battle closed while loading</b><small id="crashInfo"></small></div>
+        <div class="rsBtns"><button class="go ghost" id="crashCopy">Copy details</button><button class="go ghost" id="crashDrop">Dismiss</button></div>
+      </div>
+      <div class="resumeBox" id="resumeBox" role="region" aria-label="Saved battle" hidden>
+        <div class="rsTxt"><b>Your battle is still going</b><small id="rsInfo"></small><small id="rsVer" class="rsVer" hidden></small></div>
+        <div class="rsBtns"><button class="go" id="rsGo" title="Rebuild the battle and replay it to where you left it">Resume</button><button class="go ghost" id="rsDrop">Discard</button></div>
+      </div>
+      <nav class="menuBtns">
+        <button class="go" id="campBtn" data-focus>Campaign</button>
+        <button class="go ghost" id="playBtn">Skirmish</button>
+        <button class="go ghost" id="rushBtn" title="Battlefield-style Rush: attack a line of sectors against the clock with limited reinforcements, or hold it against the AI">Rush</button>
+        <button class="go ghost" id="hordeBtn" title="Horde: hold the Quarantine Line against the Mange, round after round, alone or with two allied armies">Horde</button>
+        <button class="go ghost" id="cvBtn" title="Carrier Battle: two giant aircraft carriers at opposite ends of the sea — launch planes, gunboats and boarding parties to breach and sink the enemy carrier">Carrier Battle</button>
+        <button class="go ghost" id="tutBtn">Tutorial</button>
+        <button class="go ghost" id="edBtn" title="Map Editor: build a battle map by hand: shape the ground and the water, paint the biomes, place bases, scenery, roads and railways, save it to the team library and test-play it">Map Editor</button>
+        <button class="go ghost" id="mpBtn">Multiplayer</button>
+        <button class="go ghost" id="devBtn" title="Test range: every base type, every building, one of every unit, unlimited money">Devtest</button>
+        <button class="go ghost" id="settingsBtn">Settings</button>
+      </nav>
+      <p class="ver" id="verTag"></p>
+      <details class="chlog"><summary>What's changed</summary><div id="chlogBody"></div></details>
+    </div>
+  </section>
+  <div id="dataLoad" role="status">Loading unit models <b>0%</b></div>
+  <section class="screen card" id="settingsScreen" hidden>
+    <p class="lbl kick">Settings</p>
+    <h2>Sound</h2>
+    <div class="volrow">
+      <label class="setrow" for="volMain"><span>Music volume <small class="nowPlaying">Main theme</small></span><output class="volOut num">50%</output></label>
+      <input type="range" id="volMain" class="volSlider" min="0" max="100" step="1" value="50">
+      <label class="tog"><input type="checkbox" class="volMute"> Mute music <kbd class="num">Shift+M</kbd></label>
+      <label class="setrow" for="volMainAlert"><span>Alerts volume <small>nuke sirens, air raid alarm, pings</small></span><output class="alertOut num">70%</output></label>
+      <input type="range" id="volMainAlert" class="volSlider alertSlider" min="0" max="100" step="1" value="70">
+      <label class="setrow" for="volMainUnit"><span>Unit sounds <small>engines, tracks, rotors, jets, footsteps</small></span><output class="unitOut num">60%</output></label>
+      <input type="range" id="volMainUnit" class="volSlider unitSlider" min="0" max="100" step="1" value="60">
+    </div>
+    <h2>Interface</h2>
+    <div class="volrow">
+      <label class="setrow" for="uiScale"><span>Interface size <small>battle HUD, bottom bar and panels</small></span><output id="uiOut" class="num">115%</output></label>
+      <input type="range" id="uiScale" class="uiSlider" min="75" max="150" step="5" value="115">
+      <label class="tog"><input type="checkbox" id="uiAuto" checked> Fit to my screen <small>(sizes the HUD from your window; moving the slider turns this off)</small></label>
+      <label class="setrow" for="iconDist"><span>Unit icons when zoomed out <small>past this camera distance every unit shows as an icon in its army's colour</small></span><output id="iconDistOut" class="num">320 m</output></label>
+      <input type="range" id="iconDist" class="uiSlider" min="200" max="600" step="20" value="320">
+    </div>
+    <label class="tog fogtog"><input type="checkbox" id="hpAlways" checked> Always show unit health bars <small>(otherwise only selected or damaged units)</small></label>
+    <label class="tog fogtog"><input type="checkbox" id="gore" checked> Blood and dismemberment <small>(blood from hits; soldiers caught in explosions can lose a limb)</small></label>
+    <label class="tog fogtog"><input type="checkbox" id="perfMode"> Performance mode <small>(for slower computers: sharper-edged shadows at half the detail, normal screen resolution on high-DPI displays, simple water; applies to the next battle)</small></label>
+    <label class="tog fogtog"><input type="checkbox" id="waterHi" checked> High-detail water <small>(rolling waves, reflections and boat wakes; turn off on slower computers)</small></label>
+    <div class="volrow midrow">
+      <span class="setrow"><span>Middle mouse drag <small>hold Shift while dragging for the other one</small></span></span>
+      <div class="seg" id="midMode" role="group" aria-label="Middle mouse drag"><button data-mid="orbit" aria-pressed="true">Orbit · Shift pans</button><button data-mid="pan" aria-pressed="false">Pan · Shift orbits</button></div>
+    </div>
+    <h2 class="plHead">Controls</h2>
+    <p class="plNote">Click a key to change it, then press the new one (Esc cancels, Backspace leaves the action without a key). Kept in this browser. Esc, the arrow keys, 1–9 (control groups) and ` (draw) stay as they are. The help list shows the default keys.</p>
+    <div class="keyList" id="keyList"></div>
+    <div class="plBtns"><button class="go ghost sm" id="keyReset" type="button">Reset all keys</button></div>
+    <h2 class="plHead">Music player</h2>
+    <div class="mplayer">
+      <div class="mpNow"><span class="mpLbl">Now playing</span><b class="mpTitle">Nothing playing</b></div>
+      <div class="mpBar"><span class="mpT num">0:00</span><input type="range" class="mpSeek" min="0" max="1000" step="1" value="0" aria-label="Track position"><span class="mpD num">0:00</span></div>
+      <div class="mpBtns">
+        <button class="mpBtn mpPrev" title="Previous track (or back to the start)" aria-label="Previous track"></button>
+        <button class="mpBtn mpPlay big" title="Play / pause" aria-label="Play or pause"></button>
+        <button class="mpBtn mpNext" title="Next track" aria-label="Next track"></button>
+        <span class="mpGap"></span>
+        <button class="mpTog mpShuf" aria-pressed="false" title="Shuffle the ticked tracks">Shuffle</button>
+        <button class="mpTog mpRep" aria-pressed="false" title="Repeat the current track">Repeat</button>
+      </div>
+    </div>
+    <h2 class="plHead">Music rotation</h2>
+    <p class="plNote">Ticked tracks play in turn. Click a track's name to play it now. Tracks you add are kept in this browser only.</p>
+    <ul class="playlist" id="playlist"></ul>
+    <div class="plBtns">
+      <button class="go ghost sm" id="trackAdd">Add track</button>
+      <input type="file" id="trackFile" accept="audio/*" multiple hidden>
+    </div>
+    <p class="plNote" id="plMsg" hidden></p>
+    <div class="row"><button class="go ghost" id="settingsBack" data-focus>Back</button></div>
+  </section>
+  <section class="screen card wide" id="setupScreen" hidden>
+    <p class="lbl kick">New battle</p>
+    <h2>Set up the battle</h2>
+    <div class="setupGrid">
+      <div class="col">
+        <span class="lbl">Map</span>
+        <div id="mapCards" class="mapCards"></div>
+        <div class="mapLegend" aria-hidden="true"></div>
+        <span class="lbl">Mode</span>
+        <div class="seg" id="modeSeg" role="group" aria-label="Mode">
+          <button data-mode="ffa" aria-pressed="true">Free for all</button>
+          <button data-mode="teams" aria-pressed="false">Team battle</button>
+        </div>
+        <label class="tog todpick">Time of day <select class="todSel" id="todSetup" aria-label="Time of day"><option value="auto">Map default</option><option value="day">Day</option><option value="cloudy">Cloudy</option><option value="overcast">Overcast</option><option value="golden">Golden hour</option><option value="dusk">Dusk</option><option value="night">Night</option><option value="misty">Misty</option></select></label>
+         <label class="tog fogtog"><input type="checkbox" id="fogChk" checked> Fog of war <small class="dim">· you only see your team's units and what lies inside their view circles</small></label>
+      </div>
+      <div class="col">
+        <span class="lbl">Armies <small class="dim">· click a colour square to change it</small></span>
+        <div id="armyRows"></div>
+        <p id="setupSummary" class="summary"></p>
+        <p class="lbl">Win: your side holds every zone. Lose: your HQ falls.</p>
+        <p id="setupErr" class="err" role="alert"></p>
+      </div>
+    </div>
+    <div class="row"><button class="go ghost" id="setupBack">Back</button><button class="go" id="startGame" data-focus>Start battle</button></div>
+    <div class="cvbox"><div><b>Carrier battle</b><small>Two giant carriers anchored at either end of the sea, launching planes, gunboats and boarding parties. Knock out the enemy's subsystems to breach its armour, then destroy its reactor.</small></div>
+      <button class="go ghost" id="cv1">1 v 1</button><button class="go ghost" id="cv3" title="One giant carrier a side, three sections each: you and two allies against three enemies">3 v 3</button></div>
+  </section>
+  <section class="screen card" id="cvScreen" hidden>
+    <p class="lbl kick">Carrier Battle</p>
+    <h2>Titan vs. Titan at Sea</h2>
+    <p class="lede">Two giant aircraft carriers anchored at opposite ends of the sea. Your carrier launches strike aircraft, gunboats, monitors and boarding parties automatically while you buy destroyers, upgrades, boarding squads and a Zeppelin. Knock out enemy subsystems to breach its armour, then destroy its reactor.</p>
+    <div class="row">
+      <button class="go" id="cvMain1" data-focus>1 v 1 Carrier Duel</button>
+      <button class="go ghost" id="cvMain3" title="One giant carrier a side, three sections each: you and two allies against three enemies">3 v 3 Fleet Battle</button>
+      <button class="go ghost" id="cvBack">Back</button>
+    </div>
+  </section>
+  <section class="screen card wide" id="hordeScreen" hidden>
+    <p class="lbl kick">Horde</p>
+    <h2>Hold the line at Starfall</h2>
+    <div class="setupGrid">
+      <div class="col">
+        <span class="lbl">Battlefield</span>
+        <div class="mapCards hcards" id="hordeCards"></div>
+        <span class="lbl">The Mange</span>
+        <div class="seg" id="hordeDiff" role="group" aria-label="Difficulty"></div>
+        <label class="tog todpick">Time of day <select class="todSel" id="todHorde" aria-label="Time of day"><option value="auto">Map default</option><option value="day">Day</option><option value="cloudy">Cloudy</option><option value="overcast">Overcast</option><option value="golden">Golden hour</option><option value="dusk">Dusk</option><option value="night">Night</option><option value="misty">Misty</option></select></label>
+         <label class="tog fogtog"><input type="checkbox" id="hordeFog" checked> Fog of war <small class="dim">· you only see what your troops can see</small></label>
+      </div>
+      <div class="col"><div id="hordeRules" class="rushrules"></div></div>
+    </div>
+    <div class="row"><button class="go ghost" id="hordeBack">Back</button><button class="go" id="hordeStart" data-focus>Hold the line</button></div>
+  </section>
+  <section class="screen card wide" id="rushScreen" hidden>
+    <p class="lbl kick">Rush</p>
+    <h2>Take the line, or hold it</h2>
+    <div class="setupGrid">
+      <div class="col">
+        <span class="lbl">Map</span>
+        <div class="mapCards"><div class="mapcard on rushcard"><canvas id="rushPrev" width="1100" height="400"></canvas><span class="mn" id="rushMapName">Spearhead</span><span class="mm num" id="rushMapSub"></span></div></div>
+        <span class="lbl">Your side</span>
+        <div class="seg" id="rushSide" role="group" aria-label="Your side">
+          <button data-side="attack" aria-pressed="true">Attack</button>
+          <button data-side="defend" aria-pressed="false">Defend</button>
+        </div>
+        <label class="tog fogtog"><input type="checkbox" id="rushFog" checked> Fog of war <small class="dim">· you only see what your troops can see</small></label>
+      </div>
+      <div class="col">
+        <span class="lbl">Enemy army</span>
+        <div class="armyrow rushfoe"><select id="rushFoe" aria-label="Enemy army"></select><select id="rushDiff" aria-label="AI difficulty"></select></div>
+        <div id="rushRules" class="rushrules"></div>
+      </div>
+    </div>
+    <div class="row"><button class="go ghost" id="rushBack">Back</button><button class="go" id="rushStart" data-focus>Start Rush</button></div>
+  </section>
+  <section class="screen card wide" id="mpScreen" hidden>
+    <p class="lbl kick">Multiplayer</p>
+    <h2>Find a battle</h2>
+    <p id="mpStatus" class="mpStatus"></p>
+    <div class="row mpTop"><button class="go" id="mpCreate" disabled>Create lobby</button><button class="go ghost" id="mpBack">Back</button></div>
+    <div id="mpMine" class="mpList"></div>
+    <span class="lbl mpHead">Open lobbies</span>
+    <div id="mpList" class="mpList"></div>
+    <span class="lbl mpHead" id="mpWatchHead" hidden>Battles in progress</span>
+    <div id="mpWatch" class="mpList"></div>
+    <p class="mpNote">To play together, share this page with the people you want to play, then have each of them open it and choose <b>Multiplayer</b>. Everyone needs to be signed in to Claude. Keep the game tab in front while you play: a hidden tab pauses the battle for everyone. If you drop out of a battle (a closed tab, a reload, a lost connection), come back here and choose <b>Rejoin</b> to take command of your army again, as long as someone else is still in that battle. You can also <b>Watch</b> any battle that is going on: you see the whole map as it plays out, a moment behind the players, without giving orders.</p>
+  </section>
+  <section class="screen card wide" id="lobbyScreen" hidden>
+    <p class="lbl kick" id="lobKick">Lobby</p>
+    <h2 id="lobTitle">Custom battle</h2>
+    <div class="setupGrid">
+      <div class="col">
+        <span class="lbl">Map</span>
+        <div id="lobMaps" class="mapCards"></div>
+        <div class="mapLegend" aria-hidden="true"></div>
+        <span class="lbl">Mode</span>
+        <div class="seg" id="lobMode" role="group" aria-label="Mode">
+          <button data-mode="ffa" aria-pressed="true">Free for all</button>
+          <button data-mode="teams" aria-pressed="false">Team battle</button>
+        </div>
+        <label class="tog todpick">Time of day <select id="lobTod" aria-label="Time of day"><option value="auto">Map default</option><option value="day">Day</option><option value="cloudy">Cloudy</option><option value="overcast">Overcast</option><option value="golden">Golden hour</option><option value="dusk">Dusk</option><option value="night">Night</option><option value="misty">Misty</option></select> <small class="dim">· the host picks it for everyone</small></label>
+        <label class="tog fogtog"><input type="checkbox" id="lobFog" checked> Fog of war <small class="dim">· you only see your team's units and what lies inside their view circles</small></label>
+      </div>
+      <div class="col">
+        <span class="lbl">Armies <small class="dim" id="lobHint"></small></span>
+        <div id="lobRows"></div>
+        <p id="lobSummary" class="summary"></p>
+        <p class="lbl" id="lobWin">Win: your side holds every zone. A player whose HQ falls is out.</p>
+        <p id="lobErr" class="err" role="alert"></p>
+      </div>
+    </div>
+    <div class="row"><button class="go ghost" id="lobLeave">Leave lobby</button><button class="go ghost" id="lobReady" aria-pressed="false">Ready</button><button class="go" id="lobStart">Start battle</button></div>
+  </section>
+  <section class="screen card" id="campStart" hidden>
+    <p class="lbl kick">Campaign · Conquest</p>
+    <h2>The Dawgs Ocean</h2>
+    <p class="lede">Eight continents, one enemy army. Each turn, sail your aircraft carriers along the sea lanes and send bomber wings against enemy continents. Landing on an enemy continent starts a battle on its shores: take the enemy fortress and the continent is yours. Continents pay credits every turn. Spend them on new carriers and on bonuses for your next battle. Where carriers meet, the battle is fought at sea: carrier against carrier on the open ocean, and the side whose carrier is sunk loses the continent's waters.</p>
+    <div id="campContinue" class="contbox" hidden><div><b>Saved campaign</b><span id="campContinueInfo" class="dim"></span></div><button class="go" id="campContinueBtn">Continue</button></div>
+    <label class="lbl" for="campEnemy">Enemy army</label>
+    <select id="campEnemy" class="bigsel"></select>
+    <p id="campEnemyBlurb" class="hint" style="margin:6px 0 0"></p>
+    <div class="row"><button class="go" id="campNewBtn">New campaign</button><button class="go ghost" id="campStartBack">Back</button></div>
+  </section>
+  <section class="screen" id="campScreen" hidden>
+    <div class="campWrap">
+      <div class="chartBox"><canvas id="chart" aria-label="Sea chart"></canvas><div id="campBanner" class="banner" hidden></div></div>
+      <aside class="campSide">
+        <div><span class="lbl">Conquest · Turn <b id="cTurn" class="num">1</b></span><h2>Dawgs Ocean</h2></div>
+        <div class="cstats3"><div><span class="lbl">Credits</span><b id="cCred" class="num"></b><small id="cInc" class="num"></small></div><div><span class="lbl">Continents</span><b id="cIsl" class="num"></b></div><div><span class="lbl">Enemy</span><b id="cEnemy"></b></div></div>
+        <p id="cHint" class="hint"></p>
+        <div id="cPlanet" class="pinfo"></div>
+        <span class="lbl">Your carriers</span><div id="cFleets" class="fleets"></div>
+        <span class="lbl">Bomber wings <small class="dim">raid within 2 sea lanes · resolves at end of turn</small></span><div id="cWings" class="fleets"></div>
+        <span class="lbl">Bonuses <small class="dim">one per battle</small></span><div id="cShop" class="shop"></div>
+        <div id="cLog" class="clog"></div>
+        <div class="row"><button class="go" id="endTurn">End turn</button><button class="go ghost" id="campExit">Save &amp; exit</button></div>
+      </aside>
+    </div>
+    <div id="battleDlg" class="dlg card" hidden role="dialog" aria-label="Battle"></div>
+  </section>
+  <section class="screen card" id="pauseScreen" hidden>
+    <p class="lbl kick">Paused</p>
+    <h2>Battle paused</h2>
+    <p class="pauseNote" id="pauseNote" role="status" hidden></p>
+    <p class="mpRepRow" id="mpRepRow" hidden style="margin:4px 0 10px;display:flex;gap:10px;align-items:center"><button class="go ghost" id="mpRepBtn" title="Something went wrong in this multiplayer battle? Send a report: what this browser saw (errors, freezes, the connection), for diagnosing it">Send crash report</button><small id="mpRepMsg" style="color:var(--dim)"></small></p>
+    <div class="volrow">
+      <label class="setrow" for="volPause"><span>Music volume <small class="nowPlaying">Main theme</small></span><output class="volOut num">50%</output></label>
+      <input type="range" id="volPause" class="volSlider" min="0" max="100" step="1" value="50">
+      <label class="tog"><input type="checkbox" class="volMute"> Mute music <kbd class="num">Shift+M</kbd></label>
+      <label class="setrow" for="volPauseAlert"><span>Alerts volume <small>nuke sirens, air raid alarm, pings</small></span><output class="alertOut num">70%</output></label>
+      <input type="range" id="volPauseAlert" class="volSlider alertSlider" min="0" max="100" step="1" value="70">
+      <label class="setrow" for="volPauseUnit"><span>Unit sounds <small>engines, tracks, rotors, jets, footsteps</small></span><output class="unitOut num">60%</output></label>
+      <input type="range" id="volPauseUnit" class="volSlider unitSlider" min="0" max="100" step="1" value="60">
+    </div>
+    <div class="mplayer compact">
+      <div class="mpNow"><span class="mpLbl">Now playing</span><b class="mpTitle">Nothing playing</b></div>
+      <div class="mpBar"><span class="mpT num">0:00</span><input type="range" class="mpSeek" min="0" max="1000" step="1" value="0" aria-label="Track position"><span class="mpD num">0:00</span></div>
+      <div class="mpBtns">
+        <button class="mpBtn mpPrev" title="Previous track (or back to the start)" aria-label="Previous track"></button>
+        <button class="mpBtn mpPlay big" title="Play / pause" aria-label="Play or pause"></button>
+        <button class="mpBtn mpNext" title="Next track" aria-label="Next track"></button>
+        <span class="mpGap"></span>
+        <button class="mpTog mpShuf" aria-pressed="false" title="Shuffle the ticked tracks">Shuffle</button>
+        <button class="mpTog mpRep" aria-pressed="false" title="Repeat the current track">Repeat</button>
+      </div>
+    </div>
+    <details><summary>Controls</summary><div class="keys">
+      <kbd>Left drag</kbd><span>Box-select your units (click to pick one, Shift to add, double-click for all of a type)</span>
+      <kbd>Right click</kbd><span>Move to ground, or attack the enemy under the cursor</span>
+      <kbd>Right drag</kbd><span>Draw a line: selected units spread out evenly along it</span>
+      <kbd>F then click</kbd><span>Fight-move: advance and engage anything on the way</span>
+      <kbd>H</kbd><span>Halt</span>
+      <kbd>Radar Station</kbd><span>With fog on, enemy units inside its range show as red blips on the map and minimap, without saying what they are. Its range is the dashed circle on the minimap</span>
+      <kbd>Shift</kbd><span>Hold Shift while you give an order (right-click, fight-move, attack, garrison, board or unload) to add it to the end of the units' queue instead of replacing what they are doing. Selected units show their queue as a dotted line with numbered stops</span>
+      <kbd>Ctrl + right click</kbd><span>Attack ground: the selected units fire at that spot until you give them another order or press H (woods, walls, the fog). The Attack ground button in the Orders tab does the same with a left click. Shift queues it</span>
+      <kbd>E</kbd><span>Patrol: click a spot and the units walk back and forth between there and where they are, fighting what they meet. Or press and drag to draw a line: they patrol along it, out and back. Shift-click adds more stops to the loop</span>
+      <kbd>Shift+O</kbd><span>Fold the command bar away to a tab (and back), to see more of the battlefield. The tab on the bar's top edge does the same</span>
+      <kbd>F9</kbd><span>Performance readout: frames per second and where each frame's time goes (simulation, scene, 3D render, overlays), draw calls, triangles, units and memory</span>
+      <kbd>I or Ping</kbd><span>Ping: click a spot on the map or minimap. Everyone on your team sees a beacon and gets an alert</span>
+      <kbd>Stances</kbd><span>In the command card's Orders tab: Aggressive (engage and chase), Hold ground (fire in range, never move off) or Return fire (only shoot back)</span>
+      <kbd>Unit list</kbd><span>The bottom bar lists your selection by type with a count: click a type to keep only those, Shift-click to drop them. Ctrl+A selects all military units, Tab opens the scoreboard</span>
+      <kbd>Base types</kbd><span>Fortresses field the whole army and are hardest to take. Towns earn the most money and manpower. Airbases build and service aircraft. Ports (⚓) can build a Dockyard for boats. To capture a base, get troops inside its ring (inside the walls of a walled base) and outnumber its defenders there, troops, pillboxes and turrets, 3 to 1</span>
+      <kbd>Construction Rover (E at an HQ)</kbd><span>Select it and open its Build tab: pick a building, move the hologram inside the base's yellow ring, mouse wheel to turn it, click to build. Rovers must stay at the site while it goes up; more rovers build faster. Right-click a site to send rovers to it. Up to 3 rovers</span>
+      <kbd>Man walls</kbd><span>With infantry or artillery selected: Orders tab, or right-click your Fortress's walls. Infantry hold the wall walks, artillery the gun pits; they take less damage and are harder to hit. Any order brings them down</span>
+      <kbd>Click your base</kbd><span>Lists its buildings (each base holds a limited number): upgrade or demolish them from the command card. Double-click or G zooms in</span>
+      <kbd>Click your zone, right click</kbd><span>Set a rally point for the troops that zone builds</span>
+      <kbd>WASD / arrows / edge</kbd><span>Pan camera. Wheel to zoom, middle-drag to orbit and Shift+middle-drag to pan (swap them in Settings), click the minimap to jump</span>
+      <kbd>Z X C V B N J K L U Y R O · Shift+T</kbd><span>Train units at the building whose card is open (Barracks: Z X C ⇧Z, Motor Pool: V B N J ⇧R ⇧T R, Foundry: K L, Helipad: U ⇧U, Dockyard: Y O). E raises a Construction Rover at the deploy point. A base's Recruit tab only raises rovers and lists its buildings under Train at</span>
+      <kbd>Q or Tactical nuke button</kbd><span>Aim a tactical nuke from your HQ (one built every 4 minutes per HQ with a Nuke Silo, up to 2). Auto fires them for you</span>
+      <kbd>Rally all</kbd><span>Click the ground: every zone, including ones you capture later, sends its new troops there</span>
+      <kbd>Zeppelin</kbd><span>A mega unit: order it at a base with a finished Helipad ($1400, one per army at a time). Slow, five guns, huge armor: it takes AA, Heavy Anti-Air Vehicles, rockets and fighters to bring down. Repairs at an HQ or Fortress</span>
+      <kbd>Field Hospital</kbd><span>A base upgrade in the Base tab: troops there heal three times faster from further out, and vehicles get repaired</span>
+      <kbd>Airbases</kbd><span>Planes taxi, take off from the runway and rearm at the terminals. When every terminal is taken they circle until one frees up. Lose the airbase and they must reach another one</span>
+      <kbd>Aircraft button</kbd><span>Select all planes. Auto: they pick targets. Manual: right-click a target or area for one sortie</span>
+      <kbd>Shift+1–9 / 1–9</kbd><span>Save / recall control groups</span>
+      <kbd>Space · P · Esc</kbd><span>Jump to HQ · pause time · pause menu</span>
+      <kbd>T</kbd><span>Your bases: a full-screen list of every base you hold, its buildings, production and statistics</span>
+      <kbd>M · Shift+M</kbd><span>Full-screen map (wheel zooms, drag pans, click to jump, right-click to move) · mute music</span>
+    </div></details>
+    <div class="row"><button class="go" id="resumeBtn" data-focus>Resume<kbd>Esc</kbd></button><button class="go ghost" id="mpPauseBtn" hidden>Pause for everyone<kbd>P</kbd></button><button class="go ghost" id="restartBtn">Restart</button><button class="go ghost" id="quitBtn">Main menu</button><button class="go ghost danger" id="surrBtn">Surrender</button></div>
+    <p class="dim" id="surrInfo" hidden></p>
+  </section>
+  <section class="screen card" id="endScreen" hidden>
+    <p class="lbl kick" id="endKick">Battle over</p>
+    <h1 id="endTitle">Victory</h1>
+    <p id="endReason"></p>
+    <div class="endFlags" id="endFlags"></div>
+    <div class="endstats" id="endStats"></div>
+    <div class="endtl" id="endTl" hidden>
+      <div class="endtabs" role="tablist"><button data-k="1" class="on">Money earned</button><button data-k="0">Funds</button><button data-k="2">Kills</button><button data-k="3">Deaths</button></div>
+      <canvas id="endChart" width="760" height="300"></canvas>
+      <div class="endlegend" id="endLegend"></div>
+    </div>
+    <div class="row"><button class="go" id="againBtn" data-focus>Play again</button><button class="go ghost" id="menuBtn">Main menu</button></div>
+  </section>
+</div>
+
+<!-- CODE LAYOUT (v26.39): the game is this page plus its scripts. js/*.js hold the code (sim.js the simulation, battle.js the renderer, input and HUD, menus.js the menus and game lifecycle, models.js the unit models and flags, keys.js the key bindings, assets.js, fx-sheets.js, blastkit.js, menu-backdrop.js); data/*.js hold the packed model data, filled in as DAWGS_FILL(key, data). The code loads through the <script> tags below; the big model data (data/*.js, tex/marine/skint.js, tex/veh/vtex.js, vtex2.js) loads after the menu shows, through the MENU FIRST loader below. Edit the file you need and publish it together with this page. Each ?v= is a fingerprint of its file, so browsers download a file again only when it changed: after editing, run the quick test with --stamp to update them. Keep onerror="dawgsRetry(this)" on the script tags. BEFORE EVERY PUBLISH run the quick test, tools/quick-test.js in this artifact (read it with the Artifact tool, then: node quick-test.js <folder holding index.html, js/ and data/> --stamp; it needs Playwright, about 40 s). It checks every file's syntax, the fingerprints and the changelog, boots the game, waits for the model data, runs a Devtest battle with every unit and fails on any script error. Publish only on PASS. tools/full-test.js is the longer set (10-15 min: every mode, a determinism check for multiplayer, save and resume, a performance limit); it runs on the live game every night. -->
+<script>/* (v26.34) if the host ever refuses a script's ?v= tag, load the same file without it, at the same place in the load order */function dawgsRetry(s){var u=s.getAttribute('src');if(u.indexOf('?')<0||s.dataset.retry)return;document.write('<script data-retry="1" src="'+u.split('?')[0]+'"><\/script>');}</script>
+<script src="js/assets.js?v=c45e539a" onerror="dawgsRetry(this)"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>/* (v26.39) MENU FIRST: the big model data (about 25 MB) no longer holds up the page. The code loads, the menu shows, and
+these files download behind it as ordinary script tags, run in this order (v26.40). DAWGS_DATA starts with an empty object per key (models.js keeps
+references to them) and DAWGS_FILL fills them in place. A battle (bootWith), the menu backdrop and the multiplayer loading screen wait
+for DAWGS_LOAD.ready. To add a data file: put it in FILES; to add a key to data/*.js: add it to KEYS (the quick test checks both). */
+window.DAWGS_DATA={};window.DAWGS_FILL=function(k,v){Object.assign(DAWGS_DATA[k]||(DAWGS_DATA[k]={}),v);};
+window.DAWGS_MERGE=function(t,s){(window.DAWGS_LOAD.log||(window.DAWGS_LOAD.log=[])).push([t,s]);return Object.assign(t,s);};   /* models.js merges through this: replayed in the same order once the data is in */
+(function(){
+  var KEYS=["CRANE", "MODELS", "MODELS+ord_bomb", "MODELS+u_sniper", "MODELS+how2", "MODELS+mon2", "MODELS+mwSeg", "MODELS+ctA", "MODELS+ctE", "MODELS+flyHeli", "MODELS+cityRubble0", "MODELS+fnd", "MODELS+stn", "MODELS+u_cas", "MODELS+u_dropship", "MODELS+cvBay", "MODELS+ltank2_hull", "TANK", "HELI3", "MODELS+inf_rifle_lower", "MODELS+inf_flagb_rest", "MODELS+inf_rifle_lower#2", "MODELS+vtol_body", "MODELS+zepBody", "MODELS+zepQHead", "MODELS+htHull", "MODELS+aaTechHull", "MODELS+spgBody", "MODELS+how3", "MODELS+mg_husk", "TRAIN2", "TRUCK2", "SKINM", "HOSP3", "WALLED", "FORT_ADDON", "MODELS+k2_flood", "RADAR"];
+  var FILES=[["data/models-data.js?v=b3ebaa8b", 3668150], ["data/battle-data.js?v=1ab01bd5", 2950237], ["tex/marine/skint.js?v=65b23844", 10146348], ["tex/veh/vtex.js?v=9d323972", 5509661], ["tex/veh/vtex2.js?v=fa4d2535", 5575080]];
+  KEYS.forEach(function(k){DAWGS_DATA[k]={};});
+  var L=window.DAWGS_LOAD={ready:false,got:0,total:0,err:null,cbs:[],onp:null,
+    when:function(f){if(L.ready)f();else L.cbs.push(f);},
+    pct:function(){return L.ready?100:Math.max(0,Math.min(99,Math.floor(L.got/L.total*100)));}};
+  FILES.forEach(function(f){L.total+=f[1];});
+  function show(){var e=document.getElementById('dataLoad');if(e){e.hidden=L.ready;var b=e.querySelector('b');if(b)b.textContent=L.err?'failed: reload the page':L.pct()+'%';}if(L.onp)try{L.onp();}catch(x){}}
+  function load(f){return new Promise(function(res,rej){   // an ordinary script tag: async=false keeps them running in this order
+    function add(u,again){var s=document.createElement('script');s.async=false;s.src=u;
+      s.onload=function(){L.got+=f[1];show();res();};
+      s.onerror=function(){if(!again&&u.indexOf('?')>0)add(u.split('?')[0],true);else rej(new Error('could not load '+u));};
+      document.head.appendChild(s);}
+    add(f[0],false);});}
+  Promise.all(FILES.map(load)).then(function(){(L.log||[]).forEach(function(x){Object.assign(x[0],x[1]);});   // models.js made its merges while the data was still empty: again, in the same order
+    L.ready=true;show();var c=L.cbs;L.cbs=[];c.forEach(function(f){try{f();}catch(x){console.error(x);}});})
+  .catch(function(x){L.err=x;show();console.error('[Dawgs] the unit models failed to load',x);});
+  if(document.readyState==='loading')addEventListener('DOMContentLoaded',show);
+})();
+</script>
+<script src="js/sim.js?v=020b8a5b" onerror="dawgsRetry(this)"></script>
+<script src="js/models.js?v=ec24020c" onerror="dawgsRetry(this)"></script>
+<script src="anim/bank.js?v=83376c9f" onerror="dawgsRetry(this)"></script>
+<script src="env/wild/wild.js"></script><script src="env/rocks/rocks.js"></script>
+<script src="tex/fort/ftex.js"></script>
+<script>window.VTEX=window.VTEX||{};window.FTEX=window.FTEX||{};</script>
+<script>window.SKINT=window.SKINT||{};</script>
+<script src="js/fx-sheets.js?v=cb81fc0a" onerror="dawgsRetry(this)"></script>
+<script src="js/blastkit.js?v=abf71eb2" onerror="dawgsRetry(this)"></script>
+<script src="js/menu-backdrop.js?v=b5dd4e13" onerror="dawgsRetry(this)"></script>
+<script src="js/keys.js?v=93a104bf" onerror="dawgsRetry(this)"></script>
+<script src="js/battle.js?v=20c76a0c" onerror="dawgsRetry(this)"></script>
+<script src="js/editor.js?v=61ef0f8c" onerror="dawgsRetry(this)"></script>
+<script src="js/menus.js?v=8644ec0b" onerror="dawgsRetry(this)"></script>
+
+</body></html>

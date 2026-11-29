@@ -1,0 +1,11 @@
+{
+ "source": "Quaternius (quaternius.com) via OpenGameArt.org, CC0 1.0 (public domain)",
+ "packs": [
+  "Animals Pack",
+  "Animal Pack Vol.2",
+  "Animated Fish Pack",
+  "Farm Animals",
+  "Ultimate Nature Pack"
+ ],
+ "notes": "Dune grass clumps built from the Grass, Grass_2 and Wheat models (Ultimate Nature Pack), recoloured. Coastal cliff faces (cliff1-3) are original, modelled procedurally in Blender (cliff_build.py). Vertex animation sampled and recoloured in Blender (bl_export.py): vulture from the Eagle, camel = Llama + hump, arctic fox recolour."
+}
