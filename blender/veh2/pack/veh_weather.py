@@ -48,8 +48,8 @@ for ax in (0, 1):
     cr_ |= both & ((on * nb_).sum(-1) < .87)
 d_crease = ndimage.distance_transform_edt(~cr_)
 dist_m = np.minimum(d_border, d_crease) / dens
-ep = np.clip(1 - dist_m / .06, 0, 1)                                         # edge proximity: 1 on an edge, 0 from 6 cm in
-epR = np.clip(1 - dist_m / .08, 0, 1)                                        # (rust creeps further in)
+ep = np.clip(1 - dist_m / float(os.environ.get('EP', .06)), 0, 1)                                         # edge proximity: 1 on an edge, 0 from 6 cm in
+epR = np.clip(1 - dist_m / float(os.environ.get('EPR', .08)), 0, 1)                                        # (rust creeps further in)
 crv = ss(1 - ao, .45, .95)                                                    # corners and crevices (only the baked AO's darkest)
 rust = w[..., 0] * 2; chips = w[..., 1] * 2; stain = w[..., 2] > .75; plain = np.abs(w[..., 2] - .5) < .2
 def norm(a):   # a baked noise spread out to 0..1 (Blender's noises sit in a narrow band round .5)
@@ -64,7 +64,7 @@ rustC = ss(crv * (.3 + nb), .5, .85)                                          # 
 rustP = ss(nb * (.5 + .5 * nf), .8, .95) * .8                                # blotches out in the open
 streak = ss(ns, .68, .86) * ss(sp, .4, .7) * vert                             # runs down the walls
 rustM = np.clip(np.maximum.reduce([rustE, rustC, rustP, streak * .9]) * rust, 0, 1)
-fade = ss(fadeN, .5, .9) * .5; dirt = ss(dirtN, .55, .95) * .5
+fade = ss(fadeN, .5, .9) * float(os.environ.get('FADE', .5)); dirt = ss(dirtN, .55, .95) * .5
 V = c.max(-1, keepdims=True); lighter = 1.45 * (.2 * V + .8 * c)             # HSV: value x1.45, saturation x.8
 out = mix(fade, c, lighter); out = mix(dirt, out, (.045, .04, .03))
 out = mix(crv * .5, out, (.03, .028, .022))

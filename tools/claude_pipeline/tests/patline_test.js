@@ -1,0 +1,20 @@
+const { chromium } = require('playwright');
+(async () => { const b = await chromium.launch({ args: ['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'] });
+  const p = await b.newPage({ viewport: { width: 1000, height: 640 } });
+  await p.addInitScript(() => { window.__dawgsTest = true; window.__errs = []; window.__ev=[]; ['pointerdown','pointerup','pointercancel','lostpointercapture','mousedown','mouseup'].forEach(t=>addEventListener(t,e=>window.__ev.push(t+':'+(e.target&&e.target.id||e.target.tagName)+':'+e.button),true)); addEventListener('error', e => window.__errs.push(String(e.error && e.error.stack || e.message))); });
+  await p.route(/\.(mp3|ogg|wav|mp4)(\?|$)/, r => r.abort());
+  await p.goto(process.argv[2], { waitUntil: 'load' }); await p.waitForFunction(() => typeof window.startDevtest === 'function', null, { timeout: 240000 });
+  console.log('map name', await p.evaluate(() => SIM.MAPS.isthmus && SIM.MAPS.isthmus.name));
+  await p.evaluate(() => window.startDevtest()); await p.waitForFunction(() => window.game && window.game._G && window.__setSpeed, null, { timeout: 240000 });
+  await p.waitForTimeout(2500);
+  const ids = await p.evaluate(() => { const G = window.game._G(), act = window.game._act, c = window.game._cam(), ME = window.__ME();
+    act({ k: 'devspawn', type: 'rifle', x: c.x, z: c.z + 10, n: 5, enemy: false });
+    const ids = G.units.filter(u => u.alive && u.f === ME && u.type === 'rifle' && Math.hypot(u.x - c.x, u.z - c.z - 10) < 15).map(u => u.id); window.game._sel(ids); window.__setSpeed(0);
+    window.game._camTo(c.x, c.z + 10, 60); const cm = window.game._cam(); cm.pitch = 1.0; return ids; });
+  await p.waitForTimeout(1500); await p.waitForFunction(() => { const l = document.getElementById('loadScreen'); return !l || l.hidden || getComputedStyle(l).display === 'none'; }, null, { timeout: 120000 }); await p.keyboard.press('e'); await p.waitForTimeout(1500);
+  await p.mouse.move(300, 200); await p.mouse.down(); for (let k = 1; k <= 12; k++) { await p.mouse.move(300 + k * 30, 200 + Math.sin(k / 2) * 60); await p.waitForTimeout(30); }
+  await p.waitForTimeout(800);
+  await p.mouse.up(); await p.waitForTimeout(500);
+  const r = await p.evaluate(ids => { const G = window.game._G(); return ids.map(id => { const u = G.units.find(q => q.id === id); return u && u.pat ? [u.pat.pts.length, u.mode] : null; }); }, ids);
+  console.log('pat', JSON.stringify(r), JSON.stringify(await p.evaluate(() => [window.__pu, window.__plo, window.__ev.slice(-10)])));
+  console.log('errors', JSON.stringify(await p.evaluate(() => window.__errs.slice(0, 5)))); await b.close(); })();

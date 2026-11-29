@@ -31,13 +31,23 @@ def select(objs, active):
 # ---- UVs: one atlas for every part of the game model. The wheels on each side are the same wheel: the first one on each side is
 # unwrapped and the other three share its UVs (more texels for the rest)
 twin = mod.TWINS
-main = [o for o in lo if o['grp'] not in twin]
+PATCH = getattr(mod, 'PATCH', {})   # (flamer2) parts on a tiny fixed corner of the atlas (the razor wire), not packed
+main = [o for o in lo if o['grp'] not in twin and o['grp'] not in PATCH]
 select(main, main[0])
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
 bpy.ops.uv.smart_project(angle_limit=math.radians(66), margin_method='ADD', island_margin=.0012, area_weight=0.0, correct_aspect=True, scale_to_bounds=False)
 bpy.ops.uv.pack_islands(udim_source='CLOSEST_UDIM', rotate=True, margin_method='ADD', margin=.0012, shape_method='CONCAVE')
 bpy.ops.object.mode_set(mode='OBJECT')
 from mathutils import Matrix
+if PATCH:   # (as the Pillbox's) the packed islands step back from the corner; each patch part's faces all take its little square
+    for o in main:
+        for l in o.data.uv_layers.active.data: l.uv = (l.uv[0] * .985, l.uv[1] * .985)
+    for n, (u0, v0, sz) in PATCH.items():
+        o = by[n]
+        if not o.data.uv_layers: o.data.uv_layers.new(name='UVMap')
+        uvw = o.data.uv_layers.active.data; c4 = [(0, 0), (1, 0), (1, 1), (0, 1)]
+        for p in o.data.polygons:
+            for i, li in enumerate(p.loop_indices): u, v = c4[i % 4]; uvw[li].uv = (u0 + u * sz, v0 + v * sz)
 for n, (m, d) in twin.items():   # the twin is the first wheel's game mesh itself, moved along to its axle (same faces, same UVs)
     me = by[m].data.copy(); me.transform(Matrix.Translation(d)); old = by[n].data; by[n].data = me; bpy.data.meshes.remove(old)
 log('uv packed', sum(len(o.data.polygons) for o in lo), 'faces')
@@ -71,6 +81,7 @@ for o in sc.objects:
 lod = V.coll(K.upper() + '_LOD', V.coll(K.upper()), clear=True)
 lods = {n: V.join([by[p] for p in ps], n, lod, ratio=r) for n, (ps, r) in mod.LODS.items()}
 parts = {n: V.export_part(by[n]) for n in mod.EXPORT}
+for n, ps in getattr(mod, 'JOIN', {}).items(): parts[n] = V.export_part(V.join([by[p] for p in ps], n + 'X', lod))   # (flamer2) the hull goes out with the wire
 for n, o in lods.items(): parts[n] = V.export_part(o)
 for o, L in TRK: parts[o['grp']] = V.export_part(o)
 J = {'tex': K, 'parts': parts, 'rig': mod.rig()}

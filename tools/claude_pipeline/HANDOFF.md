@@ -1,11 +1,11 @@
-# Dawgs Uprising: handoff for a new Claude chat (2026-11-28, after 26.80)
+# Dawgs Uprising: handoff for a new Claude chat (2026-11-28, after 26.93)
 
 Written by Claude at the end of a long session with Andrew. Read this first, then work from the live artifact and this folder.
 
 ## Where things are
 - **The live game**: the shared claude.ai artifact https://claude.ai/code/artifact/f19e611d-226f-4d81-b847-d27ca14a589b
   (short link claude.ai/artifact/WqVeoPojxcumQAcHMH8c82). Shared with the org; others (Keegan, Chris, other Claude
-  sessions) also publish to it. Live version at last update: **26.86 "Reach Out"** (artifact version id 1795905585-79ec).
+  sessions) also publish to it. Live version at last update: **26.93 "Rally Forward"** (artifact version id 1795924535-5403).
 - **The repo**: `Keeeeeeeeg/dawgs_uprising` (Keegan's), Andrew's clone at `C:\Users\andre\Documents\GitHub\dawgs_uprising`.
   The game itself is NOT kept in the repo (only snapshots: `web\26.79\` = code of 26.79). Blender sources are in `blender\veh2\`.
   Andrew commits/pushes with GitHub Desktop (Claude has no git/shell on his PC, only file read/write).
@@ -50,16 +50,26 @@ the Pillbox. Sources in the repo `blender\veh2\`: `vk2lib.py` (kit), `sam2.py` (
 26.73 Heavy AA rebuilt + rust · 26.74 silhouette strategic-zoom icons · 26.75/26.76 (other sessions: oil & snow, map editor)
 · 26.77 Great Isthmus: Crossway's city wall moved out round the whole city (walls.townBig, map `bigWalls`) · 26.78 Heavy AA
 see-through holes fixed · 26.79 Construction Rover rebuilt · 26.80 Medium AA (MAA-88) + Light AA rebuilt · 26.81/26.82/26.85 (other chats: map room, way out, editor game view) · 26.83 wheels roll (wheels_patch.py)
-· 26.84 Howitzer rebuilt (how2.py, how_patch.py: tracks scroll the Light Tank's tread strip via rig.trkTex, gun lobs via rig.lobEl) · 26.86 Howitzer range 104 + a rover pathfinding slowdown fixed (howrange_patch.py).
+· 26.84 Howitzer rebuilt (how2.py, how_patch.py: tracks scroll the Light Tank's tread strip via rig.trkTex, gun lobs via rig.lobEl) · 26.86 Howitzer range 104 + a rover pathfinding slowdown fixed (howrange_patch.py)
+· 26.87 gathering arrow for big group moves (gather_patch.py) · 26.88 drag a patrol line; Great Isthmus renamed Great Clench (patline_patch.py)
+· 26.89 units drive over the HQ/fort spawn hatch, crouching troops no longer sink into raised roads (ground_patch.py: unitGround)
+· 26.90 Devtest land expanded, Test Town walled like Crossway (devland_patch.py)
+· 26.91 Crossway's great wall rebuilt in Blender from Andrew's concept (blender\veh2\cw2.py kit cwall: seg, segS, pier, tower, gate;
+  cw_weather.py weathering; look_cw.py renders; cwall_patch.py: cwMat/cwMerge in battle.js, towerH 9, no apartment stacks).
+  Bake: `MOD=cw2 AOS=32 python3 veh_bake.py 2048`, then `cw_weather.py out cwall`, then cwall_patch.py (packs with LUM=.26).
+· 26.92 Flamethrower Emplacement rebuilt (blender\veh2\flamer2.py: pillbox.py's tower + a flame projector turret, fuel tanks;
+  `MOD=flamer2 AOS=32 python3 veh_bake.py 2048` (veh_bake.py now takes a module's PATCH = parts on a tiny fixed atlas corner, e.g. the
+  razor wire, and JOIN = parts exported together), then `EP=.09 EPR=.11 FADE=.55 python3 pack\veh_weather.py out flamer` (the
+  Pillbox's weathering settings), then flamer_patch.py (VKX.flamer; no revetment/lift/far LOD, like the Pillbox)).
+· 26.93 big group moves form up on the unit nearest the destination, units head in at full speed until they reach their place (gather2_patch.py).
 
 ## Open items / ideas
-- Wheels don't spin on any vehicle (they only spring up/down). Cheap fix offered: turn each wheel part by ground speed in vkMesh's
-  frame (battle.js, `ud.wheels`) and add the rover's wheels (rover branch adds them statically). Andrew hasn't said yes yet.
 - Crossway's great wall has one gate; offered more gates. Rover boom reads greyish in snowy light (texture is sand).
 - Strategy agreed in discussion: keep the web game as the gameplay prototype; keep making vehicles in Blender (they port to Unity);
   only cheap visual fixes in the web game; port to Unity (repo `unity-slice`) once the design settles. Option: export Unity-ready
   files from each bake.
+- The new wall's atlas is 2048 (~30 texels/m); a 4096 bake is the next step if it looks soft up close.
 - GitHub (from 2026-11-28, Andrew's call): Claude pushes its changes itself to a `claude/...` branch of the repo with a pull request for Keegan,
   and copies the same files into Andrew's local clone. Never push raw Sonniss files, keys or private data; keep big bake outputs out.
-- Queued requests (Andrew): an arrow from the gathering point to the destination for big group moves; drag a patrol line; units must
-  not clip through the HQ/fort spawn hatch (drive over it); crouching infantry / rocket troops sink into raised roads.
+  The old cloud session could not push (repo not one of its sources): start a session with the repo added as a source to push.
+- Queued requests: none.
