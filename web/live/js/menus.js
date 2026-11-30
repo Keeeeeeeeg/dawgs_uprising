@@ -2,10 +2,15 @@
 (function(){
 'use strict';
 // Game version shown on the main menu. Bump it with every update.
-const GAME_VERSION={number:'27.17',name:'Fog and Steel',date:'2026-11-30'};
+const GAME_VERSION={number:'27.18',name:'Smooth Asphalt',date:'2026-11-30'};
 // CHANGELOG: every editor (person or AI) adds an entry here for each update, newest first, and bumps GAME_VERSION.
 // Put the name of the person who asked for the change in `by` (shown next to the version). Older entries whose author wasn't recorded say 'Unrecorded'.
 const CHANGELOG=[
+  {v:'27.18',by:'Andrew',name:'Smooth Asphalt',date:'2026-11-30',changes:[
+    'Roads blend seamlessly into junctions: roads and junctions share one asphalt surface, the darker wheel tracks fade out smoothly into each junction, and the white edge lines run as one continuous line round every corner.',
+    'Gravel shoulders: no more vertical seams or black triangles on tight junction corners.',
+    'Railway level crossings never sink under sloping roads or vanish when you zoom out, road lines no longer show through the crossing deck, and the crossing stop bars keep clear of the rails, even where the road crosses at an angle. Stop bars now have a weathered road-paint look.',
+  ]},
   {v:'27.17',by:'Andrew',name:'Fog and Steel',date:'2026-11-30',changes:[
     'Fixed the fog of war showing bright patches that changed as you zoomed: crop fields, roads, rail beds, rocks and everything else lying on the ground no longer poke through it. The dark veil now lies just above them.',
     'New main menu title in the style of the game\'s logo: DAWGS in brushed-steel stencil letters, UPRISING in glowing green.',

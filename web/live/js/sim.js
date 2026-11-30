@@ -253,7 +253,7 @@ const BALANCE={
     foundry:  {name:'Artillery Foundry',cost:340,time:38,slot:'mil',seq:['spg','how'],only:['hq','fortress'],desc:'SPGs and howitzers. Fortresses and HQs only.'},
     helipad:  {name:'Helipad',         cost:380,time:40,slot:'mil',seq:['lheli','heli'],manual:['airship','vtol'],only:['hq','fortress'],desc:'Light and heavy helicopters, and the Zeppelin (one per army at a time, ordered by hand). Fortresses and HQs only.'},
     hangar:   {name:'Hangar',          cost:450,time:45,slot:'mil',seq:['intc','cas','bomb'],only:['airbase'],planes:3,planesUpgraded:5,desc:'Builds aircraft and bases 3 more here (5 upgraded). Airbases only.'},
-    dockyard: {name:'Dockyard',        cost:240,time:30,slot:'mil',seq:['boat','monitor'],manual:['bmar','lcvp'],port:true,coastal:true,desc:'Launches gunboats, and Monitors at a Port Fortress, and builds Landing Craft and trains Boarding Marines to order. Port bases only, on a plot by the water.'},
+    dockyard: {name:'Shipyard',        cost:240,time:30,slot:'mil',seq:['boat','monitor'],manual:['bmar','lcvp'],port:true,coastal:true,desc:'Launches gunboats, and Monitors at a Port Fortress, and builds Landing Craft and trains Boarding Marines to order. Pre-built at Port bases on a plot by the water.'},
     // economic buildings: income and manpower are per economy.incomeDiv / manpowerDiv seconds, x the base's ecoMult
     depot:    {name:'Supply Depot',    cost:100,time:15,slot:'eco',income:5,                           desc:'Adds income. Worth more in a Town.'},
     market:   {name:'Market',          cost:160,time:20,slot:'eco',income:7,trade:true,               desc:'Trade stalls. Strong income in Towns, stronger in a Port Town.'},
@@ -2278,18 +2278,22 @@ function createGame(opts){
   function syncDer(k){for(const D of DER)D.arr[k]=D.src[k]&&D.ok[k]?1:0;}
   // deep water at least k cells (2.5 m each) from any land or shallows, for a hull of radius r: boats 1 cell, monitors and ships more,
   // carriers most. Built once per size from the deep-water grid (a distance transform), so ships can no longer run their bows ashore.
-  const SEA={};
+  const SEA={},SEA_SET=new Set();let teamSea=null,cellCove=null;
   const HULL={boat:3,aaboat:3,monitor:4.6,carrier:16,lcvp:2.2,destroyer:6};   // half hull length (m): how far a ship's bow and stern reach from its centre
   function seaGrid(r){const k=Math.max(1,Math.ceil(r/CELL));if(SEA[k])return SEA[k];const n=GW*GH,d=new Uint16Array(n);
     for(let c=0;c<n;c++)d[c]=wpass[c]?65535:0;
     for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const c=j*GW+i;if(!d[c])continue;let v=d[c];if(i)v=Math.min(v,d[c-1]+1);if(j)v=Math.min(v,d[c-GW]+1);if(i&&j)v=Math.min(v,d[c-GW-1]+1);if(j&&i<GW-1)v=Math.min(v,d[c-GW+1]+1);d[c]=v;}
     for(let j=GH-1;j>=0;j--)for(let i=GW-1;i>=0;i--){const c=j*GW+i;if(!d[c])continue;let v=d[c];if(i<GW-1)v=Math.min(v,d[c+1]+1);if(j<GH-1)v=Math.min(v,d[c+GW]+1);if(i<GW-1&&j<GH-1)v=Math.min(v,d[c+GW+1]+1);if(j<GH-1&&i)v=Math.min(v,d[c+GW-1]+1);d[c]=v;}
-    const g=new Uint8Array(n);let any=0;for(let c=0;c<n;c++)if(d[c]>k){g[c]=1;any=1;}return SEA[k]=any?g:wpass;}
+    const g=new Uint8Array(n);let any=0;for(let c=0;c<n;c++)if(d[c]>k){g[c]=1;any=1;}const res=SEA[k]=any?g:wpass;SEA_SET.add(res);return res;}
+  function seaGridForTeam(r,team){const base=seaGrid(r),k=Math.max(1,Math.ceil(r/CELL));if(team==null||!teamSea||!teamSea[team])return base;
+    let g=teamSea[team][k];if(g)return g;g=new Uint8Array(base);teamSea[team][k]=g;SEA_SET.add(g);
+    for(const z of G.zones){if(!z.seaGate||seaGateOpenTo(z,team))continue;for(const c of z.seaGateCells)g[c]=0;for(const c of z.coveCells)g[c]=0;}
+    return g;}
   // (v25.56) amphibious grid: the army's land grid plus every water cell (built on first use per base grid)
   const AMPHG=new Map(),AMPHS=new Set();let WATERC=null;
   function waterCells(){if(WATERC)return WATERC;WATERC=new Uint8Array(GW*GH);for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const x=X0+(i+.5)*CELL,z=Z0+(j+.5)*CELL;if(heightAt(x,z)<.12&&!(deckCell&&deckCell[j*GW+i]))WATERC[j*GW+i]=1;}return WATERC;}
   function amphGrid(base){let g=AMPHG.get(base);if(g)return g;const W=waterCells();g=new Uint8Array(base.length);for(let k=0;k<g.length;k++)g[k]=base[k]||W[k]?1:0;AMPHG.set(base,g);AMPHS.add(g);return g;}
-  function gridOf(u){if(u.def.naval)return seaGrid(HULL[u.type]||(u.def.rad||2)*1.4);if(u.def.amph){const b=teamPass&&u.f!=null&&F[u.f]?teamPass[F[u.f].team]:pass;return amphGrid(b);}const base=teamPass&&!u.def.air&&u.f!=null&&F[u.f]?teamPass[F[u.f].team]:pass,c=vclass(u);return c?derived(base,c):base;}
+  function gridOf(u){if(u.def.naval){const r=HULL[u.type]||(u.def.rad||2)*1.4;return teamSea&&u.f!=null&&F[u.f]?seaGridForTeam(r,F[u.f].team):seaGrid(r);}if(u.def.amph){const b=teamPass&&u.f!=null&&F[u.f]?teamPass[F[u.f].team]:pass;return amphGrid(b);}const base=teamPass&&!u.def.air&&u.f!=null&&F[u.f]?teamPass[F[u.f].team]:pass,c=vclass(u);return c?derived(base,c):base;}
   function nearestPassCell(c,grid){
     const pass=grid||map.pass;
     if(c>=0&&pass[c])return c;
@@ -2324,11 +2328,13 @@ function createGame(opts){
   function findPath(sx,sz,tx,tz,grid,maxIt){
     G.pathCalls++;
     const pass=grid||map.pass;
-    if(cellZone&&grid&&grid!==wpass&&grid!==map.pass&&!Object.values(SEA).includes(grid)){const tc=cellOf(tx,tz),zc=tc>=0?cellZone[tc]:0;   // a courtyard this army can't enter: head for its gate
+    if(cellZone&&grid&&grid!==wpass&&grid!==map.pass&&!SEA_SET.has(grid)){const tc=cellOf(tx,tz),zc=tc>=0?cellZone[tc]:0;   // a courtyard this army can't enter: head for its gate
       if(zc&&!pass[tc]){const z=G.zones[zc-1],o=wallWorld(z,z.wall.front+z.wall.thick+2.6,0);tx=o.x;tz=o.z;}}
+    if(cellCove&&grid&&SEA_SET.has(grid)){const tc=cellOf(tx,tz),zc=tc>=0?cellCove[tc]:0;   // a Port cove sealed by an enemy sea-gate: sail outside the gate channel
+      if(zc&&!pass[tc]){const z=G.zones[zc-1],sg=z.seaGate;if(sg){tx=sg.gx+sg.ux*10;tz=sg.gz+sg.uz*10;}}}
     const s=nearestPassCell(cellOf(sx,sz),pass),t=nearestPassCell(cellOf(tx,tz),pass);
     if(s<0||t<0)return null;
-    if(LANDC&&pass!==wpass&&!AMPHS.has(pass)&&LANDC[s]&&LANDC[t]&&LANDC[s]!==LANDC[t]&&!Object.values(SEA).includes(pass))return null;   // different landmasses (swimmers cross)
+    if(LANDC&&pass!==wpass&&!AMPHS.has(pass)&&LANDC[s]&&LANDC[t]&&LANDC[s]!==LANDC[t]&&!SEA_SET.has(pass))return null;   // different landmasses (swimmers cross)
     const tc=cellCenter(t);const fx=passable(tx,tz,pass)?tx:tc.x,fz=passable(tx,tz,pass)?tz:tc.z;
     if(s===t)return [{x:fx,z:fz}];
     if(los(sx,sz,fx,fz,pass))return [{x:fx,z:fz}];
@@ -3006,7 +3012,7 @@ function createGame(opts){
 
   // ---- units ----
   function spawnUnit(type,f,x,z,o){
-    const def=UTYPES[type];const p=def.air?{x,z}:snapPassable(x,z,def.naval?seaGrid(HULL[type]||(def.rad||2)*1.4):def.amph?amphGrid(pass):pass);
+    const def=UTYPES[type];const p=def.air?{x,z}:snapPassable(x,z,def.naval?(teamSea&&f!=null&&F[f]?seaGridForTeam(HULL[type]||(def.rad||2)*1.4,F[f].team):seaGrid(HULL[type]||(def.rad||2)*1.4)):def.amph?amphGrid(pass):pass);
     const u={id:G.nextId++,type,def,f,x:p.x,z:p.z,ang:rnd()*6.28,hp:def.hp,maxHp:def.hp,alive:true,
       mode:'idle',path:null,pi:0,target:null,forced:null,cd:rnd()*def.rof,acqT:rnd()*.35,
       garrison:null,group:null,ax:p.x,az:p.z,cpath:null,cpi:0,repathT:0,stuckT:0,lx:p.x,lz:p.z,
@@ -3054,6 +3060,39 @@ function createGame(opts){
     const g=wallWorld(z,z.wall.front,0);let near=false;   // open while a unit allowed through is close by
     query(g.x,g.z,WL.openR,u=>{if(!near&&!u.def.air&&!u.def.naval&&!u.def.struct&&!u.def.static&&!u.inTower&&!(u.man&&u.man.ph!=='go')&&zoneOpenTo(z,F[u.f].team))near=true;});   // (v25.8) not for troops up on the walls
     if(near)z.gateHold=G.time;z.gateOpen=G.time-z.gateHold<WL.holdOpen?1:0;}
+  function seaGateOpenTo(z,t){const o=zHold(z);return o===null||z.seaBreached||F[o].team===t;}
+  function refreshSeaGate(z){if(!teamSea||!z.seaGate)return;
+    for(let t=0;t<teamSea.length;t++){const open=seaGateOpenTo(z,t);for(const k in teamSea[t]){const g=teamSea[t][k],base=SEA[k]||wpass;
+      for(const c of z.seaGateCells)g[c]=open?base[c]:0;
+      for(const c of z.coveCells)g[c]=open?base[c]:0;}}}
+  function makeSeaGate(z){const WL=BALANCE.walls,sg=z.seaGate;if(!sg)return null;
+    const u=spawnUnit('bld',zHold(z),sg.gx,sg.gz);u.x=u.lx=u.ax=sg.gx;u.z=u.lz=u.az=sg.gz;u.ang=sg.ang;u.seaGateOf=z.id;
+    u.maxHp=u.hp=Math.round(1400*WL.gateHpLevel[(z.drill||1)-1]*(WL.gateK||1));z.seaGateU=u;z.seaBreached=false;refreshSeaGate(z);return u;}
+  function placeSeaTurret(z,i,sd,tier,hpK){const sg=z.seaGate,type='bt'+tier;
+    const tx=sg.gx+sg.px*sd*9.0,tz=sg.gz+sg.pz*sd*9.0;
+    const u=spawnUnit(type,zHold(z),tx,tz);if(z.owner==null)u.loc=z.id;
+    u.x=u.lx=u.ax=tx;u.z=u.lz=u.az=tz;u.mountY=6.24;u.ang=sg.ang;u.seaTurret=true;u.seaZone=z.id;if(hpK!=null)u.hp=u.maxHp*hpK;
+    z.seaTurrets[i]=u;return u;}
+  function syncSeaTurrets(z,tick){if(!z.seaGate)return;z.seaTurrets=z.seaTurrets||[null,null];const ho=zHold(z),TB=BALANCE.turrets;
+    if(ho==null){for(let i=0;i<2;i++){const u=z.seaTurrets[i];if(u&&u.alive){u.alive=false;emit('turretGone',u);}z.seaTurrets[i]=null;}z.stbuild=null;return;}
+    const tier=Math.min(2,(z.drill||1));const type='bt'+tier;
+    for(let i=0;i<2;i++){const u=z.seaTurrets[i],sd=i===0?-1:1;
+      if(u&&u.alive){if(u.f===ho&&u.type===type)continue;const k=u.f===ho?u.hp/u.maxHp:1;u.alive=false;emit('turretGone',u);placeSeaTurret(z,i,sd,tier,k);continue;}
+      if(!u){placeSeaTurret(z,i,sd,tier,null);}}
+    if(z.owner==null)return;
+    const dead=[];for(let i=0;i<2;i++){const u=z.seaTurrets[i];if(u&&!u.alive)dead.push(i);}
+    if(z.stbuild&&!dead.includes(z.stbuild.i))z.stbuild=null;
+    if(!dead.length||z.contested||G.time-z.threatT<TB.quiet)return;
+    if(!z.stbuild){const i=dead[0];z.stbuild={i,t:0,T:TB.buildTime[tier]||12};return;}
+    if(!tick)return;z.stbuild.t+=1;if(z.stbuild.t>=z.stbuild.T){const i=z.stbuild.i;z.stbuild=null;placeSeaTurret(z,i,i===0?-1:1,tier,null);}}
+  function seaGateTick(z){const WL=BALANCE.walls,sg=z.seaGate;if(!sg)return;
+    if(zHold(z)!==null&&z.seaGateU&&!z.seaGateU.alive){z.seaGateU=null;z.seaBreached=true;z.seaBreachT=G.time;refreshSeaGate(z);log(`The sea-gate of ${z.name} is down!`,z.owner);emit('seaGateBreach',z);}
+    if(z.owner!==null&&z.seaBreached&&!z.seaGateU&&!(G.rush&&allied(z.owner,G.rush.def))&&G.time-z.seaBreachT>WL.rebuild&&G.time-(z.threatT==null?-1e9:z.threatT)>WL.rebuildQuiet){makeSeaGate(z);log(`${z.name}: the sea-gate is rebuilt`,z.owner);}
+    if(z.seaGateU&&z.seaGateU.alive){const mh=Math.round(1400*WL.gateHpLevel[(z.drill||1)-1]*(WL.gateK||1));if(mh!==z.seaGateU.maxHp){z.seaGateU.hp*=mh/z.seaGateU.maxHp;z.seaGateU.maxHp=mh;}}
+    if(z.seaBreached){z.seaGateOpen=1;return;}
+    let near=false;
+    query(sg.gx,sg.gz,22,u=>{if(!near&&u.def.naval&&!u.def.static&&seaGateOpenTo(z,F[u.f].team))near=true;});
+    if(near)z.seaGateHold=G.time;z.seaGateOpen=G.time-z.seaGateHold<WL.holdOpen?1:0;}
   // a walled Town has outgrown its walls: workshops lean on the outside of the barrier and houses, sheds, tank stands and
   // container yards spread beyond it. They are map props: troops walk round them, and builders clear one like a rock when
   // a new building goes up on it. Placed from a per-town seed so every player's game gets the same ones.
@@ -3119,6 +3158,20 @@ function createGame(opts){
     }
     teamPass=[];for(let t=0;t<NTEAM;t++)teamPass.push(new Uint8Array(pass));
     for(const z of G.zones)if(z.walled){refreshGate(z);if(z.owner!==null)makeGate(z);}
+    teamSea=Array.from({length:NTEAM},()=>({}));cellCove=new Int16Array(GW*GH);
+    for(const z of G.zones){if(!z.port||!z.cove)continue;const c=z.cove,L=Math.hypot(c.bx-c.ax,c.bz-c.az),sGate=Math.max(8,Math.min(L-8,L*.62));
+      const gx=c.ax+c.ux*sGate,gz=c.az+c.uz*sGate,ang=Math.atan2(c.uz,c.ux),px=-c.uz,pz=c.ux;
+      z.seaGate={gx,gz,ang,ux:c.ux,uz:c.uz,px,pz,sGate,halfSpan:c.R+6,gateHalf:7.5,ax:c.ax,az:c.az,bx:c.bx,bz:c.bz,R:c.R};
+      Object.assign(z,{seaBreached:false,seaBreachT:-1e9,seaGateOpen:0,seaGateHold:-1e9,seaGateU:null,seaTurrets:[null,null],seaGateCells:[],coveCells:[]});
+      const r0=c.R+8,mnX=Math.min(c.ax,c.bx)-r0,mxX=Math.max(c.ax,c.bx)+r0,mnZ=Math.min(c.az,c.bz)-r0,mxZ=Math.max(c.az,c.bz)+r0;
+      for(let j=Math.max(0,Math.floor((mnZ-Z0)/CELL));j<=Math.min(GH-1,Math.ceil((mxZ-Z0)/CELL));j++)
+        for(let i=Math.max(0,Math.floor((mnX-X0)/CELL));i<=Math.min(GW-1,Math.ceil((mxX-X0)/CELL));i++){
+          const k=j*GW+i,x=X0+(i+.5)*CELL,z0=Z0+(j+.5)*CELL,along=(x-c.ax)*c.ux+(z0-c.az)*c.uz,lat=Math.abs((x-c.ax)*px+(z0-c.az)*pz);
+          if(lat>c.R+6)continue;
+          if(Math.abs(along-sGate)<=3.8){if(lat>=9.2){wpass[k]=0;continue;}if(wpass[k]){z.seaGateCells.push(k);cellCove[k]=z.id+1;}}
+          else if(along>=-c.R-2&&along<sGate-3.8&&wpass[k]){z.coveCells.push(k);cellCove[k]=z.id+1;}}}
+    for(const k in SEA)delete SEA[k];
+    for(const z of G.zones)if(z.seaGate){refreshSeaGate(z);if(zHold(z)!==null){makeSeaGate(z);syncSeaTurrets(z);}}
   }
   // the highest ground on the map sets the planes' cruise height (they fly level, see unitY)
   {let mx=0;for(let k=0;k<hv.length;k++)if(hv[k]>mx)mx=hv[k];G.maxH=mx;G.cruiseY=Math.max(PLANE_ALT,mx+BALANCE.flight.planeClear);}
@@ -3422,6 +3475,10 @@ function createGame(opts){
   if(HF>=0)hordeInit();
   if(ST.airbaseHangar)for(const z of G.zones){if(z.type!=='airbase')continue;const s=z.spots.find(q=>!q.used&&q.kind==='mil'&&!lineErr('hangar',q.x,q.z,q.ang))||z.spots.find(q=>!q.used&&q.kind==='mil');if(!s)continue;s.used=true;const p=newPlot(z,s.x,s.z,s.ang,'hangar');
     p.fac={type:'hangar',level:1,state:'ready',t:0,T:1,prodT:FACILITIES.hangar.time,prodI:0,pstate:'idle',unit:null};blockPlot(p,true);attachBody(z,p);}
+  for(const z of G.zones){if(!z.port||z.plots.some(p=>p.fac&&p.fac.type==='dockyard'))continue;
+    const s=z.spots.find(q=>!q.used&&q.kind==='mil'&&q.water&&!lineErr('dockyard',q.x,q.z,q.ang))||z.spots.find(q=>!q.used&&q.kind==='mil'&&q.water)||z.spots.find(q=>!q.used&&q.water);if(!s)continue;
+    s.used=true;const ang=Math.atan2(s.water.z-s.z,s.water.x-s.x),p=newPlot(z,s.x,s.z,ang,'dockyard');p.water=p.water||s.water;
+    p.fac={type:'dockyard',level:1,state:'ready',t:0,T:1,prodT:ST.facilityFirst,prodI:0,pstate:'idle',unit:null};blockPlot(p,true);attachBody(z,p);}
   // an Airbase's own AA: on its fortification spots, ready at once (a held base gets it now, a neutral one when first secured)
   function airbaseAA(z){if(z.type!=='airbase'||z.owner===null||z.aaGiven)return;z.aaGiven=true;let k=0;
     for(const s of z.spots){if(k>=ST.airbaseAA)break;if(s.used||s.kind!=='fort'||z.plots.length>=z.budget||lineErr('aa',s.x,s.z,s.ang))continue;s.used=true;const p=newPlot(z,s.x,s.z,s.ang,'aa');
@@ -4596,9 +4653,10 @@ function createGame(opts){
   const HB=BALANCE.hitbox,DIRECT=new Set(['bullet','hmg','autocannon','apshell','shell','rocket','hrocket','flame','shipgun','cas']);
   function inShape(t,dx,dz,boxes,pad){const c=Math.cos(t.ang),s=Math.sin(t.ang),a=dx*c+dz*s,b=-dx*s+dz*c;
     for(const q of boxes)if(Math.abs(a-q[0])<=q[2]+pad&&Math.abs(b-q[1])<=q[3]+pad)return true;return false;}
-  function isBuilding(o){return o.def.struct&&o.plot&&o.gateOf==null;}
+  function isBuilding(o){return o.def.struct&&o.plot&&o.gateOf==null&&o.seaGateOf==null;}
   function inBody(t,x,z,air){const r=t.def.rad||1,dx=x-t.x,dz=z-t.z,P=HB.shotPad;
     const sh=HB.shapes[t.type];if(sh)return inShape(t,dx,dz,sh,P+(air||HB.shapePad));
+    if(t.seaGateOf!=null&&G.zones[t.seaGateOf].seaGate){const sg=G.zones[t.seaGateOf].seaGate;return inShape({ang:sg.ang},dx,dz,[[0,0,2.2,sg.gateHalf]],P);}
     if(isBuilding(t))return inShape(t,dx,dz,[[0,0,HB.structHalf,HB.structHalf]],P);
     if(t.def.armor==='inf')return dx*dx+dz*dz<=(r+HB.infPad+P)*(r+HB.infPad+P);
     if(isVeh(t)||t.def.armor==='boat'){const c=Math.cos(t.ang),s=Math.sin(t.ang),a=dx*c+dz*s,b=-dx*s+dz*c;return Math.abs(a)<=r*HB.boxL+P&&Math.abs(b)<=r*HB.boxW+P;}
@@ -4607,7 +4665,7 @@ function createGame(opts){
   // Listed once per tick; each shot checks only those inside its own bounding box.
   let BLK=[],blkT=-1;
   function blockers(){if(blkT===G.time)return BLK;blkT=G.time;BLK=[];
-    for(const o of G.units){if(!o.alive||o.def.rail||o.def.bturret||o.def.cvsys||o.cv!=null)continue;if(isBuilding(o)||(o.def.static&&o.def.armor==='struct'&&o.gateOf==null))BLK.push(o);}return BLK;}
+    for(const o of G.units){if(!o.alive||o.def.rail||o.def.bturret||o.def.cvsys||o.cv!=null)continue;if(isBuilding(o)||(o.def.static&&o.def.armor==='struct'&&o.gateOf==null&&o.seaGateOf==null))BLK.push(o);}return BLK;}
   function buildingInWay(u,t,x0,z0,x1,z1,y0,y1){const dx=x1-x0,dz=z1-z0,L=Math.hypot(dx,dz);if(L<2)return null;
     const R=HB.structHalf*1.42,mnx=Math.min(x0,x1)-R,mxx=Math.max(x0,x1)+R,mnz=Math.min(z0,z1)-R,mxz=Math.max(z0,z1)+R;let best=null;
     for(const b of blockers()){if(b===u||b===t||b.x<mnx||b.x>mxx||b.z<mnz||b.z>mxz)continue;let q0;
@@ -5213,7 +5271,7 @@ function createGame(opts){
     if(tgt){
       const dx=tgt.x-u.x,dz=tgt.z-u.z,dist=Math.hypot(dx,dz);
       if(d.minR&&dist<d.minR){tooClose=true;if(!u.forced)u.target=null;}
-      else if(dist<=rng+(d.melee?(tgt.gateOf!=null&&G.zones[tgt.gateOf].wall?G.zones[tgt.gateOf].wall.thick+1.4:tgt.def.rad||0):0)){
+      else if(dist<=rng+(d.melee?(tgt.seaGateOf!=null?3.5:tgt.gateOf!=null&&G.zones[tgt.gateOf].wall?G.zones[tgt.gateOf].wall.thick+1.4:tgt.def.rad||0):0)){
         inRange=true;
         if(d.deploy&&u.mode!=='move'){
           // SPG: halt, deploy for d.deploy seconds, then fire
@@ -5350,21 +5408,28 @@ function createGame(opts){
       if(!want)query(u.x,u.z,FB.radius*.8,o=>{if(o.f===u.f&&o.def.builder&&o.building)want=true;});}
     if(want!==!!u.waving){u.waving=want;u.aiWave=want;if(want)setIdle(u);}}
   function updateZones(dt){
-    for(const z of G.zones)if(z.walled)gateTick(z);
+    for(const z of G.zones){if(z.walled)gateTick(z);if(z.seaGate)seaGateTick(z);}
     for(const z of G.zones){z.garN=0;z.garHp=0;z.defN=0;z.defHp=0;z.garFull=garFullOf(z);z.locN=0;}
     if(LF>=0){for(const z of G.zones)z.locAll=0;
       for(const u of G.units)if(u.alive&&u.f===LF&&u.loc!=null){const z=G.zones[u.loc];z.locAll++;if(Math.hypot(u.x-z.x,u.z-z.z)<z.r+LO.block)z.locN++;}
-      for(const z of G.zones)if(z.locHold&&(!z.locAll||z.owner!==null)){z.locHold=false;if(z.walled)refreshGate(z);if(z.owner===null)emit('locals','cleared',z);}}
+      for(const z of G.zones)if(z.locHold&&(!z.locAll||z.owner!==null)){z.locHold=false;if(z.walled)refreshGate(z);if(z.seaGate)refreshSeaGate(z);if(z.owner===null)emit('locals','cleared',z);}}
     for(const u of G.units)if(u.alive&&u.garrison!==null){const z=G.zones[u.garrison];z.garN++;z.garHp+=u.hp;}
     for(const z of G.zones)for(const p of z.plots)if(p.fac&&p.fac.unit&&p.fac.unit.alive){z.defN++;z.defHp+=p.fac.unit.hp;}
-    for(const z of G.zones)if(z.turrets)for(const u of z.turrets)if(u&&u.alive){z.defN++;z.defHp+=u.hp;}   // base turrets defend it too
+    for(const z of G.zones){if(z.turrets)for(const u of z.turrets)if(u&&u.alive){z.defN++;z.defHp+=u.hp;}
+      if(z.seaTurrets)for(const u of z.seaTurrets)if(u&&u.alive){z.defN++;z.defHp+=u.hp;}}   // base and sea-gate turrets defend it too
     for(const z of G.zones){
       const c=z.counts;c.fill(0);const waved={};
       // who stands here: troops and vehicles in the ring (inside the walls at a walled base), plus the base's own pillboxes and
-      // turrets. Aircraft and boats cannot hold ground; buildings, gates and wrecks do not count.
+      // turrets. Naval units count inside a breached/neutral Port cove alongside land troops.
       query(z.x,z.z,z.r,u=>{if(u.def.air||u.def.naval||u.def.rail||u.def.static||u.def.struct||u.def.bturret||u.stowed||u.onDeck)return;if(z.walled){const k=cellOf(u.x,u.z);if(k<0||cellZone[k]!==z.id+1)return;}c[u.f]++;if(u.flagW>G.time)waved[F[u.f].team]=1;});
+      if(z.port&&z.cove&&z.seaGate&&(z.seaBreached||z.owner===null)){const sg=z.seaGate,cv=z.cove,mx=(cv.ax+sg.gx)*.5,mz=(cv.az+sg.gz)*.5,sr=Math.max(z.r+14,sg.sGate+8);
+        query(mx,mz,sr,u=>{if(!u.def.naval||u.def.static||u.stowed)return;
+          const al=(u.x-cv.ax)*cv.ux+(u.z-cv.az)*cv.uz,la=Math.abs((u.x-cv.ax)*sg.px+(u.z-cv.az)*sg.pz);
+          if((al>=-cv.R-4&&al<=sg.sGate-.5&&la<=cv.R+5)||Math.hypot(u.x-z.x,u.z-z.z)<=z.r+10){
+            c[u.f]+=(u.type==='monitor'||u.type==='destroyer')?2:1;if(u.flagW>G.time)waved[F[u.f].team]=1;}});}
       for(const p of z.plots)if(p.fac&&p.fac.unit&&p.fac.unit.alive&&Math.hypot(p.x-z.x,p.z-z.z)<=z.r+3)c[p.fac.unit.f]++;
       if(z.turrets)for(const u of z.turrets)if(u&&u.alive)c[u.f]++;
+      if(z.seaTurrets)for(const u of z.seaTurrets)if(u&&u.alive)c[u.f]++;
       let own=0;const hostTeams=new Map(); // team -> {n, best faction}
       for(let f=0;f<NF;f++){if(!c[f]||f===LF)continue;
         if(z.owner!==null&&allied(f,z.owner)){own+=c[f];continue;}
@@ -5431,6 +5496,7 @@ function createGame(opts){
         const u=spawnUnit(t,LF,gx,gz,{ang:rnd()*6.28});u.garrison=z.id;u.loc=z.id;u.maxHp=u.hp=u.def.hp*LO.hp0*(1+LO.hpK*k);G.locals.n++;}
       z.locHold=true;
       if(z.wall){z.drill=LO.drill;if(z.walled&&!z.gateU)makeGate(z);}
+      if(z.seaGate){if(!z.seaGateU)makeSeaGate(z);syncSeaTurrets(z);}
       // (27.12) every post on the walls (or round the ring) manned from the first second
       const FL=manLayout(z);if(FL){fortPosts(z);const cap=Math.min(FL.walls.length,fortCap(z));let n=0;
         while(n<cap){const ok=LO.wallUnits.filter(t=>t[1]<=k+1e-6);let w=0;for(const t of ok)w+=t[2];let r=rnd()*w,pick=ok[0];for(const t of ok){r-=t[2];if(r<=0){pick=t;break;}}
@@ -5513,6 +5579,8 @@ function createGame(opts){
     for(const p of z.plots.slice())removePlot(z,p);
     for(const u of G.units){if(u.garrison===z.id)u.garrison=null;if(u.home===z.id)u.home=null;}
     z.owner=null;z.razed=true;z.rally=null;z.rq=[];z.capturedT=G.time;if(z.gateU&&z.gateU.alive){z.gateU.alive=false;emit('death',z.gateU);}
+    if(z.seaGateU&&z.seaGateU.alive){z.seaGateU.alive=false;emit('death',z.seaGateU);}
+    if(z.seaTurrets)for(let i=0;i<z.seaTurrets.length;i++){const tu=z.seaTurrets[i];if(tu&&tu.alive){tu.alive=false;emit('turretGone',tu);}z.seaTurrets[i]=null;}
     log(`${z.name} has been overrun by the Mange`,old);emit('zone',z,old,null);emit('horde','razed',z,old);}
   function hordeEnd(){const R=G.horde;let any=false;
     for(let h=0;h<H;h++){const hq=G.zones[G.homes[h]];if(hq.owner!==h){if(!F[h].out){F[h].out=true;emit('eliminated',h,hq);}}else any=true;}
@@ -5520,7 +5588,8 @@ function createGame(opts){
   function hordeContinue(){const R=G.horde;if(!R||R.phase!=='won')return false;R.cont=true;G.over=null;R.phase='break';R.t=HO.breakT;emit('horde','break',R.wave,R.pay);return true;}
   function captureZone(z,f,quiet){
     if(F[f].horde){hordeRaze(z);return;}
-    const old=z.owner;z.owner=f;z.cap={f:null,p:0};if(z.walled){if(z.gateU&&z.gateU.alive)z.gateU.f=f;else if(!z.breached)makeGate(z);refreshGate(z);}z.capturedT=G.time;z.prodT=ZTYPES[z.type].prod.every*PR.zoneAfterCapture;z.prodI=0;z.rally=null;z.msl=0;z.mslT=0;z.siloUp=null;
+    const old=z.owner;z.owner=f;z.cap={f:null,p:0};if(z.walled){if(z.gateU&&z.gateU.alive)z.gateU.f=f;else if(!z.breached)makeGate(z);refreshGate(z);}
+    if(z.seaGate){if(z.seaGateU&&z.seaGateU.alive)z.seaGateU.f=f;else if(!z.seaBreached)makeSeaGate(z);refreshSeaGate(z);syncSeaTurrets(z);}z.capturedT=G.time;z.prodT=ZTYPES[z.type].prod.every*PR.zoneAfterCapture;z.prodI=0;z.rally=null;z.msl=0;z.mslT=0;z.siloUp=null;
     for(const u of G.units){if(u.home===z.id)u.home=null;if(u.zoneMade===z.id)u.zoneMade=null;}
     z.drill=1;z.drillUp=null;z.apron=0;z.raidSize=1;z.apronUp=null;setStands(z);
     for(const p of z.plots.slice()){
@@ -5721,7 +5790,8 @@ function createGame(opts){
     if(!tick)return;z.tbuild.t+=1;if(z.tbuild.t>=z.tbuild.T){const i=z.tbuild.i;z.tbuild=null;const nu=placeTurret(z,i,want[i],null);emit('turretBack',nu,z);emit('zoneup',z);}}
   let trtT=0;
   function turretTick(dt){trtT-=dt;if(trtT>0)return;trtT=1;
-    for(const z of G.zones){if(z.owner===null&&!(z.turrets&&z.turrets.some(u=>u&&u.alive)))continue;syncTurrets(z,true);
+    for(const z of G.zones){if(z.seaGate&&(zHold(z)!==null||(z.seaTurrets&&z.seaTurrets.some(u=>u&&u.alive))))syncSeaTurrets(z,true);
+      if(z.owner===null&&!(z.turrets&&z.turrets.some(u=>u&&u.alive)))continue;syncTurrets(z,true);
       const fac=z.owner!=null&&F[z.owner];if(!fac||fac.player||!fac.ai)continue;   // the AI specialises its turrets for what it is fighting
       for(let i=0;i<z.turrets.length;i++){const u=z.turrets[i];if(!u||!u.alive||z.tspec[i])continue;const c=TRT.specCost[u.def.tier];if(fac.money<c*TRT.aiAt)break;
         let air=0,veh=0,inf=0;for(const o of G.units){if(!o.alive||!hostile(o.f,fac.id)||o.def.static)continue;if(isAir(o))air++;else if(isVeh(o))veh++;else inf++;}
@@ -5842,7 +5912,7 @@ function createGame(opts){
       return `${z.name} is a ${lab}: it can't field ${def.name}s. Available at: ${whereFielded(type)}.`;}
     if(z.contested)return `${z.name} is under attack. Deploy elsewhere.`;
     {const need=facsFor(type);if(need.length&&!need.some(k=>hasFac(z,k)))return `Needs a finished ${need.map(k=>FACILITIES[k].name).join(' or ')} at ${z.name}.`;}
-    if(def.req==='dockyard'&&!dockyardOf(z))return `Build a Dockyard on a waterside plot of ${z.name} to launch ${def.name}s.`;
+    if(def.req==='dockyard'&&!dockyardOf(z))return `Build a Shipyard on a waterside plot of ${z.name} to launch ${def.name}s.`;
     if(def.req==='helipad'&&!hasFac(z,'helipad'))return `Needs a finished Helipad at ${z.name}.`;
     if(def.mega&&(G.units.some(u=>u.alive&&u.f===f&&u.type===type)||G.zones.some(z=>(z.rq||[]).some(q=>q.f===f&&q.type===type))))return `You already have a ${def.name} (or one on order): one at a time.`;   // (26.51) one on order counts too
     if(fac.money<def.cost)return `Need $${def.cost}.`;
@@ -6079,6 +6149,9 @@ function createGame(opts){
       if(g.kind==='attack'&&z.walled&&z.gateU&&z.gateU.alive&&hostile(z.gateU.f,fac.id)&&G.time-(g.gateT||-99)>6){g.gateT=G.time;const gu=z.gateU;
         const near=g.units.filter(u=>!u.def.air&&!u.def.airOnly&&u.forced!==gu&&Math.hypot(u.x-gu.x,u.z-gu.z)<55);const bust=near.filter(u=>u.def.isVeh||u.type==='at');
         if(near.length)orderAttack(bust.length>=2?bust:near.slice(0,Math.ceil(near.length*.6)),gu);}
+      if(g.kind==='attack'&&z.seaGate&&z.seaGateU&&z.seaGateU.alive&&hostile(z.seaGateU.f,fac.id)&&G.time-(g.sgT||-99)>6){g.sgT=G.time;const sgu=z.seaGateU;
+        const nav=g.units.filter(u=>u.def.naval&&!u.def.static&&u.forced!==sgu&&Math.hypot(u.x-sgu.x,u.z-sgu.z)<80);
+        if(nav.length)orderAttack(nav,sgu);}
       // re-issue to stragglers that went idle
       const idle=g.units.filter(u=>u.mode==='idle');
       if(idle.length)orderMove(idle,z.x+(rnd()-.5)*z.r,z.z+(rnd()-.5)*z.r,true);

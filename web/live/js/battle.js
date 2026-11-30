@@ -18,7 +18,7 @@ let alive=true;const KILL={};   // (v27.13) up here so that a battle that fails 
 // let go of everything outside this battle that still points into it, so the whole battle can be freed (destroy(), or a failed build)
 function LETGO(){
   try{if(window.__cardRO){window.__cardRO.disconnect();window.__cardRO=null;}}catch(e){}
-  for(const k of ['__sprayTick','__fireTick','__jetTick','__JETS','__sandK','__wildK','__wildScare','__rkPosts','__roadCF','__counters','__apronJobs','__SETP','__pf','__dc','__fol','__kerbTex','__abMesh','__roadShldMat','__asphPadMat'])try{window[k]=null;}catch(e){}
+  for(const k of ['__sprayTick','__fireTick','__jetTick','__JETS','__sandK','__wildK','__wildScare','__rkPosts','__roadCF','__counters','__apronJobs','__SETP','__pf','__dc','__fol','__kerbTex','__abMesh','__roadShldMat','__asphPadMat','__stopLineTex'])try{window[k]=null;}catch(e){}
   window.ovlMesh=window.groundY=window.unitGround=null;   // (set again by the next battle; nothing outside it calls them)
   // the page's buttons keep the handlers this battle gave them (el.onclick=...): put back what they had before it
   try{const SRC=bootGame.toString();
@@ -701,6 +701,13 @@ function roadEdgeL(x,z){if(!ROADE)return 99;const fx=x-X0-.5,fz=z-Z0-.5,i=Math.f
   for(let q=0;q<4;q++){const ii=i+(q&1),jj=j+(q>>1),w=(q&1?tx:1-tx)*(q>>1?tz:1-tz);if(!w)continue;const v=ii<0||jj<0||ii>=OVW||jj>=H?255:ROADE[jj*OVW+ii];s+=w*(v===255?7:(v-40)/4);}
   return s;}
 function roadEdgeD(x,z){if(!ROADE)return 99;const i=Math.floor(x-X0),j=Math.floor(z-Z0);if(i<0||j<0||i>=OVW)return 99;const v=ROADE[j*OVW+i];return v==null||v===255?99:(v-40)/4;}   // m from the nearest road's edge (<0: on it)
+const RAILE=(()=>{if(MOON||!(TRANSIT.rails.length||(TRANSIT.loops&&TRANSIT.loops.length)))return null;const H=Math.ceil(WORLD_H+2),E=new Uint8Array(OVW*H).fill(255),hw=2.65,R=hw+5;
+  for(const L of TRANSIT.rails.concat(TRANSIT.loops||[])){
+    for(let s=0;;s=Math.min(L.len,s+1)){const p=lineAt(L,s),i0=Math.max(0,Math.floor(p.x-R-X0)),i1=Math.min(OVW-1,Math.ceil(p.x+R-X0)),j0=Math.max(0,Math.floor(p.z-R-Z0)),j1=Math.min(H-1,Math.ceil(p.z+R-Z0));
+      for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const d=Math.hypot(X0+i+.5-p.x,Z0+j+.5-p.z)-hw;if(d>5)continue;const v=Math.max(0,Math.round(d*4)+40),q=j*OVW+i;if(v<E[q])E[q]=v;}
+      if(s>=L.len)break;}}
+  return E;})();
+function railEdgeD(x,z){if(!RAILE)return 99;const i=Math.floor(x-X0),j=Math.floor(z-Z0);if(i<0||j<0||i>=OVW)return 99;const v=RAILE[j*OVW+i];return v==null||v===255?99:(v-40)/4;}   // m from the nearest railway ballast edge (<0: on track/ballast)
 if(ROADE&&G.dropProps){const gone=map.props.filter(p=>p.type!=='site'&&p.type!=='story'&&p.circles.some(c=>roadEdgeD(c.x,c.z)<c.r+1));if(gone.length)G.dropProps(gone);}
 function lineAt(L,s){s=Math.max(0,Math.min(L.len,s));let lo=0,hi=L.cum.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(L.cum[m]<=s)lo=m;else hi=m;}
   const a=L.pts[lo],b=L.pts[Math.min(L.pts.length-1,lo+1)],seg=(L.cum[lo+1]-L.cum[lo])||1,t=(s-L.cum[lo])/seg;
@@ -1073,7 +1080,7 @@ if(!MOON&&TRANSIT.roads.length){const V=GW+1,hv=map.hv,H0=Float32Array.from(hv),
     for(let k=0;k<CO.length&&pts.length<CAPT*3;k++){const sd=CO[k];if(!(sd>10&&sd<25))continue;const i=k%V,j=(k-i)/V;
       for(let s=0;s<2;s++){const x=X0+(i+R()-.5)*CELL,z=Z0+(j+R()-.5)*CELL,b=bioAt(x,z);if(b==='arctic')continue;
         const den=(b==='desert'?.15:.8)*(.35+.65*snoise(x/16+7,z/16-3))*(1-Math.abs(sd-16)/10);if(R()>den)continue;
-        const h=G.heightAt(x,z);if(h<.4||nearTransit(x,z)||G.zones.some(q=>Math.abs(q.x-x)<q.r+8&&Math.hypot(q.x-x,q.z-z)<q.r+8))continue;pts.push([x,h,z,.9+R()*.6,R()]);}}
+        const h=G.heightAt(x,z);if(h<.4||nearTransit(x,z)||railEdgeD(x,z)<1.2||G.zones.some(q=>Math.abs(q.x-x)<q.r+8&&Math.hypot(q.x-x,q.z-z)<q.r+8))continue;pts.push([x,h,z,.9+R()*.6,R()]);}}
     if(pts.length>CAPT){for(let i=pts.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[pts[i],pts[j]]=[pts[j],pts[i]];}pts.length=CAPT;}
     // (27.3) the tufts are Blender clumps of marram grass and sea oats (env/wild: built from Quaternius CC0 grass and wheat models,
     // recoloured grey-green at the root to bleached straw at the tips); three variants
@@ -1111,9 +1118,9 @@ if(!MOON&&TRANSIT.roads.length){const V=GW+1,hv=map.hv,H0=Float32Array.from(hv),
     const scatter=(cx,cz)=>{lastX=cx;lastZ=cz;FOLU.ctr.value.set(cx,cz);let n=0;const per=Math.ceil(N*Math.min(1,FOLK.dens/2)/((WIN/SUB)**2));
       for(let a=Math.floor((cx-WIN/2)/SUB);a<Math.floor((cx+WIN/2)/SUB)&&n<N;a++)for(let b=Math.floor((cz-WIN/2)/SUB);b<Math.floor((cz+WIN/2)/SUB)&&n<N;b++){
         let rs=((a*73856093)^(b*19349663))&0x7fffffff||1;const rnd=()=>((rs=(rs*1103515245+12345)&0x7fffffff)/0x7fffffff);
-        for(let t=0;t<per&&n<N;t++){const x=(a+rnd())*SUB,z=(b+rnd())*SUB,q=rnd();const [y,g]=hAt(x,z);if(g<.5||y<.35)continue;if(WALLZ.some(w=>(x-w[0])**2+(z-w[1])**2<w[2]))continue;   /* (v26.95) no ground cover in or by the great wall */if(roadEdgeD(x,z)<FOLK.size*.6)continue;   /* (v27.0) nor through the road */
+        for(let t=0;t<per&&n<N;t++){const x=(a+rnd())*SUB,z=(b+rnd())*SUB,q=rnd();const [y,g]=hAt(x,z);if(g<.5||y<.35)continue;if(WALLZ.some(w=>(x-w[0])**2+(z-w[1])**2<w[2]))continue;   /* (v26.95) no ground cover in or by the great wall */if(roadEdgeD(x,z)<FOLK.size*.6||railEdgeD(x,z)<FOLK.size*.85+.5)continue;   /* (v27.0) nor through the road or railway */
           const c=set[Math.floor(q*set.length)%set.length],k=(.8+q*.8)*FOLK.size,cl=1+Math.floor(rnd()*3);
-          for(let m=0;m<cl&&n<N;m++){const px=x+(m?(rnd()-.5)*1.1*k:0),pz=z+(m?(rnd()-.5)*1.1*k:0),ky=m?.6+rnd()*.35:1;const py=m?hAt(px,pz)[0]:y;
+          for(let m=0;m<cl&&n<N;m++){const px=x+(m?(rnd()-.5)*1.1*k:0),pz=z+(m?(rnd()-.5)*1.1*k:0),ky=m?.6+rnd()*.35:1;if(m&&(railEdgeD(px,pz)<.5||roadEdgeD(px,pz)<.3))continue;const py=m?hAt(px,pz)[0]:y;
             M.makeRotationY(rnd()*6.283);M.setPosition(px,py-.05,pz);im.setMatrixAt(n,M);ur.set(c.slice(0,4),n*4);us.set([c[4]*k*ky,c[5]*k*ky],n*2);n++;}}}
       im.count=n;im.instanceMatrix.needsUpdate=true;pg.attributes.uvr&&(pg.attributes.uvr.needsUpdate=true,pg.attributes.isz.needsUpdate=true);};
     {const scT=setInterval(()=>{try{if(!alive){clearInterval(scT);return;}if(Math.hypot(cam.x-lastX,cam.z-lastZ)>25)scatter(cam.x,cam.z);}catch(e){}},300);}   // (v27.13) stops with its battle: it ran on forever, keeping every finished battle in memory
@@ -4424,7 +4431,18 @@ function walledDecor(z,v,L,H,SI,d,y){const W=v.wall,A=WALLED.anch[W.kind],k=W.ki
     const ms=icbmMesh();ms.position.set(0,-5,0);ms.visible=false;q.add(ms);v.silo={q,doors,ms,anim:null};}}
 // gates slide open when a unit allowed through comes close and slam shut behind it: amber lamps flash and dust kicks up
 // while the leaves move; a destroyed gate is blown out of its track until the base rebuilds it
+const SEA_GATES=[];
 function updateGates(dt){const t=performance.now()/1000;
+  for(const E of SEA_GATES){const z=E.z,sg=E.sg;
+    if(z.seaBreached&&!E.broken){E.broken=true;E.doorL.visible=E.doorR.visible=false;
+      for(let i=0;i<18;i++)fx(sg.gx+(Math.random()-.5)*11,1+Math.random()*3.2,sg.gz+(Math.random()-.5)*4,i%3?0x7a7e82:0xff9a36,1.6+Math.random()*2,1+Math.random(),i%3===0);}
+    else if(!z.seaBreached&&E.broken){E.broken=false;E.doorL.visible=E.doorR.visible=true;E.open=0;}
+    if(!E.broken){const tgt=z.seaGateOpen?1:0,sp=tgt?.75:1.0,prev=E.open;
+      E.open=tgt>E.open?Math.min(1,E.open+dt*sp):Math.max(0,E.open-dt*sp);
+      const e=E.open<.5?2*E.open*E.open:1-Math.pow(-2*E.open+2,2)/2;
+      E.doorL.position.x=-7.2*e;E.doorR.position.x=7.2*e;
+      const moving=E.open!==prev;E.lampMat.color.setHex(moving?((t*7|0)%2?0xffa028:0x553010):E.open>.5?0x50e0a0:0xe8922c);
+      if(moving&&Math.random()<dt*9)fx(sg.gx+(Math.random()-.5)*10,.15,sg.gz+(Math.random()-.5)*2.5,0xd8eef5,.9+Math.random(),.7,false);}}
   for(const z of G.zones){const v=zoneVis[z.id],W=v&&v.wall;if(!W)continue;
     if(W.kind==='hq'&&!W.light&&G.BALANCE.start.hqRadar){if(!W.radar)hqRadarModel(W);W.radar.rotation.y+=dt*HQ_RADAR.spin;}
     if(z.breached&&!W.broken){W.broken=true;W.leafL.visible=W.leafR.visible=false;const p=G.wallWorld(z,z.wall.front,0);
@@ -5525,7 +5543,10 @@ function runScaffolds(){
 // ---------- railway track, stations and ambient traffic ----------
 const TRAFFIC=[];   // {inst,line,s,v,dir,wait,kind,k,len,gap,n}
 for(const L of TRANSIT.rails.concat(TRANSIT.loops||[])){const n=Math.max(2,Math.ceil(L.len))+1,ring=L.closed&&!L.open,g=new Float32Array(n),P=[];
-  for(let k=0;k<n;k++){const p=lineAt(L,Math.min(L.len,k*L.len/(n-1)));P.push(p);g[k]=surfH(p.x,p.z)+railLift(p.x,p.z);
+  for(let k=0;k<n;k++){const p=lineAt(L,Math.min(L.len,k*L.len/(n-1)));P.push(p);const nx=-Math.sin(p.ang),nz=Math.cos(p.ang),tx=Math.cos(p.ang),tz=Math.sin(p.ang);let gh=surfH(p.x,p.z);
+    for(const lat of [-1.5,-.8,.8,1.5])gh=Math.max(gh,surfH(p.x+nx*lat,p.z+nz*lat));
+    for(const lon of [-.9,.9])for(const lat of [-1.1,1.1])gh=Math.max(gh,surfH(p.x+tx*lon+nx*lat,p.z+tz*lon+nz*lat));
+    g[k]=gh+.14+railLift(p.x,p.z);
     if(Math.min(surfH(p.x,p.z),surfH(p.x+2,p.z),surfH(p.x-2,p.z),surfH(p.x,p.z+2),surfH(p.x,p.z-2))<RB.wet)g[k]=Math.max(g[k],map.wpass[Math.max(0,Math.min(GH-1,Math.floor((p.z-Z0)/CELL)))*GW+Math.max(0,Math.min(GW-1,Math.floor((p.x-X0)/CELL)))]?SIM.BALANCE.highBridge.deck:RB.deck);}   // (v24.2) over a shipping lane: high enough for ships   // (v23.99) over water: up on a bridge
   const edF=L.edY?new Float32Array(n).fill(NaN):null;if(edF)for(let k=0;k<n;k++){const e=L.edY(k*L.len/(n-1));if(e!=null){edF[k]=e;g[k]=e;}}   // (26.86) an editor line's own heights
   let y=Float32Array.from(g);const at=k=>ring?y[((k%(n-1))+(n-1))%(n-1)]:y[Math.max(0,Math.min(n-1,k))];
@@ -6052,35 +6073,31 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
         const cx=a[0]+dx*t,cz=a[1]+dz*t,vx=px-cx,vz=pz-cz,d=Math.hypot(vx,vz);
         if(d<lim&&d>1e-5){const sc=lim/d;px=cx+vx*sc;pz=cz+vz*sc;}}}
     return [px,pz];};
-  for(const L of TRANSIT.rails.concat(TRANSIT.loops||[])){const P=[],U=[],I=[],E=[],EI=[],EU=[],inB=[],inE=[];let n=0;
+  for(const L of TRANSIT.rails.concat(TRANSIT.loops||[])){const P=[],U=[],C=[],I=[],onR=[];let n=0;
+    // unified 7-vertex rounded gravel ballast + embankment cross-section (zero sharp crease between bed and slope!)
     for(let s0=0;;s0=Math.min(L.len,s0+.5)){const p=lineAt(L,s0),h=L.profY(s0),nx=-Math.sin(p.ang),nz=Math.cos(p.ang),low=railLift(p.x,p.z)<.5;
-      let bAllIn=true;
-      for(const [o,u] of [[-1.35,0],[1.35,1]]){let vx=p.x+nx*o,vz=p.z+nz*o;const on=low&&railOnRoad(vx,vz,.03);
-        if(!on)bAllIn=false;else{[vx,vz]=clampOffRoad(vx,vz,.05);}
-        P.push(vx,h+.05,vz);U.push(u,s0/2.6);}
-      inB.push(bAllIn);
-      // the shoulders: from the bed's edge down and out to the ground, clamped cleanly to the asphalt edge (never spilling onto asphalt)
       const lf=railLift(p.x,p.z)+(surfH(p.x,p.z)<RB.wet?1:0);
-      const eIn=[false,false];
-      for(let si=0;si<2;si++){const sd=si?1:-1;
-        let ex=p.x+nx*sd*1.35,ez=p.z+nz*sd*1.35;const w=lf>.2?1.35:1.45+Math.min(4,Math.max(0,h-surfH(ex,ez))*1.6);
-        let gx=p.x+nx*sd*w,gz=p.z+nz*sd*w;
-        const on1=low&&railOnRoad(ex,ez,.03),on2=low&&railOnRoad(gx,gz,.03);eIn[si]=on1&&on2;
-        if(on1)[ex,ez]=clampOffRoad(ex,ez,.06);
-        if(on2)[gx,gz]=clampOffRoad(gx,gz,.06);
-        const ey=h+.05;
-        const gy=lf>.2?ey:surfH(gx,gz)-.08;
-        E.push(ex,ey,ez,gx,gy,gz);EU.push(0,s0/3,Math.hypot(gx-ex,gz-ez,ey-gy)/3+.05,s0/3);}
-      inE.push(eIn);
-      if(n){const a=(n-1)*2;if(!(inB[n]&&inB[n-1]))I.push(a,a+1,a+2,a+1,a+3,a+2);
-        const b=(n-1)*4;
-        if(!(inE[n][0]&&inE[n-1][0]))EI.push(b,b+4,b+1,b+1,b+4,b+5);
-        if(!(inE[n][1]&&inE[n-1][1]))EI.push(b+2,b+3,b+6,b+3,b+7,b+6);}
+      const sidePts=sd=>{
+        const ex0=p.x+nx*sd*1.35,ez0=p.z+nz*sd*1.35;
+        const wOut=lf>.2?1.35:1.55+Math.min(4.2,Math.max(0,h-surfH(ex0,ez0))*1.75);
+        const gx=p.x+nx*sd*wOut,gz=p.z+nz*sd*wOut;
+        const gy=lf>.2?h+.04:surfH(gx,gz)-.08;
+        const oMid=1.18+(wOut-1.18)*.32,mx=p.x+nx*sd*oMid,mz=p.z+nz*sd*oMid;
+        const my=lf>.2?h+.046:(h+.048)*.74+gy*.26;
+        return [[gx,gy,gz,1],[mx,my,mz,.98],[p.x+nx*sd*1.15,h+.05,p.z+nz*sd*1.15,.94]];};
+      const L3=sidePts(-1),R3=sidePts(1);
+      const row=[L3[0],L3[1],L3[2],[p.x,h+.05,p.z,.72],R3[2],R3[1],R3[0]];
+      const rowOn=[];
+      for(let si=0;si<7;si++){let [vx,vy,vz,sh]=row[si];const on=low&&railOnRoad(vx,vz,.03);
+        if(on){[vx,vz]=clampOffRoad(vx,vz,.05);}
+        rowOn.push(on);P.push(vx,vy,vz);U.push(vx/3,vz/3);C.push(sh,sh*.97,sh*.94);}
+      onR.push(rowOn);
+      if(n){const a=(n-1)*7,b=n*7;
+        for(let q=0;q<6;q++){if(onR[n][q]&&onR[n][q+1]&&onR[n-1][q]&&onR[n-1][q+1])continue;
+          I.push(a+q,a+q+1,b+q,a+q+1,b+q+1,b+q);}}
       n++;if(s0>=L.len)break;}
-    if(I.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();
-      const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:bedTex,polygonOffset:true,polygonOffsetFactor:-2.5,polygonOffsetUnits:-4}));m.receiveShadow=true;scene.add(m);}
-    if(EI.length){const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(E,3));ge.setAttribute('uv',new THREE.Float32BufferAttribute(EU,2));ge.setIndex(EI);ge.computeVertexNormals();
-      const me=new THREE.Mesh(ge,new THREE.MeshLambertMaterial({map:gravelTex,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));me.receiveShadow=true;scene.add(me);}}
+    if(I.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);g.computeVertexNormals();
+      const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:gravelTex,vertexColors:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1.5,polygonOffsetUnits:-2}));m.receiveShadow=true;scene.add(m);}}
   // (26.86) MAP EDITOR OVERPASSES AND TUNNELS: a deck slab with parapets on round piers down to the ground (the road surface on top
   // is the highway kit above; a railway's bed and track come from the rail pass, on the same heights), and a concrete portal at
   // each mouth of a tunnel, facing out along the line
@@ -6135,22 +6152,46 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
     for(const sd of [-.42,.42]){plParts.push(part(B(.22,.026,.22),Cpl,0,.065,sd));
       for(const cz of [-.078,.078])plParts.push(part(B(.06,.036,.044),Ccl,0,.082,sd+cz));}
     const plGeo=merge(plParts),plMat=new THREE.MeshPhongMaterial({vertexColors:true,shininess:55,specular:0x555c64});
-    // flanged I-beam steel rail (base flange + rusted web + bright brushed running head)
+    // continuous swept 3D flanged I-beam steel rails (zero segmented sawtooth joints on curves or grades!)
     const Cweb=hexC(0x4a3529),Cfoot=hexC(0x3a2c24),Chead=hexC(0xc8ced4),Cside=hexC(0x7c8288);
-    const rlGeo=merge([part(B(1.06,.022,.112),Cfoot,0,-.048,0),part(B(1.06,.064,.042),Cweb,0,-.005,0),part(B(1.06,.032,.072),Cside,0,.043,0),part(B(1.06,.012,.064),Chead,0,.060,0)]);
     const rlMat=new THREE.MeshPhongMaterial({vertexColors:true,shininess:100,specular:0xa6b0b8,polygonOffset:true,polygonOffsetFactor:-10.5,polygonOffsetUnits:-17});
-    const sl=new THREE.InstancedMesh(B(.24,.11,1.52),slMat,nSeg),pl=new THREE.InstancedMesh(plGeo,plMat,nSeg),rl=new THREE.InstancedMesh(rlGeo,rlMat,nSeg*2);let a=0,b=0;
+    const sl=new THREE.InstancedMesh(B(.24,.11,1.52),slMat,nSeg),pl=new THREE.InstancedMesh(plGeo,plMat,nSeg);let a=0;
     const qP=new THREE.Quaternion(),Zx=new THREE.Vector3(0,0,1);
     const roadTopAt=(x,z)=>Math.max(surfH(x,z),surfH(x+1.25,z),surfH(x-1.25,z),surfH(x,z+1.25),surfH(x,z-1.25),surfH(x+.9,z+.9),surfH(x-.9,z+.9),surfH(x+.9,z-.9),surfH(x-.9,z-.9))+.16;
     for(const L of TRK)for(let s0=0;s0<=L.len;s0+=.8){const p=lineAt(L,s0),y=L.profY(s0)+.07;   // sleepers bedded in the ballast
-      q4.setFromAxisAngle(Y,-p.ang);   // each sleeper and rail piece turns with the line, so the track bends round its curves
-      q4.multiply(qP.setFromAxisAngle(Zx,Math.atan2(L.profY(s0+.5)-L.profY(s0-.5),1)));   // and pitches with the grade, so slopes are one even run, not steps
-      const onRd=railLift(p.x,p.z)<.5&&railOnRoad(p.x,p.z,.35);
-      if(!(railLift(p.x,p.z)<.5&&railOnRoad(p.x,p.z,-.3))){m4.compose(v3.set(p.x,y,p.z),q4,one);sl.setMatrixAt(a,m4);pl.setMatrixAt(a++,m4);}
-      for(const sd of [-.42,.42]){const rx=p.x-Math.sin(p.ang)*sd,rz=p.z+Math.cos(p.ang)*sd;
-        const yr=onRd?Math.max(y+.125,roadTopAt(rx,rz)+.095,unitGround(rx,rz)+.08):y+.125;
-        m4.compose(v3.set(rx,yr,rz),q4,one);rl.setMatrixAt(b++,m4);}}
-    sl.count=pl.count=a;rl.count=b;sl.receiveShadow=pl.receiveShadow=rl.receiveShadow=true;sl.userData.tile=pl.userData.tile=rl.userData.tile=1;scene.add(sl,pl,rl);
+      q4.setFromAxisAngle(Y,-p.ang);   // each sleeper turns with the line, so the track bends round its curves
+      q4.multiply(qP.setFromAxisAngle(Zx,Math.atan2(L.profY(s0+.5)-L.profY(s0-.5),1)));   // and pitches with the grade
+      if(!(railLift(p.x,p.z)<.5&&railOnRoad(p.x,p.z,-.3))){m4.compose(v3.set(p.x,y,p.z),q4,one);sl.setMatrixAt(a,m4);pl.setMatrixAt(a++,m4);}}
+    sl.count=pl.count=a;sl.receiveShadow=pl.receiveShadow=true;sl.userData.tile=pl.userData.tile=1;scene.add(sl,pl);
+    // sweep both steel rails as one continuous welded 3D I-beam mesh across every track & loop
+    {const RP=[],RC=[],RI=[];
+      const PROF=[
+        [-.056,-.059,-.056,-.037,Cfoot],[-.056,-.037,-.021,-.037,Cfoot],[-.021,-.037,-.021,.027,Cweb],
+        [-.021,.027,-.036,.027,Cside],[-.036,.027,-.034,.064,Cside],[-.034,.064,.034,.064,Chead],
+        [.034,.064,.036,.027,Cside],[.036,.027,.021,.027,Cside],[.021,.027,.021,-.037,Cweb],
+        [.021,-.037,.056,-.037,Cfoot],[.056,-.037,.056,-.059,Cfoot]];
+      for(const L of TRK)for(const sd of [-.42,.42]){
+        const S=[];
+        for(let s0=0;;s0=Math.min(L.len,s0+.55)){const p=lineAt(L,s0),nx=-Math.sin(p.ang),nz=Math.cos(p.ang);
+          const rx=p.x+nx*sd,rz=p.z+nz*sd,yBase=L.profY(s0)+.195;
+          const onRd=railLift(p.x,p.z)<.5&&railOnRoad(p.x,p.z,.35);
+          const yr=onRd?Math.max(yBase,roadTopAt(rx,rz)+.095,unitGround(rx,rz)+.08):yBase;
+          S.push({x:rx,y:yr,z:rz,nx,nz});if(s0>=L.len)break;}
+        const M=S.length;if(M<2)continue;
+        // gently smooth vertical rail profile across road-crossing transitions (zero vertical steps!)
+        for(let pass=0;pass<4;pass++){const ny=S.map(q=>q.y);
+          for(let k=1;k<M-1;k++)ny[k]=S[k-1].y*.22+S[k].y*.56+S[k+1].y*.22;
+          for(let k=1;k<M-1;k++)S[k].y=ny[k];}
+        // smooth mitered lateral normals along the swept rail curve
+        for(let k=0;k<M;k++){const a0=S[Math.max(0,k-1)],b0=S[Math.min(M-1,k+1)],dx=b0.x-a0.x,dz=b0.z-a0.z,l=Math.hypot(dx,dz)||1;S[k].nx=-dz/l;S[k].nz=dx/l;}
+        for(const [q0,dy0,q1,dy1,col] of PROF){
+          const base=RP.length/3;
+          for(let k=0;k<M;k++){const s=S[k];
+            RP.push(s.x+s.nx*q0,s.y+dy0,s.z+s.nz*q0,s.x+s.nx*q1,s.y+dy1,s.z+s.nz*q1);
+            RC.push(col.r,col.g,col.b,col.r,col.g,col.b);
+            if(k){const i0=base+(k-1)*2,i1=base+k*2;RI.push(i0,i0+1,i1,i0+1,i1+1,i1);}}}}
+      if(RI.length){const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.Float32BufferAttribute(RP,3));rg.setAttribute('color',new THREE.Float32BufferAttribute(RC,3));rg.setIndex(RI);rg.computeVertexNormals();
+        const rm=new THREE.Mesh(rg,rlMat);rm.receiveShadow=true;scene.add(rm);}}
     // the viaduct: a concrete deck under the track wherever it is lifted, parapets once it is high, piers down to the ground
     // (v23.76) the deck and the parapets are swept along the line as one continuous strip with smoothed sides, instead of a box
     // every 1.5 m (which folded in over each other wherever the line bent); piers stand under it every 7.5 m
@@ -6251,6 +6292,7 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
         for(let d=z.r+3;d<z.r+30;d+=.6){const x=z.x+ca*d,zz=z.z+sa*d,h=G.heightAt(x,zz);if(h<.3){if(prev&&prev.h>.6)hit={x:prev.x,z:prev.z,a,d};break;}prev={x,z:zz,h};}
         pts.push(hit);}
       const okAt=(x,zz,r)=>{if(Math.hypot(x-z.x,zz-z.z)<zoneReach(z)+(z.wall&&z.wall.mega?3:4)||cityNear(x,zz,r+1))return false;if(nearTransit(x,zz))return false;
+        if(z.seaGate&&Math.hypot(x-z.seaGate.gx,zz-z.seaGate.gz)<13+r)return false;
         if(Q){const ax=Q.wall[0],az=Q.wall[1],bx=Q.berth[0],bz=Q.berth[1],dx=bx-ax,dz=bz-az,L2=dx*dx+dz*dz,t=Math.max(0,Math.min(1,((x-ax)*dx+(zz-az)*dz)/L2));if(Math.hypot(ax+dx*t-x,az+dz*t-zz)<QY.width/2+4+r)return false;}
         for(const o of G.zones)for(const p of o.plots.concat(o.spots||[]))if(Math.abs(p.x-x)<6+r&&Math.hypot(p.x-x,p.z-zz)<4.5+r)return false;
         for(const t of FLAV.keep)if(Math.hypot(t.x-x,t.z-zz)<t.r+r+1)return false;return true;};
@@ -6271,6 +6313,23 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
     bakeGroup(wf);
     if(boats.length){const im=new THREE.InstancedMesh(boatG,new THREE.MeshLambertMaterial({vertexColors:true}),boats.length);const m4b=new THREE.Matrix4(),qb=new THREE.Quaternion(),one1=new THREE.Vector3(1,1,1),c=new THREE.Color(1,1,1);
       boats.forEach((b,i)=>{qb.setFromAxisAngle(new THREE.Vector3(0,1,0),b.a);m4b.compose(new THREE.Vector3(b.x,-.05,b.z),qb,one1);im.setMatrixAt(i,m4b);im.setColorAt(i,c);});im.castShadow=true;scene.add(im);}}
+  if(!MOON&&window.PORT_KIT&&window.PORT_KIT.parts&&window.PORT_KIT.parts.seagate_frame){
+    const pk=window.PORT_KIT,matSG=new THREE.MeshLambertMaterial({vertexColors:true});
+    for(const z of G.zones){const sg=z.seaGate;if(!sg)continue;
+      const root=new THREE.Group();root.position.set(sg.gx,0,sg.gz);root.rotation.y=Math.atan2(sg.ux,sg.uz);scene.add(root);
+      const fr=new THREE.Mesh(t2Geo('seagate_frame',1,pk),matSG);fr.castShadow=fr.receiveShadow=true;root.add(fr);
+      const tm=stnTeam(z);for(const sx of [-9,9]){const b1=new THREE.Mesh(B(1.6,.55,.2),tm);b1.position.set(sx,3.2,2.55);root.add(b1);const b2=b1.clone();b2.position.z=-2.55;root.add(b2);}
+      const doorL=new THREE.Mesh(t2Geo('seagate_doorL',1,pk),matSG),doorR=new THREE.Mesh(t2Geo('seagate_doorR',1,pk),matSG);
+      doorL.castShadow=doorL.receiveShadow=doorR.castShadow=doorR.receiveShadow=true;
+      doorL.userData.dynamic=doorR.userData.dynamic=true;root.add(doorL,doorR);
+      const lampMat=new THREE.MeshBasicMaterial({color:0xe8922c});
+      for(const lx of [-7.4,7.4]){const lm=new THREE.Mesh(new THREE.SphereGeometry(.26,8,6),lampMat);lm.position.set(lx,5.9,1.3);root.add(lm);}
+      SEA_GATES.push({z,sg,root,doorL,doorR,lampMat,open:0,broken:false});
+      if(pk.parts.port_crane){const crMat=new THREE.MeshLambertMaterial({vertexColors:true});
+        for(const sd of [-1,1]){const cx=sg.ax+sg.ux*sg.sGate*.35+sg.px*sd*(sg.R+4.5),cz=sg.az+sg.uz*sg.sGate*.35+sg.pz*sd*(sg.R+4.5),gh=G.heightAt(cx,cz);
+          if(gh<.35)continue;if(G.zones.some(o=>o.plots.some(p=>Math.hypot(p.x-cx,p.z-cz)<6.5)))continue;
+          const cg=new THREE.Mesh(t2Geo('port_crane',1,pk),crMat);cg.position.set(cx,gh,cz);cg.rotation.y=Math.atan2(sg.pz*sd,-sg.px*sd);cg.scale.setScalar(.85);cg.castShadow=cg.receiveShadow=true;scene.add(cg);break;}}
+    }}
   // a crane's work: while a freighter lies at its quay it swings crates off the ship onto the stack, then the outgoing
   // load from the stack onto the ship. Each move: trolley out over the pick-up, lower, lift, trolley over the drop, lower, lift.
   const shipLocal=(Q,c)=>{const p=lineAt(c.L,c.s),ang=c.dir>0?p.ang:p.ang+Math.PI,sx=p.x-Math.sin(ang)*1.2,sz=p.z+Math.cos(ang)*1.2;
@@ -8501,14 +8560,15 @@ function mangeCard(u){const d=u.def,I=MANGE_INFO[u.type]||['Creature',''],W=G.BA
     <div class="uchp"><i id="ph${u.id}"></i><span id="pht${u.id}"></span></div>
     <span class="sxw">${I[1]}${armed?` <span class="dim">${WPN_NAME[d.weapon]||d.weapon} · ${d.rof>=1?`strikes every ${Math.round(d.rof)} s`:`${Math.round(1/d.rof)} a second`}${d.splash?' · splash':''}</span>`:''}</span></div></div><div class="sx6">${T.join('')}</div></div>`;}
 function ucardHTML(u,viewOnly){if(u.def.mange)return mangeCard(u);if(u.def.mounts&&zepSub&&zepSub.id===u.id){const c=zepMountCard(u,zepSub.key,viewOnly);if(c)return c;}
-  const d=u.def,own=u.f===ME,gate=u.gateOf!=null;
+  const d=u.def,own=u.f===ME,gate=u.gateOf!=null||u.seaGateOf!=null,sgate=u.seaGateOf!=null;
   const rel=own?'':G.allied(u.f,ME)?'<span class="rel ally">Ally</span>':'<span class="rel foe">Enemy</span>';
-  const nm=gate?`${G.zones[u.gateOf]?G.zones[u.gateOf].name+' ':''}Gate`:u.hero||d.name,cls=gate?'Gate':ARMOR_CLS[d.armor]||d.armor;
+  const gz=gate?G.zones[sgate?u.seaGateOf:u.gateOf]:null;
+  const nm=gate?`${gz?gz.name+' ':''}${sgate?'Sea-Gate':'Gate'}`:u.hero||d.name,cls=gate?(sgate?'Sea-Gate':'Gate'):ARMOR_CLS[d.armor]||d.armor;
   return `<div class="ucard2"><div class="uctop"><div class="ucimg">${gate?`<span class="bico">${CI.gate||SICON.arm}</span>`:uIcon(u.type)}${u.garrison!==null&&own?'<span class="gar">GARRISON</span>':''}</div><div class="ucinfo"><span class="ucname">${nm}${rel}</span>
     <span class="ucsub">${FLAGS.img(FACTIONS[u.f].flag,FACTIONS[u.f].div)}${u.hero?d.name+' · ':''}${FACTIONS[u.f].name} · ${cls}${d.sq?` · ${u.sqN}/${d.sqN} men${u.reinf?' · reinforcing':''}`:''}${own&&u.guard&&u.guard.t.alive?` · guarding ${u.guard.t.def.name}`:''}</span>${vetLine(u)}
     <div class="uchp"><i id="ph${u.id}"></i><span id="pht${u.id}"></span></div>
-    <span class="sxw">${gate?'Holds the base shut until it is knocked down. Rebuilt a while after it falls.':weaponLine(d)+(d.mounts&&d.charge?` · charges ${d.charge} s · <span class="dim">click a flak cannon or spine AA gun for its own stats</span>`:'')}</span></div></div>
-    ${gate?`<div class="sx6">${sxTile('hp',BICON.hp,Math.round(u.maxHp),'Health','Gate health: knock it to zero to breach the base')}${sxTile('arm',SICON.arm,Math.round(G.COMBAT.armorOf(d)),'Armour',SX_TIP.arm)}</div>`:statTiles(d)}${gate?'':(()=>{const h=ctrHTML(u.type,' · ',2);return h?`<div class="ctr" title="${ctrText(u.type)}">${h}</div>`:'';})()}</div>`;}
+    <span class="sxw">${gate?(sgate?'Armored harbor blast gate. Knock it down to open the cove and capture the Port.':'Holds the base shut until it is knocked down. Rebuilt a while after it falls.'):weaponLine(d)+(d.mounts&&d.charge?` · charges ${d.charge} s · <span class="dim">click a flak cannon or spine AA gun for its own stats</span>`:'')}</span></div></div>
+    ${gate?`<div class="sx6">${sxTile('hp',BICON.hp,Math.round(u.maxHp),'Health',sgate?'Sea-Gate health: knock it to zero to open the Port cove':'Gate health: knock it to zero to breach the base')}${sxTile('arm',SICON.arm,Math.round(G.COMBAT.armorOf(d)),'Armour',SX_TIP.arm)}</div>`:statTiles(d)}${gate?'':(()=>{const h=ctrHTML(u.type,' · ',2);return h?`<div class="ctr" title="${ctrText(u.type)}">${h}</div>`:'';})()}</div>`;}
 // building card: what the building is, its health, and the stats that matter for it
 const BICON={inc:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm.8 11.4V13H7.3v-.6c-1.2-.2-2-.9-2.1-2h1.5c.1.5.5.8 1.3.8.7 0 1.1-.3 1.1-.7 0-.4-.3-.6-1.4-.9C6.2 9.3 5.4 8.8 5.4 7.6c0-1 .8-1.7 1.9-1.9V5h1.5v.7c1.1.2 1.8.9 1.9 1.9H9.2c-.1-.4-.4-.7-1-.7-.6 0-1 .3-1 .6 0 .4.4.6 1.4.9 1.4.4 2.2.9 2.2 2.1 0 1-.8 1.7-2 1.8z"/></svg>',
   mp:'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="5" cy="4.2" r="2"/><circle cx="11" cy="4.2" r="2"/><path d="M1.5 14v-4c0-1.6 1.3-2.6 3.5-2.6s3.5 1 3.5 2.6v4zM8.5 14v-4c0-.8-.2-1.4-.6-1.9.8-.5 1.8-.7 3.1-.7 2.2 0 3.5 1 3.5 2.6v4z"/></svg>',
@@ -8547,8 +8607,8 @@ function selUnits(){return [...selected].map(id=>G.units.find(u=>u.id===id)).fil
 function pickUnit(sx,sy,filter){
   let best=null,bd=1e9;
   for(const u of G.units){if(!u.alive||!shown(u)||(filter&&!filter(u)))continue;
-    const p=proj(u.x,G.unitY(u)+(u.def.cvsys?(CV_TOP[u.def.cvsys]||4)*.5:.8),u.z);if(!p.ok)continue;
-    const d=Math.hypot(p.x-sx,p.y-sy),rad=(u.def.cvsys?(u.def.struct?34:16):u.type==='pit'?46:u.type==='brute'?24:u.def.armor==='ship'?150:u.def.carrier?60:u.def.isVeh||u.def.naval?22:15)*Math.min(1.6,95/cam.d+.4);
+    const p=proj(u.x,G.unitY(u)+(u.def.cvsys?(CV_TOP[u.def.cvsys]||4)*.5:u.seaGateOf!=null?3.2:.8),u.z);if(!p.ok)continue;
+    const d=Math.hypot(p.x-sx,p.y-sy),rad=(u.def.cvsys?(u.def.struct?34:16):u.seaGateOf!=null?42:u.type==='pit'?46:u.type==='brute'?24:u.def.armor==='ship'?150:u.def.carrier?60:u.def.isVeh||u.def.naval?22:15)*Math.min(1.6,95/cam.d+.4);
     if(d<rad&&d<bd){bd=d;best=u;}}
   return best;
 }
@@ -8570,7 +8630,7 @@ function manWalls(z,us){const r=A.man(z.id,us.map(u=>u.id));if(r&&r.ok===false){
 function issueAt(sx,sy,fight,shift){
   const all=selUnits();if(!all.length)return;
   const planes=all.filter(u=>u.def.plane),us=all.filter(u=>!u.def.plane);
-  const hit=pickUnit(sx,sy,u=>!selected.has(u.id)&&(!u.def.struct||u.def.cvsys)&&!u.onDeck&&!u.stowed);
+  const hit=pickUnit(sx,sy,u=>!selected.has(u.id)&&(!u.def.struct||u.def.cvsys||u.gateOf!=null||u.seaGateOf!=null)&&!u.onDeck&&!u.stowed);
   if(hit&&hit.f===ME){   // VTOL Transport (v23.76): infantry right-clicked onto one board it; a VTOL right-clicked onto a squad picks it up
     const inf=us.filter(u=>u.def.armor==='inf'&&!u.man);
     if((hit.def.vtol||G.isLC(hit))&&inf.length){const r=A.vload(hit.id,inf.map(u=>u.id),shift);marker(hit.x,hit.z,0x6dff9a,1.2);if(r&&r.ok===false&&r.err)toast(r.err);else toast(`${r&&r.n||inf.length} boarding the ${hit.def.vtol?'VTOL':'Landing Craft'}`,true);if(us.length===inf.length)return;}
@@ -8815,7 +8875,7 @@ ov.addEventListener('pointerup',e=>{
     }
     selZone=null;lastClick={t:now,id:u.id};refreshSel();return;
   }
-  if(!d.shift){const o=pickUnit(e.clientX,e.clientY,o=>(o.f!==ME&&(!o.def.struct||o.def.cvsys||o.def.mange)&&!o.onDeck)||o.gateOf!=null);   // someone else's unit: show its card, read-only
+  if(!d.shift){const o=pickUnit(e.clientX,e.clientY,o=>(o.f!==ME&&(!o.def.struct||o.def.cvsys||o.def.mange)&&!o.onDeck)||o.gateOf!=null||o.seaGateOf!=null);   // someone else's unit: show its card, read-only
     if(o){selected.clear();selZone=null;setFight(false);inspectId=o.id;lastClick={t:now,id:null};refreshSel();return;}
     const ob=pickOtherBuilding(e.clientX,e.clientY);if(ob){selected.clear();selZone=null;setFight(false);inspectPlot={zid:ob.z.id,pi:ob.p.i};lastClick={t:now,id:null};refreshSel();return;}}
   if(city){const i=pickPlot(e.clientX,e.clientY);if(i>=0){city.sel=i;city.pick=true;cardTab='build';selSig=cardSig='';refreshSel();lastClick={t:now,id:null,zone:city.zid};return;}}
@@ -9292,14 +9352,14 @@ $('#bAir').onclick=()=>{const ps=G.units.filter(u=>u.alive&&u.f===ME&&u.def.plan
 let cardTab=null,selSig='',cardSig='',lastCtx='';
 const selHead=$('#selHead'),selBody=$('#selBody'),cardTabs=$('#cardTabList'),cardTop=$('#cardTop'),cardGrid=$('#cardGrid'),cardHint=$('#cardHint');
 function selCtx(){const us=selUnits();if(us.length)return {k:'units',us};
-  if(inspectId!=null){const u=G.units.find(o=>o.id===inspectId);if(u&&u.alive&&shown(u)&&(u.f!==ME||u.gateOf!=null))return {k:'inspect',u};inspectId=null;}
+  if(inspectId!=null){const u=G.units.find(o=>o.id===inspectId);if(u&&u.alive&&shown(u)&&(u.f!==ME||u.gateOf!=null||u.seaGateOf!=null))return {k:'inspect',u};inspectId=null;}
   if(inspectPlot){const z=G.zones[inspectPlot.zid],p=z&&G.plotOf(z,inspectPlot.pi);if(p&&p.fac&&z.owner!==ME&&z.owner!==null)return {k:'inspectB',z,p};inspectPlot=null;}
   if(selZone!=null&&G.zones[selZone]){const z=G.zones[selZone];return {k:z.owner===ME?'base':'zone',z};}
   return {k:'none'};}
 function tabsFor(c){
   if(c.k==='inspect'||c.k==='inspectB')return [['info','Info']];
   // only Construction Rovers selected: just the Build tab (H still halts them). Rovers mixed with other units: Build, then Orders.
-  if(c.k==='units'&&c.us.length===1&&c.us[0].def.bturret)return [['turret','Turret']];
+  if(c.k==='units'&&c.us.length===1&&c.us[0].def.bturret&&c.us[0].tzone!=null)return [['turret','Turret']];
   if(c.k==='units'&&c.us.length&&c.us.every(u=>G.isLC(u)))return [['troops','Troops'],['orders','Orders']];   // (26.72) Landing Craft: troops aboard first
   if(c.k==='units')return c.us.every(u=>u.def.builder)?[['construct','Build']]:c.us.some(u=>u.def.builder)?[['construct','Build'],['orders','Orders']]:[['orders','Orders']];
   // a base: Recruit (units) and Base (upgrades, rally). The building card only appears once you click one of its buildings.
@@ -10143,6 +10203,17 @@ function facMesh0(type,level,flagMat){
   }else if(type==='housing'){ // two rows of small homes
     house(g,-1.1,-.9,.2,1.8,1.6,1.4,M.tile,0);house(g,1.1,-.9,.2,1.8,1.6,1.6,M.slate,0);house(g,0,1.3,.2,3.4,1.5,1.3,M.tile,0);
   }else if(type==='dockyard'){
+    if(window.PORT_KIT&&window.PORT_KIT.parts&&window.PORT_KIT.parts.shipyard){
+      const sg=new THREE.Group();
+      const sm=new THREE.Mesh(t2Geo('shipyard',1,window.PORT_KIT),new THREE.MeshLambertMaterial({vertexColors:true}));
+      sm.castShadow=sm.receiveShadow=true;sg.add(sm);
+      const wg=new THREE.Mesh(B(3.6,1.6,4.2),new THREE.MeshBasicMaterial({color:0x4ce4ff,transparent:true,opacity:.32,blending:THREE.AdditiveBlending,depthWrite:false}));
+      wg.position.set(0,1.55,1.2);wg.userData.anim=(o,t)=>{o.material.opacity=.22+.14*Math.sin(t*11+o.id)+.08*Math.sin(t*29);};sg.add(wg);
+      const sp=new THREE.Mesh(B(.7,.7,.7),new THREE.MeshBasicMaterial({color:0xd8fbff,transparent:true,opacity:.65,blending:THREE.AdditiveBlending,depthWrite:false}));
+      sp.position.set(0,1.1,2.6);sp.userData.anim=(o,t)=>{const f=Math.sin(t*19+o.id*2)>.35?.85:.25;o.material.opacity=f;o.scale.setScalar(.7+.5*f);};sg.add(sp);
+      add(sg,Cy(.05,3.4,6),M.metal,-4.6,2.1,-4.2);add(sg,B(1,.6,.04),flagMat,-4.1,3.5,-4.2);
+      return sg;
+    }
     // quay and a crane facing the water
     add(g,B(4.6,.5,4.6),M.conc,0,.45,0);for(const z of [-2,2])for(const x of [-2,0,2])add(g,Cy(.18,1.2,8),M.wood,x,.1,z);
     add(g,B(.4,4.4,.4),M.yellow,-1.4,2.9,-1.4);add(g,B(3.4,.3,.3),M.yellow,.1,5,-1.4);add(g,Cy(.03,1.8,4),M.dark,1.6,4,-1.4);
@@ -10175,7 +10246,10 @@ function refreshPlotVis(z,p){
   const f=p.fac;v.plate.visible=true;
   if(!f)return;
   if(f.state==='building'&&p.queued){   // queued: a see-through hologram of the building, waiting for its rovers
-    const m=facMesh(f.type,1,FM.queued);m.position.set(p.x,p.y+FND_H,p.z);m.rotation.y=-p.ang-HALF;m.scale.set(PLOT_SCALE,PLOT_SCALE*STRUCT_KY,PLOT_SCALE);
+    const pkit=f.type==='dockyard'&&window.PORT_KIT&&window.PORT_KIT.parts&&window.PORT_KIT.parts.shipyard;
+    const m=facMesh(f.type,1,FM.queued);
+    if(pkit){const ang=p.water?Math.atan2(p.water.x-p.x,p.water.z-p.z):(-p.ang-HALF);m.position.set(p.x,Math.max(.15,p.y),p.z);m.rotation.y=ang;m.scale.set(.95,.95,.95);v.plate.visible=false;}
+    else{m.position.set(p.x,p.y+FND_H,p.z);m.rotation.y=-p.ang-HALF;m.scale.set(PLOT_SCALE,PLOT_SCALE*STRUCT_KY,PLOT_SCALE);}
     m.traverse(o=>{if(o.isMesh){o.material=FM.queued;o.castShadow=false;o.receiveShadow=false;}});scene.add(m);v.scaf=m;return;}
   if(f.state==='building'){
     const s=new THREE.Group();s.position.set(p.x,p.y+FND_H,p.z);s.scale.setScalar(PLOT_SCALE);
@@ -10183,7 +10257,9 @@ function refreshPlotVis(z,p){
     const sc=scaffold(4.2,4.2,3.4);s.add(sc);SCAFS.push({m:sc,prog:()=>p.fac===f&&f.state==='building'?f.t/f.T:null});
     scene.add(s);v.scaf=s;return;
   }
-  if(f.type!=='pillbox'||true){const vkp=f.type==='pillbox'&&VKX.pillbox||f.type==='flamer'&&VKX.flamer,   /* (v26.92) the baked flame bunker too */m=vkp?new THREE.Group():facMesh(f.type,f.level,zoneVis[z.id].beaconMat);if(vkp)v.plate.visible=false;if(f.type==='aa'&&f.level>1&&VKX.aa2)v.plate.visible=false;   /* (26.58, Keegan) the upgraded AA emplacement stands on its own deck: no build pad under it */   /* (v26.51) the baked Pillbox brings its own footing, sandbags and barriers: no revetment, no slab */m.position.set(p.x,p.y+FND_H,p.z);m.rotation.y=-p.ang-HALF;m.scale.set(PLOT_SCALE,PLOT_SCALE*STRUCT_KY,PLOT_SCALE);
+  if(f.type!=='pillbox'||true){const pkit=f.type==='dockyard'&&window.PORT_KIT&&window.PORT_KIT.parts&&window.PORT_KIT.parts.shipyard,vkp=f.type==='pillbox'&&VKX.pillbox||f.type==='flamer'&&VKX.flamer,   /* (v26.92) the baked flame bunker too */m=vkp?new THREE.Group():facMesh(f.type,f.level,zoneVis[z.id].beaconMat);if(vkp||pkit)v.plate.visible=false;if(f.type==='aa'&&f.level>1&&VKX.aa2)v.plate.visible=false;   /* (26.58, Keegan) the upgraded AA emplacement stands on its own deck: no build pad under it */   /* (v26.51) the baked Pillbox brings its own footing, sandbags and barriers: no revetment, no slab */
+    if(pkit){const ang=p.water?Math.atan2(p.water.x-p.x,p.water.z-p.z):(-p.ang-HALF);m.position.set(p.x,Math.max(.15,p.y),p.z);m.rotation.y=ang;m.scale.set(.95,.95,.95);}
+    else{m.position.set(p.x,p.y+FND_H,p.z);m.rotation.y=-p.ang-HALF;m.scale.set(PLOT_SCALE,PLOT_SCALE*STRUCT_KY,PLOT_SCALE);}
     if(f.state==='upgrading'){const sc=scaffold(4.8,4.8,4.2);m.add(sc);SCAFS.push({m:sc,prog:()=>p.fac===f&&f.state==='upgrading'?f.t/f.T:null});}
     scene.add(m);v.fac=m;m.traverse(o=>{if(o.userData.spin)spinners.push(o);if(o.userData.anim){o.userData.plot=p;facAnims.push(o);}});}
 }
@@ -10872,7 +10948,7 @@ function drawOverlay(){
     if(ICONZ&&!zep&&!u.def.cvsys)continue;
     let HS=HS0,UB=0;if(!zep&&!ship&&!u.def.cvsys){const dd=camera.position.distanceTo(UIC_V.set(u.x,G.unitY(u),u.z));UB=Math.max(10,Math.min(64,ubarM(u)*VH/(FOVK*Math.max(1,dd))*.75));HS=UB/26;}
     if(!(sel||u.hp<u.maxHp||ship||(window.UI_PREFS&&UI_PREFS.hpAlways&&!u.def.static)))continue;if(!shown(u))continue;
-    const p=proj(u.x,G.unitY(u)+(u.def.cvsys?(CV_TOP[u.def.cvsys]||5)+1:zep?10.5:ship?7.6:u.def.struct?3.6:u.def.builder?2.8:u.def.air?2:u.def.naval?2.8:u.def.isVeh?2:1.65),u.z);if(!p.ok)continue;
+    const p=proj(u.x,G.unitY(u)+(u.def.cvsys?(CV_TOP[u.def.cvsys]||5)+1:zep?10.5:ship?7.6:u.seaGateOf!=null?7.6:u.def.struct?3.6:u.def.builder?2.8:u.def.air?2:u.def.naval?2.8:u.def.isVeh?2:1.65),u.z);if(!p.ok)continue;
     const w=UB||(zep?Math.min(340,Math.max(12,u.maxHp/1000)*16*Math.max(1,HS*.75)):ship?70:u.def.cvsys&&(u.def.struct||u.def.cvsys==='flak')?46:u.def.armor!=='inf'?26:u.def.sq?8+5*u.def.sqN:16)*HS,k=u.hp/u.maxHp,bh=Math.max(2,Math.min(5,Math.round(2*HS))),sq=Math.max(3,Math.round(5*Math.min(1.8,HS)));
     if(zep){const zh=Math.round(Math.max(7,4*HS)),zs=zh+5,fc=G.hostile(u.f,ME)?'#ff3b2e':k>.6?'#5fe08a':k>.3?'#ffb22e':'#ff4b3a';   // (v25.99) Zeppelin: tall bar; (v26.1) wider, a dash per 1,000 hp, no numbers
       octx.fillStyle='rgba(0,0,0,.72)';octx.fillRect(p.x-w/2-2,p.y-2,w+4,zh+4);octx.fillStyle=fc;octx.fillRect(p.x-w/2,p.y,w*k,zh);

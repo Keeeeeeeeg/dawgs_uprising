@@ -189,6 +189,14 @@ see-through holes fixed · 26.79 Construction Rover rebuilt · 26.80 Medium AA (
   the veil as before. (2) Main menu title in the logo's style: DAWGS in Saira Stencil One widened (scaleX 1.25) with a brushed-
   steel gradient clipped to the text, UPRISING in Saira 800 at 125% width, #8ce44d with a green glow; fonts in their own Google
   Fonts <link> (fallback Chakra Petch). tests/menushot.js screenshots the menu at desktop and phone size.
+· 27.18 Smooth Asphalt (ag2718_build.py): GitHub commit 34e6d3e "new stuff" as it is (battle.js blob 8c3e8ebe = 27.17 with Antigravity's
+  road and railway polish merged in, stamp 100a878e; farmstead-data.js unchanged), plus window.__stopLineTex (new hook) added to LETGO().
+  Road polish: roadSurfMat world-space asphalt for roads and hubs ((x/6,z/6) UVs, roadNorm), vertex-colour lane darkening fading
+  over 3.8 m into hubs, one welded edge-line ribbon (edgeLineMat, leftE/rightE); rkerbRefresh() smooth normals + addTri winding;
+  level crossings at the road/hub top (xingRoadTop + unitGround), polygonOffset order Road -5.5 < Ramps -6.2 < Stripes -7.0 <
+  Deck -8.5 < Hazard/stop bars -9.5 < Rails -10.5, skewExtra + 4-corner >= 1.32 m check, stopLineTex. ANDREW: KEEP THESE INTACT.
+  Checks: quick test PASS, retainers.js 1 live scene after 3 battles, fog view clean (the .6 m veil covers the crossings too),
+  Great Clench with 8 armies builds with no errors.
 
 ## Open items / ideas
 - Crossway's great wall has one gate; offered more gates. Rover boom reads greyish in snowy light (texture is sand).
