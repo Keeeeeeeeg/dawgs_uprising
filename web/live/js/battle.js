@@ -5629,13 +5629,24 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
       for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const L=RGRID.get(RGK(ci+di,cj+dj));if(!L)continue;
         for(const s of L){if(s.rid===rid||(earlierOnly&&s.rid>=rid))continue;const d=segDist(x,z,s)-(s.w-HWYW)/2;if(d<rad&&d<bd){bd=d;best=s;}}}
       return best?{d:bd,ang:best.ang,rid:best.rid,w:best.w}:null;};
+    const roadsMeetNear=(ridA,ridB,mx,mz,rad,thresh)=>{if(ridA===ridB)return true;
+      const rC=Math.ceil(rad/RCELL),ci=Math.floor(mx/RCELL),cj=Math.floor(mz/RCELL),A=[],B=[];
+      for(let dj=-rC;dj<=rC;dj++)for(let di=-rC;di<=rC;di++){const L=RGRID.get(RGK(ci+di,cj+dj));if(!L)continue;
+        for(const s of L){if(s.rid===ridA)A.push(s);else if(s.rid===ridB)B.push(s);}}
+      for(const a of A){const ax=(a.ax+a.bx)*.5,az=(a.az+a.bz)*.5;if(Math.hypot(ax-mx,az-mz)>rad)continue;
+        for(const b of B)if(segDist(ax,az,b)<thresh)return true;}
+      return false;};
     const DIRT=[],LANE=[];
     // build non-duplicate road runs: skip the stretch that runs along an earlier road, keeping a clean single-sample join
     TRANSIT.roads.forEach((L,rid)=>{const pts=[];for(let s0=0;;s0=Math.min(L.len,s0+1.0)){pts.push(lineAt(L,s0));if(s0>=L.len)break;}
       if(L.rt==='dirt'){let run=[];const fl=()=>{if(run.length>=4)DIRT.push(run);run=[];};for(const q of pts){if(onBridge(q))fl();else run.push(q);}fl();return;}
       const w=rw(L.rt),dup=pts.map(q=>{if(onBridge(q))return true;const h=nearOther(q.x,q.z,rid,w*.62,true);return !!(h&&Math.abs(Math.cos(q.ang-h.ang))>.64);});
       let run=[],rStart=false;
-      const flush=rEnd=>{if(run.length>=2&&(rStart||rEnd||run.length>=8)){RUNS.push({run,rid,rt:L.rt,w});for(let k=1;k<run.length;k++)addSegToGrid({ax:run[k-1].x,az:run[k-1].z,bx:run[k].x,bz:run[k].z,ang:run[k-1].ang,rid,w});}run=[];rStart=false;};
+      const flush=rEnd=>{if(run.length>=2&&(rStart||rEnd||run.length>=8)){
+        if(!rStart&&!rEnd&&run.length<42){const a0=run[0],a1=run[run.length-1],mx=(a0.x+a1.x)*.5,mz=(a0.z+a1.z)*.5;
+          const h0=nearOther(a0.x,a0.z,rid,w*1.4,true),h1=nearOther(a1.x,a1.z,rid,w*1.4,true);
+          if(h0&&h1&&roadsMeetNear(h0.rid,h1.rid,mx,mz,38,w*1.5)){run=[];rStart=false;return;}}
+        RUNS.push({run,rid,rt:L.rt,w});for(let k=1;k<run.length;k++)addSegToGrid({ax:run[k-1].x,az:run[k-1].z,bx:run[k].x,bz:run[k].z,ang:run[k-1].ang,rid,w});}run=[];rStart=false;};
       for(let k=0;k<pts.length;k++){if(onBridge(pts[k])){flush(true);continue;}
         if(dup[k]){if(run.length){if(!onBridge(pts[k]))run.push(pts[k]);flush(k===pts.length-1);}
           else if(k+1<pts.length&&!dup[k+1]&&!onBridge(pts[k+1])){rStart=(k===0);run.push(pts[k]);}}
@@ -5649,11 +5660,19 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
       if(!isEnd&&Math.abs(Math.sin(p.ang-hit.ang))<=.22)continue;
       const cw=Math.max(w,hit.w);let cl=null;for(const c of XINGS)if(Math.hypot(c.x-p.x,c.z-p.z)<cw*1.55){cl=c;break;}
       if(cl){cl.sx+=p.x;cl.sz+=p.z;cl.n++;cl.x=cl.sx/cl.n;cl.z=cl.sz/cl.n;cl.w=Math.max(cl.w,cw);}else XINGS.push({x:p.x,z:p.z,sx:p.x,sz:p.z,n:1,w:cw,arms:[]});}
-    // merge any nearby hubs whose trim circles would overlap
-    for(let i=0;i<XINGS.length;i++)for(let j=i+1;j<XINGS.length;j++){const a=XINGS[i],b=XINGS[j],mw=Math.max(a.w,b.w);
-      if(Math.hypot(a.x-b.x,a.z-b.z)<mw*1.75){a.sx+=b.sx;a.sz+=b.sz;a.n+=b.n;a.x=a.sx/a.n;a.z=a.sz/a.n;a.w=mw;XINGS.splice(j,1);j--;}}
-    for(const c of XINGS)c.r=c.w*1.02;
+    // iteratively merge any nearby hubs whose trim circles would overlap (prevents competing hubs from stealing arms!)
+    for(let ch=true;ch;){ch=false;
+      for(let i=0;i<XINGS.length;i++)for(let j=i+1;j<XINGS.length;j++){const a=XINGS[i],b=XINGS[j],mw=Math.max(a.w,b.w);
+        if(Math.hypot(a.x-b.x,a.z-b.z)<mw*2.15){a.sx+=b.sx;a.sz+=b.sz;a.n+=b.n;a.x=a.sx/a.n;a.z=a.sz/a.n;a.w=mw;a.merged=true;XINGS.splice(j,1);j--;ch=true;}}}
+    for(const c of XINGS)c.r=c.w*(c.merged?1.24:1.08);
+    // drop any degenerate hub that fewer than 2 road segments would actually touch BEFORE trimming any road
+    for(let i=XINGS.length-1;i>=0;i--){const c=XINGS[i];let hits=0;
+      for(const {run} of RUNS){let inside=false;
+        for(let k=0;k<run.length;k++){const d=Math.hypot(run[k].x-c.x,run[k].z-c.z)<c.r+2.2;
+          if(d&&!inside){hits++;inside=true;}else if(!d&&inside){hits++;inside=false;}}}
+      if(hits<2)XINGS.splice(i,1);}
     const hubAt=(x,z)=>{let best=null,bd=1e9;for(const c of XINGS){const d=Math.hypot(c.x-x,c.z-z);if(d<c.r&&d<bd){bd=d;best=c;}}return best;};
+    const nearHub=(x,z,extra)=>{let best=null,bd=1e9;for(const c of XINGS){const d=Math.hypot(c.x-x,c.z-z);if(d<c.r+extra&&d<bd){bd=d;best=c;}}return best;};
     const inXing=(x,z,k)=>XINGS.some(c=>Math.hypot(c.x-x,c.z-z)<c.w*k);
     // smooth sharp polyline bends (8-pass Gaussian) so wide roads sweep smoothly without V-pinch jack-knifes
     const smoothRun=pts=>{if(pts.length<4)return pts;
@@ -5769,24 +5788,32 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
       if(cur.length>=2)runs.push(cur);
       for(const r of runs){if(rt==='highway'){addLineRun(r,.19,.072);addLineRun(r,-.19,.072);for(let k=2;k<r.length;k+=4)LANE.push(Object.assign({},r[k],{off:3.1}),Object.assign({},r[k],{off:-3.1}));}
         else{addLineRun(r,.105,.055);addLineRun(r,-.105,.055);}}};
-    const addArm=(c,portal,w)=>{const {left,mid,right,pts,leftOut,rightOut,ux,uz}=portal,ang=Math.atan2(-uz,ux);
-      if(c.arms.some(a=>{let d=Math.abs(a.ccw-ang);if(d>Math.PI)d=Math.PI*2-d;return d<.16&&Math.hypot(a.x-mid[0],a.z-mid[1])<Math.max(a.w,w)*.45;}))return;
+    const addArm=(c,portal,w)=>{const {left,mid,right,pts,leftOut,rightOut,ux,uz}=portal;
+      const posCCW=Math.atan2(-(mid[1]-c.z),mid[0]-c.x);
+      if(c.arms.some(a=>{let d=Math.abs(a.posCCW-posCCW);if(d>Math.PI)d=Math.PI*2-d;return d<.18&&Math.hypot(a.x-mid[0],a.z-mid[1])<Math.max(a.w,w)*.55;}))return;
       // right-handed XZ: out x up = (-uz, ux) is RIGHT looking outward; approaching right lane is on the (-rx, -rz) side
       const rx=-uz,rz=ux;
-      c.arms.push({x:mid[0],z:mid[1],ux,uz,rx,rz,w,ccw:ang,right,mid,left,pts,leftOut,rightOut});
+      c.arms.push({x:mid[0],z:mid[1],ux,uz,rx,rz,w,posCCW,right,mid,left,pts,leftOut,rightOut});
       const laneOff=w*.245,sx=mid[0]+ux*.62-rx*laneOff,sz=mid[1]+uz*.62-rz*laneOff;
       if(!STOPS.some(s=>Math.hypot(s.x-sx,s.z-sz)<3.2))STOPS.push({x:sx,z:sz,ang:Math.atan2(uz,ux),w});};
     const bndPt=(pOut,pIn,c)=>{const dx=pIn.x-pOut.x,dz=pIn.z-pOut.z;let lo=0,hi=1;
       for(let it=0;it<8;it++){const m=(lo+hi)*.5;if(Math.hypot(pOut.x+dx*m-c.x,pOut.z+dz*m-c.z)>c.r)lo=m;else hi=m;}
       const t=(lo+hi)*.5;return {x:pOut.x+dx*t,z:pOut.z+dz*t,y:pOut.y,ang:Math.atan2(dz,dx)};};
-    const nearGatePt=(x,z)=>G.zones.some(zn=>{const g=zn.gate||0,W=zn.wall,e=W?(W.shape==='oct'||W.shape==='poly'?W.ap+W.thick:(W.front||zn.r)+W.thick):zn.r;return Math.hypot(x-(zn.x+Math.cos(g)*e),z-(zn.z+Math.sin(g)*e))<5.2;});
+    const nearGatePt=(x,z)=>G.zones.some(zn=>{const g=zn.gate||0,W=zn.wall,e=W?(W.shape==='oct'||W.shape==='poly'?W.ap+W.thick:(W.front||zn.r)+W.thick):zn.r;return Math.hypot(x-(zn.x+Math.cos(g)*e),z-(zn.z+Math.sin(g)*e))<6.5;});
     const emitSeg=(seg,w,rid,rt,startHub,endHub)=>{if(seg.length<2)return;
+      // snap any free road end that stopped just outside an intersection hub cleanly into that hub (zero detached arms!)
+      if(!startHub&&!nearGatePt(seg[0].x,seg[0].z)&&!onBridge(seg[0])){
+        const nh=nearHub(seg[0].x,seg[0].z,7.5);
+        if(nh&&nh!==endHub){const bp=bndPt(seg[0],nh,nh);if(Math.hypot(bp.x-seg[0].x,bp.z-seg[0].z)>.35)seg=[bp].concat(seg);else seg[0]=bp;startHub=nh;}}
+      if(!endHub&&!nearGatePt(seg[seg.length-1].x,seg[seg.length-1].z)&&!onBridge(seg[seg.length-1])){
+        const nh=nearHub(seg[seg.length-1].x,seg[seg.length-1].z,7.5);
+        if(nh&&nh!==startHub){const bp=bndPt(seg[seg.length-1],nh,nh);if(Math.hypot(bp.x-seg[seg.length-1].x,bp.z-seg[seg.length-1].z)>.35)seg=seg.concat([bp]);else seg[seg.length-1]=bp;endHub=nh;}}
       // drop tiny self-loop blips where a road pokes out of a hub and immediately re-enters the exact same hub
       if(startHub&&startHub===endHub&&seg.length<18)return;
       // drop short dead-end orphan stubs sticking out of a hub that don't actually connect to a base gate or bridge
-      if(!!startHub!==!!endHub){const free=startHub?seg[seg.length-1]:seg[0];
+      if(!G.edMap&&!!startHub!==!!endHub){const H=startHub||endHub,free=startHub?seg[seg.length-1]:seg[0];
         const segLen=Math.hypot(seg[seg.length-1].x-seg[0].x,seg[seg.length-1].z-seg[0].z);
-        if(segLen<6.5&&!nearGatePt(free.x,free.z)&&!onBridge(free))return;}
+        if((segLen<16||Math.hypot(free.x-H.x,free.z-H.z)<H.r+10)&&!nearGatePt(free.x,free.z)&&!onBridge(free))return;}
       const portals=apron(seg,w,.01,rid,false);centre(seg,rt,rid,w);
       if(startHub)addArm(startHub,portals.start,w);
       if(endHub)addArm(endHub,portals.end,w);};
@@ -5807,22 +5834,35 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
     // build true 3D vertex-welded intersection meshes (all 5 portal vertices per arm) + vertex-welded gravel shoulder fillets + curved white edge lines
     (window.__apronJobs=window.__apronJobs||[]).push(()=>{
       const JP=[],JU=[],JI=[],JEP=[],JEI=[];
+      const ccwA=(x,z,cx,cz)=>Math.atan2(-(z-cz),x-cx);
+      const dCcw=(a0,a1)=>{let d=a1-a0;while(d<=-Math.PI)d+=Math.PI*2;while(d>Math.PI)d-=Math.PI*2;return d;};
       for(const c of XINGS){if(c.arms.length<2)continue;
-        c.arms.sort((a,b)=>a.ccw-b.ccw);
+        // recenter hub to exact centroid of its arm portals and sort strictly by polar CCW angle (prevents bowtie twists!)
+        let cx0=0,cz0=0;for(const a of c.arms){cx0+=a.x;cz0+=a.z;}cx0/=c.arms.length;cz0/=c.arms.length;
+        c.x=cx0;c.z=cz0;
+        for(const a of c.arms){
+          a.posCCW=ccwA(a.x,a.z,c.x,c.z);
+          // ensure each arm's 5 portal vertices run strictly CCW around (c.x, c.z)
+          const aR=ccwA(a.pts[0][0],a.pts[0][2],c.x,c.z),aL=ccwA(a.pts[4][0],a.pts[4][2],c.x,c.z);
+          if(dCcw(aR,aL)<0){a.pts=a.pts.slice().reverse();const t=a.right;a.right=a.left;a.left=t;const tO=a.rightOut;a.rightOut=a.leftOut;a.leftOut=tO;a.rx=-a.rx;a.rz=-a.rz;}}
+        c.arms.sort((a,b)=>a.posCCW-b.posCCW);
         const B=[],BY=[];   // CCW 3D boundary loop sharing exact (x,y,z) vertices with every incoming road arm
         const nA=c.arms.length;
         for(let i=0;i<nA;i++){const A=c.arms[i],N=c.arms[(i+1)%nA];
           for(const pv of A.pts){B.push([pv[0],pv[2]]);BY.push(pv[1]);}
-          // quadratic Bézier corner fillet from A.left (inward -A.u) to N.right (inward -N.u), clamped so acute corners never pinch
-          const P0=A.left,P2=N.right,d1x=-A.ux,d1z=-A.uz,d2x=-N.ux,d2z=-N.uz,den=d1x*d2z-d1z*d2x;
+          const P0=A.left,P2=N.right,yA=A.pts[4][1],yN=N.pts[0][1];
+          // if two tight arms' outer edges already touch/overlap in polar order, bridge directly without a backward fillet
+          if(dCcw(ccwA(P0[0],P0[1],c.x,c.z),ccwA(P2[0],P2[1],c.x,c.z))<=.02)continue;
+          // quadratic Bézier corner fillet from A.left (inward -A.u) to N.right (inward -N.u), strictly monotonic in polar angle
+          const d1x=-A.ux,d1z=-A.uz,d2x=-N.ux,d2z=-N.uz,den=d1x*d2z-d1z*d2x;
+          const aP0=ccwA(P0[0],P0[1],c.x,c.z),aP2=ccwA(P2[0],P2[1],c.x,c.z);
           let ctrl=null;
           if(Math.abs(den)>.15){const ex=P2[0]-P0[0],ez=P2[1]-P0[1],t=(ex*d2z-ez*d2x)/den,s=(ex*d1z-ez*d1x)/den;
-            if(t>0&&s>0&&t<c.r*1.1&&s<c.r*1.1){const cx0=P0[0]+d1x*t,cz0=P0[1]+d1z*t;
-              if(Math.hypot(cx0-c.x,cz0-c.z)>=c.r*.62)ctrl=[cx0,cz0];}}
-          if(!ctrl){const mx=(P0[0]+P2[0])*.5,mz=(P0[1]+P2[1])*.5;ctrl=[mx*.82+c.x*.18,mz*.82+c.z*.18];}
+            if(t>.2&&s>.2&&t<c.r*.95&&s<c.r*.95){const cpx=P0[0]+d1x*t,cpz=P0[1]+d1z*t,aC=ccwA(cpx,cpz,c.x,c.z);
+              if(Math.hypot(cpx-c.x,cpz-c.z)>=c.r*.58&&dCcw(aP0,aC)>0&&dCcw(aC,aP2)>0)ctrl=[cpx,cpz];}}
+          if(!ctrl){const mx=(P0[0]+P2[0])*.5,mz=(P0[1]+P2[1])*.5;ctrl=[mx*.85+c.x*.15,mz*.85+c.z*.15];}
           const arc=[P0];
           for(let f=1;f<=5;f++){const t=f/6,mt=1-t;arc.push([mt*mt*P0[0]+2*mt*t*ctrl[0]+t*t*P2[0],mt*mt*P0[1]+2*mt*t*ctrl[1]+t*t*P2[1]]);}
-          const yA=A.pts[4][1],yN=N.pts[0][1];
           for(let f=1;f<arc.length;f++){const q=arc[f];B.push(q);BY.push(roadY(q[0],q[1]));}
           arc.push(P2);
           // continuous mitered gravel shoulder welded vertex-for-vertex to A.leftOut and N.rightOut + continuous curved white edge line
