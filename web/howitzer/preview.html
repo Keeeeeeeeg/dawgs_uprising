@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dawgs Uprising — H-175 Howitzer Baked Rig & Ballistics Preview</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#121512;color:#e6eadf;font-family:system-ui,-apple-system,sans-serif}
+  #ui{position:fixed;top:12px;left:12px;z-index:10;background:rgba(18,22,18,.86);border:1px solid rgba(130,150,110,.32);border-radius:10px;padding:12px 14px;width:295px;backdrop-filter:blur(6px)}
+  #ui h1{margin:0 0 8px;font-size:15px;letter-spacing:.03em;color:#b8d48c}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0;font-size:12px}
+  .row input[type=range]{flex:1}
+  .btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  button{background:#2d3a24;color:#eef4e6;border:1px solid #597246;border-radius:6px;padding:6px 10px;font-size:12px;font-weight:600;cursor:pointer}
+  button:hover{background:#3c4f30}
+  button.fire{background:#8b3a1c;border-color:#d2683a}
+  button.fire:hover{background:#a74723}
+  #stat{margin-top:8px;font-size:11px;color:#aeb8a2;line-height:1.45}
+</style>
+</head>
+<body>
+<div id="ui">
+  <h1>H-175 HOWITZER — 4096 BAKED RIG</h1>
+  <div class="row"><span>Turret Yaw</span><input id="yaw" type="range" min="-180" max="180" value="0"><span id="yawV">0°</span></div>
+  <div class="row"><span>Target Range</span><input id="rng" type="range" min="13" max="52" value="34"><span id="rngV">34m</span></div>
+  <div class="row"><span>Team Colour</span>
+    <select id="team">
+      <option value="#28b838">Green (Player)</option>
+      <option value="#d84030">Red</option>
+      <option value="#3688e8">Blue</option>
+      <option value="#e0a828">Gold</option>
+    </select>
+  </div>
+  <div class="btns">
+    <button id="deployBtn">Stow Spades (Drive)</button>
+    <button id="driveBtn">Drive: OFF</button>
+    <button id="fireBtn" class="fire">FIRE 175mm</button>
+    <button id="autoBtn">Auto: OFF</button>
+  </div>
+  <div id="stat">Loading v_how.json + 4096 textures...<br>Drag to orbit · Scroll to zoom · Right-drag to pan</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1b201c);
+scene.fog = new THREE.Fog(0x1b201c, 45, 130);
+
+const camera = new THREE.PerspectiveCamera(44, innerWidth / innerHeight, 0.2, 250);
+camera.position.set(8.5, 5.8, 9.2);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.3, 0);
+controls.enableDamping = true;
+
+// Lighting
+scene.add(new THREE.HemisphereLight(0xbcd0d8, 0x3b3628, 0.75));
+const sun = new THREE.DirectionalLight(0xfff4de, 1.35);
+sun.position.set(16, 24, 14);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -25; sun.shadow.camera.right = 45;
+sun.shadow.camera.top = 30; sun.shadow.camera.bottom = -30;
+sun.shadow.camera.far = 90;
+scene.add(sun);
+
+// Ground + range rings
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(180, 180),
+  new THREE.MeshLambertMaterial({ color: 0x2b3026 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+const grid = new THREE.GridHelper(120, 60, 0x45503b, 0x31382b);
+grid.position.y = 0.01;
+scene.add(grid);
+
+const targetRing = new THREE.Mesh(
+  new THREE.RingGeometry(1.1, 1.5, 32),
+  new THREE.MeshBasicMaterial({ color: 0xff8a30, side: THREE.DoubleSide, transparent: true, opacity: 0.75 })
+);
+targetRing.rotation.x = -Math.PI / 2;
+targetRing.position.y = 0.03;
+scene.add(targetRing);
+
+// Decode baked mesh buffer (matches web/live/index.html vkGeo)
+function buildGeo(d) {
+  const b = atob(d.p), uv = atob(d.uv), nm = atob(d.nm), n = b.length / 6;
+  const P = new Float32Array(n * 3), U = new Float32Array(n * 2), N = new Float32Array(n * 3);
+  const i16 = (q, j) => ((q.charCodeAt(j * 2 + 1) << 8 | q.charCodeAt(j * 2)) << 16 >> 16);
+  const u16 = (q, j) => (q.charCodeAt(j * 2 + 1) << 8 | q.charCodeAt(j * 2));
+  for (let i = 0; i < n; i++) {
+    for (let c = 0; c < 3; c++) {
+      P[i * 3 + c] = i16(b, i * 3 + c) / 1000;
+      N[i * 3 + c] = (nm.charCodeAt(i * 3 + c) << 24 >> 24) / 127;
+    }
+    U[i * 2] = u16(uv, i * 2) / 65535;
+    U[i * 2 + 1] = u16(uv, i * 2 + 1) / 65535;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(U, 2));
+  g.computeBoundingSphere();
+  return g;
+}
+
+function loadTex(url, srgb) {
+  const t = new THREE.TextureLoader().load(url);
+  t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  if (!srgb) t.encoding = THREE.LinearEncoding;
+  return t;
+}
+
+const uTeamColor = { value: new THREE.Color('#28b838') };
+function makeVehMat() {
+  const cMap = loadTex('./tex/how_v_c.jpg', true);
+  const nMap = loadTex('./tex/how_v_n.jpg', false);
+  const mMap = loadTex('./tex/how_v_m.png', false);
+  const mat = new THREE.MeshPhongMaterial({
+    map: cMap,
+    normalMap: nMap,
+    shininess: 18,
+    specular: new THREE.Color(0x1e1e1c)
+  });
+  mat.color.setScalar(1.35);
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.tMask = { value: mMap };
+    sh.uniforms.uTeam = uTeamColor;
+    sh.fragmentShader = 'uniform sampler2D tMask;\nuniform vec3 uTeam;\n' + sh.fragmentShader
+      .replace('#include <map_fragment>', '#include <map_fragment>\n  vec3 mkk=texture2D(tMask,vUv).rgb;float lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(diffuseColor.rgb,uTeam*(.35+lum*1.6),mkk.r);')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance+=mkk.g*vec3(1.,.95,.8)*1.1;');
+  };
+  return mat;
+}
+
+function makeTrackMat() {
+  const cMap = loadTex('./tex/how_t_c.jpg', true);
+  const nMap = loadTex('./tex/how_t_n.jpg', false);
+  cMap.wrapS = THREE.RepeatWrapping; cMap.wrapT = THREE.ClampToEdgeWrapping;
+  nMap.wrapS = THREE.RepeatWrapping; nMap.wrapT = THREE.ClampToEdgeWrapping;
+  const mat = new THREE.MeshPhongMaterial({ map: cMap, normalMap: nMap, shininess: 14, specular: new THREE.Color(0x161614) });
+  mat.color.setScalar(1.3);
+  return { mat, cMap, nMap };
+}
+
+// Pools for particles, arcing 175mm shells, and ejected brass casings (capped at 32)
+const particles = [];
+const shells = [];
+const casings = [];
+const CASING_CAP = 32;
+const casingGeo = new THREE.CylinderGeometry(0.088, 0.098, 0.72, 12);
+casingGeo.rotateZ(Math.PI / 2);
+const casingMat = new THREE.MeshStandardMaterial({ color: 0xc99c38, metalness: 0.85, roughness: 0.28, transparent: true, opacity: 1 });
+const shellGeo = new THREE.ConeGeometry(0.11, 0.56, 12);
+shellGeo.rotateX(Math.PI / 2);
+const shellMat = new THREE.MeshBasicMaterial({ color: 0xffd27a });
+
+function spawnFx(x, y, z, vx, vy, vz, col, size, life, grow = 1.6, grav = 0) {
+  const m = new THREE.Mesh(
+    new THREE.SphereGeometry(size, 8, 6),
+    new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85, depthWrite: false })
+  );
+  m.position.set(x, y, z);
+  scene.add(m);
+  particles.push({ m, vx, vy, vz, life, max: life, grow, grav });
+}
+
+function spawnCasing(pos, fwdDir, rightDir) {
+  if (casings.length >= CASING_CAP) {
+    const old = casings.shift();
+    scene.remove(old.m);
+  }
+  const m = new THREE.Mesh(casingGeo, casingMat.clone());
+  m.position.copy(pos);
+  m.castShadow = true;
+  scene.add(m);
+  const spd = 4.2 + Math.random() * 1.4;
+  casings.push({
+    m,
+    vx: fwdDir.x * spd + rightDir.x * (Math.random() - 0.5) * 1.2,
+    vy: 2.2 + Math.random() * 0.9,
+    vz: fwdDir.z * spd + rightDir.z * (Math.random() - 0.5) * 1.2,
+    rx: (Math.random() - 0.5) * 12,
+    ry: (Math.random() - 0.5) * 8,
+    rz: (Math.random() - 0.5) * 14,
+    age: 0,
+    bounces: 0
+  });
+}
+
+let rig = null;
+const state = {
+  deployed: true,
+  deployProg: 1.0,
+  driving: false,
+  auto: false,
+  autoT: 0,
+  yawTarget: 0,
+  yawCur: 0,
+  range: 34,
+  pitchCur: 0.8,
+  recoil: 0,
+  lurch: 0,
+  lurchYaw: 0,
+  doorOpen: 0,
+  ejectTimer: -1,
+  doorHold: 0
+};
+
+function computeElevation(rangeM) {
+  const t = Math.max(0, Math.min(1, (52 - rangeM) / (52 - 13)));
+  return (45 + 17 * t) * Math.PI / 180; // 62° close-in -> 45° at 52m max range
+}
+
+fetch('./v_how.json').then(r => r.json()).then(data => {
+  const R = data.rig;
+  const mat = makeVehMat();
+  const trkMat = makeTrackMat();
+  const root = new THREE.Group();
+  const bodyRock = new THREE.Group();
+  root.add(bodyRock);
+  scene.add(root);
+
+  const addPart = (name, parent) => {
+    const m = new THREE.Mesh(buildGeo(data.parts[name]), mat);
+    m.castShadow = true; m.receiveShadow = true;
+    parent.add(m);
+    return m;
+  };
+
+  addPart('hull', bodyRock);
+
+  // Rear track pods + scrolling tread ribbons
+  const podGroups = {};
+  for (const [pn, pc] of R.pods) {
+    const pg = new THREE.Group();
+    pg.position.set(pc[0], pc[1], pc[2]);
+    bodyRock.add(pg);
+    const pm = addPart(pn, pg);
+    pm.position.set(-pc[0], -pc[1], -pc[2]);
+    podGroups[pn] = pg;
+  }
+  for (const [tPart, parentG] of data.trk) {
+    const tm = new THREE.Mesh(buildGeo(data.parts[tPart]), trkMat.mat);
+    tm.castShadow = true;
+    const par = podGroups[parentG] || bodyRock;
+    if (podGroups[parentG]) {
+      const pc = R.pods.find(x => x[0] === parentG)[1];
+      tm.position.set(-pc[0], -pc[1], -pc[2]);
+    }
+    par.add(tm);
+  }
+
+  // Front off-road wheels
+  const wheelGroups = [];
+  for (const [wn, wc] of R.wheels) {
+    const wg = new THREE.Group();
+    wg.position.set(wc[0], wc[1], wc[2]);
+    bodyRock.add(wg);
+    const wm = addPart(wn, wg);
+    wm.position.set(-wc[0], -wc[1], -wc[2]);
+    wheelGroups.push(wg);
+  }
+
+  // Geared stabilizer spades hinge
+  const spadeGroup = new THREE.Group();
+  spadeGroup.position.set(R.spadePivot[0], R.spadePivot[1], R.spadePivot[2]);
+  bodyRock.add(spadeGroup);
+  const spadeMesh = addPart('spades', spadeGroup);
+  spadeMesh.position.set(-R.spadePivot[0], -R.spadePivot[1], -R.spadePivot[2]);
+
+  // Traversing turret
+  const tur = new THREE.Group();
+  tur.position.set(R.pivot[0], 0, R.pivot[2]);
+  bodyRock.add(tur);
+  const tb = new THREE.Group();
+  tb.position.set(-R.pivot[0], 0, -R.pivot[2]);
+  tur.add(tb);
+  addPart('turret', tb);
+
+  // Sliding bustle doors
+  const doorObjs = R.doors.map(([dn, dv]) => ({ mesh: addPart(dn, tb), dv }));
+
+  // Ejection origin
+  const ejectObj = new THREE.Object3D();
+  ejectObj.position.set(...R.ejectPos);
+  tb.add(ejectObj);
+
+  // Split elevating cradle + recoiling barrel
+  const gunGroup = new THREE.Group();
+  gunGroup.position.set(R.gunPivot[0] - R.pivot[0], R.gunPivot[1] - R.pivot[1], R.gunPivot[2] - R.pivot[2]);
+  tur.add(gunGroup);
+
+  const cradleMesh = addPart(R.cradle, gunGroup);
+  cradleMesh.position.set(-R.gunPivot[0], -R.gunPivot[1], -R.gunPivot[2]);
+
+  const barrelGroup = new THREE.Group();
+  gunGroup.add(barrelGroup);
+  const barrelMesh = addPart(R.guns[0], barrelGroup);
+  barrelMesh.position.set(-R.gunPivot[0], -R.gunPivot[1], -R.gunPivot[2]);
+
+  const muzObj = new THREE.Object3D();
+  muzObj.position.set(R.muz[0][0] - R.gunPivot[0], R.muz[0][1] - R.gunPivot[1], R.muz[0][2] - R.gunPivot[2]);
+  barrelGroup.add(muzObj);
+
+  rig = { R, root, bodyRock, tur, gunGroup, barrelGroup, muzObj, spadeGroup, doorObjs, ejectObj, wheelGroups, trkMat };
+  document.getElementById('stat').innerHTML =
+    `Loaded <b>v_how.json</b> (${Object.keys(data.parts).length} groups, 4096 atlas)<br>` +
+    `Drag to orbit · Scroll to zoom · Right-drag to pan`;
+});
+
+function fireCannon() {
+  if (!rig || !state.deployed || state.deployProg < 0.98) return;
+  const { R, tur, barrelGroup, muzObj } = rig;
+  state.recoil = 1.0;
+  state.lurch = 1.0;
+  state.lurchYaw = tur.rotation.y;
+  state.ejectTimer = 0.28;
+
+  const muzPos = new THREE.Vector3();
+  const muzQuat = new THREE.Quaternion();
+  muzObj.getWorldPosition(muzPos);
+  muzObj.getWorldQuaternion(muzQuat);
+
+  const fwd = new THREE.Vector3(1, 0, 0).applyQuaternion(muzQuat).normalize();
+  const side = new THREE.Vector3(0, 0, 1).applyQuaternion(muzQuat).normalize();
+
+  // Forward muzzle blast + dual side smoke jets venting perpendicular out muzzle-brake ports!
+  spawnFx(muzPos.x, muzPos.y, muzPos.z, fwd.x * 3, fwd.y * 3, fwd.z * 3, 0xffd27a, 0.45, 0.14, 2.2);
+  for (let i = 0; i < 6; i++) {
+    spawnFx(muzPos.x, muzPos.y, muzPos.z, fwd.x * (5 + i * 1.1) + (Math.random() - .5), fwd.y * (5 + i * 1.1) + (Math.random() - .5), fwd.z * (5 + i * 1.1) + (Math.random() - .5), 0x989488, 0.28, 0.85, 2.4, 0.3);
+  }
+  for (const sgn of [-1, 1]) {
+    for (let k = 0; k < 7; k++) {
+      const jetSpd = 6.5 + k * 1.4;
+      const sx = muzPos.x - fwd.x * (0.15 + k * 0.04);
+      const sy = muzPos.y - fwd.y * (0.15 + k * 0.04);
+      const sz = muzPos.z - fwd.z * (0.15 + k * 0.04);
+      spawnFx(sx, sy, sz,
+        side.x * sgn * jetSpd + (Math.random() - 0.5) * 0.8,
+        side.y * sgn * jetSpd + 0.4 + Math.random() * 0.6,
+        side.z * sgn * jetSpd + (Math.random() - 0.5) * 0.8,
+        k < 2 ? 0xffc670 : 0xb4b0a6, k < 2 ? 0.22 : 0.28, k < 2 ? 0.16 : 0.95, 2.5, 0.35);
+    }
+  }
+
+  // Launch visible 175mm projectile matching the exact barrel elevation angle!
+  const yaw = tur.rotation.y;
+  const dirX = Math.cos(yaw), dirZ = -Math.sin(yaw);
+  const startHoriz = Math.hypot(muzPos.x, muzPos.z);
+  const horizDist = Math.max(8, state.range - startHoriz);
+  const ex = muzPos.x + dirX * horizDist;
+  const ez = muzPos.z + dirZ * horizDist;
+  const theta = rig.gunGroup.rotation.z;
+  const hPeak = (horizDist / 4) * Math.tan(theta); // exact parabolic launch tangent dy/dd = tan(theta)
+  const flightT = Math.max(0.75, horizDist / 26);
+
+  const sm = new THREE.Mesh(shellGeo, shellMat);
+  sm.position.copy(muzPos);
+  scene.add(sm);
+
+  const trailPts = [];
+  const trailGeo = new THREE.BufferGeometry();
+  const trailLine = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: 0xff9a38, transparent: true, opacity: 0.9 }));
+  scene.add(trailLine);
+
+  shells.push({ sm, trailLine, trailGeo, trailPts, sx: muzPos.x, sy: muzPos.y, sz: muzPos.z, ex, ey: 0.1, ez, hPeak, t: 0, T: flightT });
+}
+
+// UI wiring
+const yawEl = document.getElementById('yaw'), rngEl = document.getElementById('rng');
+yawEl.oninput = () => { state.yawTarget = -Number(yawEl.value) * Math.PI / 180; document.getElementById('yawV').textContent = yawEl.value + '°'; };
+rngEl.oninput = () => { state.range = Number(rngEl.value); document.getElementById('rngV').textContent = rngEl.value + 'm'; };
+document.getElementById('team').onchange = e => uTeamColor.value.set(e.target.value);
+document.getElementById('deployBtn').onclick = () => {
+  state.deployed = !state.deployed;
+  document.getElementById('deployBtn').textContent = state.deployed ? 'Stow Spades (Drive)' : 'Deploy Spades (Fire)';
+};
+document.getElementById('driveBtn').onclick = () => {
+  state.driving = !state.driving;
+  document.getElementById('driveBtn').textContent = 'Drive: ' + (state.driving ? 'ON' : 'OFF');
+};
+document.getElementById('fireBtn').onclick = fireCannon;
+document.getElementById('autoBtn').onclick = () => {
+  state.auto = !state.auto;
+  document.getElementById('autoBtn').textContent = 'Auto: ' + (state.auto ? 'ON' : 'OFF');
+};
+
+let last = performance.now();
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+
+  if (rig) {
+    const { R, bodyRock, tur, gunGroup, barrelGroup, spadeGroup, doorObjs, ejectObj, wheelGroups, trkMat } = rig;
+
+    // Deploy / stow spades (1.4s transition)
+    const tgtD = state.deployed ? 1 : 0;
+    state.deployProg += Math.sign(tgtD - state.deployProg) * Math.min(Math.abs(tgtD - state.deployProg), dt / R.deploy);
+    const spadeAng = R.spadeStowAng + (R.spadeDeployAng - R.spadeStowAng) * state.deployProg;
+    spadeGroup.rotation.z = -spadeAng;
+
+    // Turret traverse + barrel elevation
+    let dyaw = state.yawTarget - state.yawCur;
+    while (dyaw > Math.PI) dyaw -= Math.PI * 2;
+    while (dyaw < -Math.PI) dyaw += Math.PI * 2;
+    state.yawCur += Math.sign(dyaw) * Math.min(Math.abs(dyaw), dt * 1.4);
+    tur.rotation.y = state.yawCur;
+
+    const wantPitch = state.deployed ? computeElevation(state.range) : R.gunStowPitch;
+    state.pitchCur += (wantPitch - state.pitchCur) * Math.min(1, dt * 3.5);
+    gunGroup.rotation.z = state.pitchCur;
+
+    // Target marker
+    const tx = Math.cos(state.yawCur) * state.range, tz = -Math.sin(state.yawCur) * state.range;
+    targetRing.position.set(tx, 0.03, tz);
+
+    // Barrel recoil inside cradle + hull firing lurch
+    state.recoil = Math.max(0, state.recoil - dt * (state.recoil > 0.65 ? 11 : 2.6));
+    barrelGroup.position.x = -state.recoil * R.recoil;
+
+    state.lurch = Math.max(0, state.lurch - dt * 3.8);
+    const lc = Math.cos(state.lurchYaw), ls = -Math.sin(state.lurchYaw);
+    const lAmt = Math.sin(state.lurch * Math.PI * 0.85) * R.lurch;
+    bodyRock.position.x = -lc * lAmt;
+    bodyRock.position.z = -ls * lAmt;
+    bodyRock.rotation.z = lc * lAmt * 0.22;
+    bodyRock.rotation.x = -ls * lAmt * 0.22;
+
+    // Sliding bustle doors + delayed 175mm brass casing ejection
+    if (state.ejectTimer > 0) {
+      state.ejectTimer -= dt;
+      if (state.ejectTimer <= 0) {
+        state.doorHold = 0.55;
+        const ep = new THREE.Vector3(), tq = new THREE.Quaternion();
+        ejectObj.getWorldPosition(ep);
+        tur.getWorldQuaternion(tq);
+        const backDir = new THREE.Vector3(R.ejectDir[0], R.ejectDir[1], R.ejectDir[2]).applyQuaternion(tq).normalize();
+        const rightDir = new THREE.Vector3(0, 0, 1).applyQuaternion(tq).normalize();
+        spawnCasing(ep, backDir, rightDir);
+      }
+    }
+    if (state.doorHold > 0) {
+      state.doorHold -= dt;
+      state.doorOpen = Math.min(1, state.doorOpen + dt * 7);
+    } else {
+      state.doorOpen = Math.max(0, state.doorOpen - dt * 4);
+    }
+    for (const d of doorObjs) d.mesh.position.set(d.dv[0] * state.doorOpen, d.dv[1] * state.doorOpen, d.dv[2] * state.doorOpen);
+
+    // Drive animation (wheels + scrolling tracks)
+    if (state.driving) {
+      for (const wg of wheelGroups) wg.rotation.z -= dt * 3.8;
+      trkMat.cMap.offset.x = (trkMat.cMap.offset.x - dt * 0.55) % 1;
+      trkMat.nMap.offset.x = trkMat.cMap.offset.x;
+    }
+
+    if (state.auto) {
+      state.autoT -= dt;
+      if (state.autoT <= 0) { fireCannon(); state.autoT = 3.2; }
+    }
+  }
+
+  // Update arcing 175mm shells + glowing light trail
+  for (let i = shells.length - 1; i >= 0; i--) {
+    const s = shells[i];
+    s.t += dt;
+    const k = Math.min(1, s.t / s.T);
+    const x = s.sx + (s.ex - s.sx) * k;
+    const z = s.sz + (s.ez - s.sz) * k;
+    const y = s.sy + (s.ey - s.sy) * k + 4 * s.hPeak * k * (1 - k);
+    const k2 = Math.min(1, k + 0.02);
+    const x2 = s.sx + (s.ex - s.sx) * k2, z2 = s.sz + (s.ez - s.sz) * k2;
+    const y2 = s.sy + (s.ey - s.sy) * k2 + 4 * s.hPeak * k2 * (1 - k2);
+    s.sm.position.set(x, y, z);
+    s.sm.lookAt(x2, y2, z2);
+    s.trailPts.push(new THREE.Vector3(x, y, z));
+    if (s.trailPts.length > 28) s.trailPts.shift();
+    s.trailGeo.setFromPoints(s.trailPts);
+    if (Math.random() < 0.7) spawnFx(x, y, z, 0, 0.3, 0, 0x9c968b, 0.22, 0.7, 1.8);
+    if (k >= 1) {
+      for (let b = 0; b < 14; b++) {
+        spawnFx(s.ex, 0.25, s.ez, (Math.random() - .5) * 8, 2 + Math.random() * 6, (Math.random() - .5) * 8, b < 5 ? 0xffaa40 : 0x5c584f, 0.55, 0.85, 2.2, 9.8);
+      }
+      scene.remove(s.sm); scene.remove(s.trailLine); s.trailGeo.dispose();
+      shells.splice(i, 1);
+    }
+  }
+
+  // Update ejected brass casings (gravity, ground bounce, fade out after ~4s)
+  for (let i = casings.length - 1; i >= 0; i--) {
+    const c = casings[i];
+    c.age += dt;
+    c.vy -= 14.5 * dt;
+    c.m.position.x += c.vx * dt;
+    c.m.position.y += c.vy * dt;
+    c.m.position.z += c.vz * dt;
+    c.m.rotation.x += c.rx * dt;
+    c.m.rotation.y += c.ry * dt;
+    c.m.rotation.z += c.rz * dt;
+    if (c.m.position.y <= 0.10) {
+      c.m.position.y = 0.10;
+      if (Math.abs(c.vy) > 0.6 && c.bounces < 3) {
+        c.vy = -c.vy * 0.42;
+        c.vx *= 0.62; c.vz *= 0.62;
+        c.rx *= 0.55; c.ry *= 0.55; c.rz *= 0.55;
+        c.bounces++;
+        spawnFx(c.m.position.x, 0.08, c.m.position.z, (Math.random() - .5) * 1.2, 0.6, (Math.random() - .5) * 1.2, 0x8a7c66, 0.16, 0.45, 1.7);
+      } else {
+        c.vy = 0; c.vx *= 0.85; c.vz *= 0.85;
+        c.rx *= 0.7; c.ry *= 0.7; c.rz *= 0.7;
+      }
+    }
+    if (c.age > 3.5) {
+      c.m.material.opacity = Math.max(0, 1 - (c.age - 3.5) / 0.6);
+      c.m.position.y -= dt * 0.12;
+    }
+    if (c.age >= 4.1) {
+      scene.remove(c.m); c.m.material.dispose();
+      casings.splice(i, 1);
+    }
+  }
+
+  // Update smoke/flash particles
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.life -= dt;
+    p.vy -= p.grav * dt;
+    p.m.position.x += p.vx * dt;
+    p.m.position.y += p.vy * dt;
+    p.m.position.z += p.vz * dt;
+    const t = 1 - Math.max(0, p.life / p.max);
+    p.m.scale.setScalar(1 + t * p.grow);
+    p.m.material.opacity = Math.max(0, 0.85 * (1 - t));
+    if (p.life <= 0) {
+      scene.remove(p.m); p.m.geometry.dispose(); p.m.material.dispose();
+      particles.splice(i, 1);
+    }
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(animate);
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
