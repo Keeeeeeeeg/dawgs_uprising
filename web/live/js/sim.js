@@ -18,6 +18,9 @@ function segDist(px,pz,ax,az,bx,bz){const dx=bx-ax,dz=bz-az;let t=((px-ax)*dx+(p
 function smooth(e0,e1,x){const t=Math.max(0,Math.min(1,(x-e0)/(e1-e0)));return t*t*(3-2*t);}
 
 // ---------- Data ----------
+// (27.11, Chris) the Locals: the people of the bases nobody has claimed yet (raiders, hunters, partisans, dressed for the land). Hostile to
+// every army, they only hold their own base: no HQ, no money, no AI, never attack. Skirmish and multiplayer land battles, a setup switch (opts.locals).
+const LOCALS_FACTION={name:'Locals',short:'Locals',flag:'locals',div:1,color:0xb5763a,css:'#e0a45f',locals:true,blurb:'They were here first.',comp:{},prefer:{}};
 const HORDE_FACTION={name:'The Mange',short:'Mange',flag:'mange',div:1,color:0x2f9c90,css:'#63dccb',horde:true,blurb:'It fell out of the sky. It gets up again.',comp:{},prefer:{}};
 const PLAYER_FACTION={name:'Free Militia',short:'Militia',flag:'dawgs',div:1,color:0x4f9a2c,css:'#7cc94f',player:true,
   blurb:'You. Green flashes on olive kit. Stubborn.'};
@@ -310,9 +313,9 @@ const BALANCE={
       fat:{faces:[1,4,8,11],in:2.2,out:1.5},
       blocks:[[-7.6,-4.4,3.2,6.8],[-7.6,-4.4,-6.8,-3.2],[-2.6,.6,6,8.8],[-2.6,.6,-8.8,-6],[6.2,8.6,3.6,5.2],[6.2,8.6,-5.2,-3.6]],
       towerH:3.0,towers:[[4.366,8.211,-.4695,-.8829],[4.366,-8.211,-.4695,.8829],[-9.3,0,1,0]]},
-    airbase:{shape:'rect',light:true,barrierH:1.35,half:29,front:12.6,back:-12.4,gateHalf:2.4,thick:.9,inner:2.1,gateHp:1100,
-      blocks:[[8.6,12.6,3.2,7.6],[8.6,12.6,-7.6,-3.2],[7.8,12.6,8.6,14],[7.8,12.6,15.4,20.8],[7.8,12.6,-14,-8.6],[7.8,12.6,-20.8,-15.4],[.8,7.2,24,28.4],[-.4,1.8,-27.6,-24]],
-      towerH:3.2,towers:[[10.8,27.4,0,-1],[10.8,-27.4,0,1],[-10.6,27.4,0,-1],[-10.6,-27.4,0,1]]}},
+    airbase:{shape:'rect',light:true,barrierH:1.35,half:34,front:13.8,back:-13.2,gateHalf:2.4,thick:.9,inner:2.1,gateHp:1100,
+      blocks:[[9.4,13.8,3.2,7.8],[9.4,13.8,-7.8,-3.2],[7.6,13.8,9.2,16.0],[7.6,13.8,17.6,24.4],[7.6,13.8,-16.0,-9.2],[7.6,13.8,-24.4,-17.6],[.8,7.2,28,32.4],[-.4,1.8,-31.6,-28]],
+      towerH:3.2,towers:[[12.0,32.4,0,-1],[12.0,-32.4,0,1],[-11.4,32.4,0,-1],[-11.4,-32.4,0,1]]}},
   // one town in three is a city (the most central and contested ones, never next to a start); a city earns cityMult x a town's
   // income and manpower and counts as cityMult x as valuable. Towns pay townMult of the old town rate, so the map's total stays about the same.
   edRoad:{dirt:1.04,road:1.12,highway:1.2,infK:.5},   // (26.86) Map Editor roads: top speed on them (infantry get infK of the gain)
@@ -410,7 +413,7 @@ const BALANCE={
       garrisonSeq:['rifle','mg','rifle','at','mg'],prod:{every:45,cap:2,seq:['rifle','mg','flak']},
       // planes = aircraft based here without a hangar; terminals = planes serviced at once (the rest circle until one frees up);
       // runway = runway length (m)
-      planes:2, terminals:3, runway:44},
+      planes:2, terminals:3, runway:54},
   },
   // Port is a modifier on Fortresses, Towns and HQs that touch water (never Airbases): they can build a Dockyard.
   // fortressFortSlots = extra fortification plots for a Port Fortress (coastal defence). tradeMult = Port Town income and trade
@@ -682,6 +685,16 @@ const BALANCE={
   // while he waves the flag, capturing and building there go wave x faster. tick = how often the aura is refreshed (s)
   flagBearer:{radius:14, rof:1.15, armK:.15, armMin:3, wave:1.5, tick:.5, aiWave:true},
   capture:{base:3, perUnit:2.2, maxUnits:6, rivalDrain:25, decay:8, threatPause:6, outnumber:3},
+  // (27.11, Chris) the Locals hold every unclaimed base at the start. pts: each kind of base's strength next to an HQ, x (1 + grow x k)
+  // where k = 0 for the unclaimed base nearest any army's HQ up to 1 for the farthest; units: [type, points, from k, weight]; hpK: extra
+  // toughness x k (on top of hp0); aiHit / aiHurt: damage the AI armies deal to / take from them (aiGate on their gates); aiNeed: the wave an AI waits for (x their count); aiK: how much the AI armies make of them (x their number, as a garrison), aiLure: how much more an AI wants
+  // a base the Locals still hold (the bounty, and nobody else's army in the way); a ring can't be taken while any of its Locals stand within its ring + block m; heal: share of max HP per second at
+  // home; bounty: $ paid once to whoever takes the base = base + perPt x its Locals' points (rounded to 5)
+  // (27.12, Chris) wall: every post of the base is manned at the start (walled bases are at Garrison Drill III for the Locals: the full wall
+  // cap and the strongest gate (no turrets); the gate opens only to them while any of them hold the base); wallUnits: [type, from k, weight]
+  locals:{pts:{hq:18, fortress:16, town:9, city:15, airbase:12}, grow:2.4, maxUnits:18, hp0:.85, hpK:.5, block:50, heal:.02, drill:3,
+    wallUnits:[['rifle',0,5],['mg',0,3],['at',.25,2]],
+    units:[['rifle',4,0,5],['mg',3,.12,3],['at',3,.3,2],['tech',6,.5,2]], bountyBase:30, bountyPt:6, aiK:.5, aiLure:2.2, aiNeed:.8, aiHit:2.2, aiHurt:.5, aiGate:4, tiers:['Scattered','Armed','Entrenched']},
   // ---------------- healing ----------------
   // share of max HP per second. delay = seconds since last hit. reach = metres past the zone ring (hospitalReach with a hospital).
   // hospitalMult x hospital level multiplies the rate. naval: boats repair within portReach of a friendly port's water.
@@ -2070,17 +2083,19 @@ function createGame(opts){
   let aiCfg=opts.ai||[{p:0,team:2},{p:1,team:3},{p:2,team:4}];
   aiCfg=aiCfg.slice(0,mapDef.maxPlayers-H);
   const HORDE0=opts.horde&&mapDef.horde?opts.horde:null;if(HORDE0)aiCfg=aiCfg.map(a=>Object.assign({},a,{team:1})).concat([{horde:true,team:9,p:0}]);   // (v25.0) horde mode: everyone against the Mange
-  const NF=aiCfg.length+H,HF=HORDE0?NF-1:-1;
+  const LOC0=!!opts.locals&&!HORDE0&&!mapDef.carrier&&!mapDef.horde&&!(opts.rush&&mapDef.rush);if(LOC0)aiCfg=aiCfg.concat([{locals:true,team:0,p:0}]);   // (27.11, Chris) the Locals
+  const NF=aiCfg.length+H,HF=HORDE0?NF-1:-1,LF=LOC0?NF-1:-1;
   // teams: in free-for-all everyone is alone
   const teamOf=humans.map((h,i)=>mode==='teams'?(h.team||1):i).concat(aiCfg.map((a,i)=>mode==='teams'?(a.team||2):H+i));
-  if(mapDef.perN)mapDef=mapDef.perN(NF-(HF>=0?1:0),mode==='teams'?teamOf.filter(t=>t===teamOf[0]).length:null);   // (v26.62) Great Isthmus: the bases for this many armies, your team in the west
+  if(LF>=0)teamOf[LF]=Math.max(0,...teamOf.slice(0,LF))+1;   // a side of their own
+  if(mapDef.perN)mapDef=mapDef.perN(NF-(HF>=0?1:0)-(LF>=0?1:0),mode==='teams'?teamOf.filter(t=>t===teamOf[0]).length:null);   // (v26.62) Great Isthmus: the bases for this many armies, your team in the west
   // ---- assign HQ start slots ----
   const sp=mapDef.slots.map(i=>({i,x:mapDef.zones[i][2],z:mapDef.zones[i][3]}));
   const slotOf=new Array(NF).fill(-1),used=new Set();
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
   const RUSH0=opts.rush&&mapDef.rush?opts.rush:null;   // Rush: you take the attackers' deploy slot (0) or the defenders' HQ (1)
   slotOf[0]=RUSH0&&RUSH0.side==='defend'?1:0;used.add(slotOf[0]);
-  const order=[...Array(NF).keys()].slice(1).filter(f=>f!==HF);   // the Mange has no HQ
+  const order=[...Array(NF).keys()].slice(1).filter(f=>f!==HF&&f!==LF);   // the Mange and the Locals have no HQ
   if(mode==='teams'){
     // teammates of the player settle next to the player; each enemy team picks the free slot farthest from other teams
     const teams=[...new Set(teamOf)];
@@ -2105,7 +2120,7 @@ function createGame(opts){
   }
   // Chaos Isles: throw the plan away and shuffle every army onto a random start
   if(mapDef.chaos){used.clear();const perm=[...sp.keys()];for(let i=perm.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[perm[i],perm[j]]=[perm[j],perm[i]];}
-    for(let f=0;f<NF;f++){slotOf[f]=perm[f];used.add(perm[f]);}}
+    for(let f=0,k=0;f<NF;f++){if(f===HF||f===LF)continue;slotOf[f]=perm[k];used.add(perm[k]);k++;}}
   // unused HQ slots become neutral fortresses
   const zonesFinal=mapDef.zones.map(z=>z.slice());
   const slotZone=new Set(mapDef.slots);
@@ -2120,7 +2135,7 @@ function createGame(opts){
   const capK=NF>6?Math.max(.36,4.8/NF):1;   // 7+ armies: each gets a smaller unit cap, so the battle stays smooth
   const UNIT_CAP=Math.round(BALANCE.unitCap*capK),AI_CAP=Math.round(BALANCE.aiUnitCap*capK);
   const ST=BALANCE.start,AG=BALANCE.aggro,EC=BALANCE.economy,CAP=BALANCE.capture,HL=BALANCE.heal,PR=BALANCE.production,
-    CB=BALANCE.combat,TG=BALANCE.targeting,OR=BALANCE.orders,AIR=BALANCE.air,AIB=BALANCE.ai;
+    CB=BALANCE.combat,TG=BALANCE.targeting,OR=BALANCE.orders,AIR=BALANCE.air,AIB=BALANCE.ai,LO=BALANCE.locals;
   const G={time:0,units:[],zones:[],projectiles:[],factions:[],nextId:1,map,over:null,mode,mapId:mapDef.id,mapName:mapDef.name,NF,
     listeners:{},vis:null,stats:{}};
 
@@ -2370,7 +2385,7 @@ function createGame(opts){
   // ---- factions ----
   for(let f=0;f<NF;f++){
     const hu=f<H?humans[f]:null;
-    let fd=hu?Object.assign({},PLAYER_FACTION,hu.name?{name:hu.name,short:hu.name}:H>1?{name:'Player '+(f+1),short:'P'+(f+1)}:{}):(aiCfg[f-H].horde?HORDE_FACTION:aiCfg[f-H].name?Object.assign({},AI_POOL[aiCfg[f-H].p%AI_POOL.length],{name:aiCfg[f-H].name,short:aiCfg[f-H].short||aiCfg[f-H].name}):AI_POOL[aiCfg[f-H].p%AI_POOL.length]);
+    let fd=hu?Object.assign({},PLAYER_FACTION,hu.name?{name:hu.name,short:hu.name}:H>1?{name:'Player '+(f+1),short:'P'+(f+1)}:{}):(aiCfg[f-H].horde?HORDE_FACTION:aiCfg[f-H].locals?LOCALS_FACTION:aiCfg[f-H].name?Object.assign({},AI_POOL[aiCfg[f-H].p%AI_POOL.length],{name:aiCfg[f-H].name,short:aiCfg[f-H].short||aiCfg[f-H].name}):AI_POOL[aiCfg[f-H].p%AI_POOL.length]);
     const aggro=new Array(NF).fill(0);
     const col=hu?hu.color:aiCfg[f-H].color;   // colour picked on the setup screen
     G.factions.push(Object.assign({},fd,col&&col.css?{css:col.css,color:col.hex}:{},{id:f,team:teamOf[f],money:fd.player?ST.money.player:ST.money.ai,hr:fd.player?ST.manpower:0,aggro,alive:true,
@@ -2380,6 +2395,7 @@ function createGame(opts){
   }
   const F=G.factions;G.FACTIONS=F;G.casCalls={};G.wings={};
   if(HF>=0){F[HF].ai=null;F[HF].money=0;for(const f of F)if(f.id!==HF&&!f.player){f.name='Militia '+(['II','III','IV'][f.id-H]||'');f.short='Militia';f.flag='dawgs';f.div=f.id-H+2;f.ally=true;const c=[[0x7d9a2e,'#b4cf5a'],[0x2e8a62,'#5fc493'],[0x8a8a3a,'#c9c96a']][(f.id-H)%3];f.color=c[0];f.css=c[1];}}
+  if(LF>=0){F[LF].ai=null;F[LF].money=0;F[LF].hr=0;F[LF].diff=null;}
   // tutorial: the AI holds back (no offensives, no missiles) until releaseAI() is called
   G.aiPassive=!!opts.passiveAI;if(G.aiPassive)for(const f of F)if(f.ai)f.ai.waveT=1e9;
   G.releaseAI=()=>{if(!G.aiPassive)return;G.aiPassive=false;for(const f of F)if(f.ai)f.ai.waveT=(opts.easyAI?75:20)+f.id*8;};
@@ -2415,9 +2431,9 @@ function createGame(opts){
   G.sectors=(CVM?[]:(mapDef.sectors||[])).map((q,i)=>({id:i,name:q.name,home:!!q.home,zones:q.zones.filter(zi=>G.zones[zi]),diff:q.diff||1,owner:null,heldT:-1e9,train:null,trainT:0,rail:null,up:{},value:0,bonus:null}));
   for(const S of G.sectors){S.value=0;for(const zi of S.zones){G.zones[zi].sector=S.id;S.value+=zoneValue(G.zones[zi]);}
     const k=S.value*S.diff;S.bonus={money:SEC.money*k,mp:SEC.mp*k,stopMoney:SEC.stopMoney*k,stopMp:SEC.stopMp*k};}
-  if(!CVM)for(let f=0;f<NF;f++){if(f===HF)continue;const zi=mapDef.slots[slotOf[f]];G.zones[zi].owner=f;G.zones[zi].home=f;}
+  if(!CVM)for(let f=0;f<NF;f++){if(f===HF||f===LF)continue;const zi=mapDef.slots[slotOf[f]];G.zones[zi].owner=f;G.zones[zi].home=f;}
   G.home=mapDef.slots[slotOf[0]];G.homes=[...Array(NF).keys()].map(f=>mapDef.slots[slotOf[f]]);G.H=H;
-  if(!opts.noStartZones&&!CVM)for(let round=0;round<2;round++)for(let f=0;f<NF;f++){if(f===HF)continue;
+  if(!opts.noStartZones&&!CVM)for(let round=0;round<2;round++)for(let f=0;f<NF;f++){if(f===HF||f===LF)continue;
     const hq=G.zones[mapDef.slots[slotOf[f]]];let best=null,bd=1e9;
     for(const z of G.zones){if(z.owner!==null||slotZone.has(z.id))continue;if(hq.sector!=null&&z.sector!==hq.sector)continue;   // starting bases come from the home sector
       const d=Math.hypot(z.x-hq.x,z.z-hq.z);if(d<bd){bd=d;best=z;}}
@@ -2426,7 +2442,7 @@ function createGame(opts){
   // ---- Rush: the defenders hold every objective (garrisoned below like any held base); the attackers start with their FOB,
   // money and tickets. Objectives are tagged A1, A2, B1 ... by sector.
   const RU=BALANCE.rush;G.rush=null;
-  const HO=BALANCE.horde;G.horde=null;G.corpses=[];
+  const HO=BALANCE.horde;G.horde=null;G.corpses=[];G.locals=null;
   if(RUSH0){const att=RUSH0.side==='defend'?1:0,def=1-att,RD=mapDef.rush;
     G.rush={att,def,tickets:RU.tickets,start:RU.tickets,sector:0,lines:RD.lines,lost:0,until:rushTimeOf(0),otT:null,otLast:null,warn:0,timeUp:false,
       sectors:RD.sectors.map((zs,i)=>({name:RD.names[i],zones:zs.slice(),fell:false,fellT:null}))};
@@ -2470,7 +2486,7 @@ function createGame(opts){
   // taxiway with links at both ends and the middle, and the apron with its terminal stands on the far side of the taxiway.
   // In runway coordinates (s along it, q across it, runway centre q=0): taxiway q=5.5, stands q=11, terminal q=16.5.
   const airCorr=[];G.airCorr=airCorr;
-  const AQ0=-6,AQ1=18;   // the cleared strip across the runway
+  const AQ0=-7.2,AQ1=19.5;   // the cleared strip across the runway
   function inCorr(x,z,pad){for(const A of airCorr){const s=(x-A.cx)*A.ux+(z-A.cz)*A.uz,q=(x-A.cx)*A.nx+(z-A.cz)*A.nz;
     if(Math.abs(s)<=A.L/2+6+pad&&q>=AQ0-pad&&q<=AQ1+pad)return true;}return false;}
   for(const z of G.zones){if(z.type!=='airbase')continue;
@@ -3023,14 +3039,15 @@ function createGame(opts){
   // (to everyone while the base is neutral or its gate is down); each team paths on its own copy of the passability grid.
   function wallLocal(z,x,zz){const g=z.gate||0,c=Math.cos(g),s=Math.sin(g),dx=x-z.x,dz=zz-z.z;return [dx*c+dz*s,dz*c-dx*s];}
   function wallWorld(z,a,b){const g=z.gate||0,c=Math.cos(g),s=Math.sin(g);return {x:z.x+a*c-b*s,z:z.z+a*s+b*c};}
-  function zoneOpenTo(z,t){return z.owner===null||z.breached||F[z.owner].team===t;}
+  function zHold(z){return z.owner!==null?z.owner:LF>=0&&z.locHold?LF:null;}   // (27.12) the Locals hold a base they still stand in
+  function zoneOpenTo(z,t){const o=zHold(z);return o===null||z.breached||F[o].team===t;}
   function refreshGate(z){if(!teamPass)return;for(const k of z.wallCells){for(let t=0;t<teamPass.length;t++)teamPass[t][k]=zoneOpenTo(z,t)?pass[k]:0;syncDer(k);}}
   function syncCell(k){if(teamPass){const zc=cellZone[k],z=zc?G.zones[zc-1]:null;for(let t=0;t<teamPass.length;t++)teamPass[t][k]=z&&!zoneOpenTo(z,t)?0:pass[k];}syncDer(k);}
   function makeGate(z){const WL=BALANCE.walls,p=wallWorld(z,z.wall.front+.4,0);
-    const u=spawnUnit('bld',z.owner,p.x,p.z);u.x=u.lx=u.ax=p.x;u.z=u.lz=u.az=p.z;u.ang=z.gate||0;u.gateOf=z.id;
+    const u=spawnUnit('bld',zHold(z),p.x,p.z);u.x=u.lx=u.ax=p.x;u.z=u.lz=u.az=p.z;u.ang=z.gate||0;u.gateOf=z.id;
     u.maxHp=u.hp=Math.round(z.wall.gateHp*WL.gateHpLevel[(z.drill||1)-1]*(WL.gateK||1));z.gateU=u;z.breached=false;refreshGate(z);return u;}
   function gateTick(z){const WL=BALANCE.walls;
-    if(z.owner!==null&&z.gateU&&!z.gateU.alive){z.gateU=null;z.breached=true;z.breachT=G.time;refreshGate(z);log(`The gate of ${z.name} is down!`,z.owner);emit('gateBreach',z);}
+    if(zHold(z)!==null&&z.gateU&&!z.gateU.alive){z.gateU=null;z.breached=true;z.breachT=G.time;refreshGate(z);log(`The gate of ${z.name} is down!`,z.owner);emit('gateBreach',z);}
     if(z.owner!==null&&z.breached&&!z.gateU&&!(G.rush&&allied(z.owner,G.rush.def))&&G.time-z.breachT>WL.rebuild&&G.time-(z.threatT==null?-1e9:z.threatT)>WL.rebuildQuiet){makeGate(z);log(`${z.name}: the gate is rebuilt`,z.owner);}
     if(z.gateU&&z.gateU.alive){const mh=Math.round(z.wall.gateHp*WL.gateHpLevel[(z.drill||1)-1]*(WL.gateK||1));if(mh!==z.gateU.maxHp){z.gateU.hp*=mh/z.gateU.maxHp;z.gateU.maxHp=mh;}}
     if(z.breached){z.gateOpen=1;return;}
@@ -3396,7 +3413,7 @@ function createGame(opts){
   if(G.rush){const hq=G.zones[G.homes[G.rush.att]];RU.squad.forEach((t,i)=>spawnUnit(t,G.rush.att,hq.x+((i%3)-1)*2.6,hq.z-9-Math.floor(i/3)*2.6));}   // Rush: the attackers' landing force
   edLines();   // (27.00) an editor map's own roads and railways are known before any building goes up
   // every army starts with a squad and a fortress that already has a barracks and a supply depot
-  if(!CVM)for(let f=0;f<NF;f++){if(f===HF)continue;
+  if(!CVM)for(let f=0;f<NF;f++){if(f===HF||f===LF)continue;
     const hq=G.zones[mapDef.slots[slotOf[f]]];
     ST.squad.forEach((t,i)=>{const u=spawnUnit(t,f,hq.x+3+(i%3)*2.2,hq.z+5+Math.floor(i/3)*2.2);if(u.def.builder)u.roverHome=hq.id;});
     ST.facilities.forEach((type,k)=>{const s=hq.spots.find(q=>!q.used&&q.kind===FACILITIES[type].slot&&!siteErr(hq,q.x,q.z,q.ang,type))||hq.spots.find(q=>!q.used&&q.kind===FACILITIES[type].slot&&!lineErr(type,q.x,q.z,q.ang))||hq.spots.find(q=>!q.used&&q.kind===FACILITIES[type].slot);if(!s)return;s.used=true;const p=newPlot(hq,s.x,s.z,s.ang,type);
@@ -4053,7 +4070,7 @@ function createGame(opts){
   function postFlag(u){const m=u.man;if(!m||m.ph!=='post'||m.k!=='wall')return null;const z=G.zones[m.zid],L=z&&manLayout(z),w=L&&L.walls&&L.walls[m.i];return w?w[4]||null:null;}
   // (v25.59, Keegan) fortification upgrades reach further: each Garrison Drill level adds drill.rangeK to wall troops, base turrets and battery guns
   function fortRangeK(u){if(u.plot&&u.plot.fac&&u.def.fort)return u.plot.fac.level>1?(BALANCE.defRangeK[u.type]||BALANCE.upgradedDefenceRange):1;   // upgraded pillbox / flame bunker / AA emplacement
-    const zid=u.man&&u.man.ph==='post'?u.man.zid:u.def.bturret||u.fbat!=null?u.tzone:null;if(zid==null)return 1;const z=G.zones[zid];return z?1+BALANCE.drill.rangeK[(z.drill||1)-1]:1;}
+    const zid=u.man&&u.man.ph==='post'?u.man.zid:u.def.bturret||u.fbat!=null?u.tzone:null;if(zid==null)return 1;const z=G.zones[zid];return z&&z.owner!==null?1+BALANCE.drill.rangeK[(z.drill||1)-1]:1;}   // (27.12) the Locals' drill fills the walls, it doesn't lengthen their reach
   function manBonus(u){const m=u.man;if(!m||m.ph!=='post')return null;const z=G.zones[m.zid];return z&&WB.types[z.type]||null;}
   function fortPosts(z){const L=manLayout(z);if(!L)return z;if(!z.posts){z.posts=L.walls.map(()=>null);z.pitsU=L.pits.map(()=>null);}
     const ok=(id,k)=>{const u=id!=null&&G.units.find(o=>o.id===id);return u&&u.alive&&u.man&&u.man.zid===z.id&&u.man.k===k;};
@@ -4062,7 +4079,7 @@ function createGame(opts){
   function unman(u){const m=u.man;if(!m)return;u.inTower=false;const z=G.zones[m.zid];
     if(z&&z.posts){const occ=m.k==='wall'?z.posts:z.pitsU;if(occ[m.i]===u.id)occ[m.i]=null;}u.man=null;}
   function fortCap(z){const L=Math.max(0,Math.min(2,(z.drill||1)-1));return z.type==='fortress'&&FORT_LAYOUT.v2?WB.fortCap[L]:z.type==='hq'&&HQ_LAYOUT.v2?WB.hqCap[L]:1e9;}
-  function manAt(u,z,want){if(!z||z.owner!==u.f||!canMan(u)||!manLayout(z))return false;fortPosts(z);
+  function manAt(u,z,want){if(!z||zHold(z)!==u.f||!canMan(u)||!manLayout(z))return false;fortPosts(z);
     const FL=manLayout(z),k=u.def.armor==='inf'?'wall':'pit',list=k==='wall'?FL.walls:FL.pits,occ=k==='wall'?z.posts:z.pitsU;
     if(k==='pit'&&FL.noPitMan)return false;
     if(u.man&&u.man.zid===z.id){if(want&&want.i!=null&&k==='wall')return shiftTo(u,z,want.i,want.face,want.player);if(want&&want.face!=null)u.man.face=want.face;return true;}
@@ -4092,7 +4109,7 @@ function createGame(opts){
     z.posts[m.i]=null;z.posts[i]=u.id;m.i=i;m.ph='shift';if(face!=null)m.face=face;if(player)m.player=true;return true;}
   // one tick of a manning unit; true = handled (no normal movement or shooting this tick)
   function manTick(u,dt){const m=u.man,z=G.zones[m.zid];
-    if(!z||z.owner!==u.f){if(m.my>0){const p=m.pts[0];u.x=p.x;u.z=p.z;}unman(u);setIdle(u);return false;}
+    if(!z||zHold(z)!==u.f){if(m.my>0){const p=m.pts[0];u.x=p.x;u.z=p.z;}unman(u);setIdle(u);return false;}
     if(m.ph==='go'){const p=m.goal||m.pts[0],d=Math.hypot(u.x-p.x,u.z-p.z);
       if(d<1.3||(u.mode!=='move'&&d<4)){m.j=m.pts.length>1&&Math.hypot(u.x-m.pts[0].x,u.z-m.pts[0].z)>.3?0:1;m.ph=m.pts.length>1?'climb':'post';u.path=null;u.cpath=null;u.mode='idle';if(m.ph==='post'){u.x=p.x;u.z=p.z;u.ax=u.x;u.az=u.z;u.ang=Math.atan2(u.z-z.z,u.x-z.x);}}
       else if(u.mode!=='move'&&G.time>=(m.retryT||0)){m.tries=(m.tries||0)+1;m.retryT=G.time+2;
@@ -4122,12 +4139,12 @@ function createGame(opts){
   let manT=0;
   function autoMan(dt){manT+=dt;if(manT<WB.autoEvery)return;manT=0;
     batteryTick();
-    for(const z of G.zones){if(z.owner==null||!manLayout(z))continue;fortPosts(z);
+    for(const z of G.zones){const ho=zHold(z);if(ho==null||!manLayout(z))continue;fortPosts(z);
       if(!z.posts.some(v=>v==null)&&!z.pitsU.some(v=>v==null))continue;
-      for(const u of G.units)if(u.alive&&u.garrison===z.id&&u.f===z.owner&&!u.man&&!u.emerge&&u.mode!=='move'&&canMan(u))manAt(u,z);}
+      for(const u of G.units)if(u.alive&&u.garrison===z.id&&u.f===ho&&!u.man&&!u.emerge&&u.mode!=='move'&&canMan(u))manAt(u,z);}
     // (v25.6) a Fortress's own garrison slides along the walk toward the side the enemy comes from (troops a player placed stay put)
-    for(const z of G.zones){const FL=manLayout(z);if(!FL||!FL.v2||z.owner==null||!z.posts)continue;let th=null,td=WB.threatR;
-      query(z.x,z.z,WB.threatR,(o,d2)=>{if(!o.alive||!hostile(o.f,z.owner)||o.def.air||o.def.plane||o.def.naval)return;const d=Math.sqrt(d2);if(d<td&&d>8){td=d;th=o;}});
+    for(const z of G.zones){const FL=manLayout(z),ho=zHold(z);if(!FL||!FL.v2||ho==null||!z.posts)continue;let th=null,td=WB.threatR;
+      query(z.x,z.z,WB.threatR,(o,d2)=>{if(!o.alive||!hostile(o.f,ho)||o.def.air||o.def.plane||o.def.naval)return;const d=Math.sqrt(d2);if(d<td&&d>8){td=d;th=o;}});
       if(!th)continue;const ta=Math.atan2(th.z-z.z,th.x-z.x),KL=FL.k||1,ang=i=>{const w=wallWorld(z,FL.walls[i][0]*KL,FL.walls[i][2]*KL);return Math.atan2(w.z-z.z,w.x-z.x);},off=i=>Math.abs(Math.atan2(Math.sin(ang(i)-ta),Math.cos(ang(i)-ta)));
       for(let i=0;i<z.posts.length;i++){const id=z.posts[i];if(id==null)continue;const u=unitById(id);if(!u||!u.man||u.man.player||u.man.ph!=='post'||u.garrison!==z.id||off(i)<WB.shiftArc)continue;
         let b=-1,bo=WB.shiftArc;for(let k=0;k<z.posts.length;k++){if(z.posts[k]!=null)continue;const o=off(k);if(o<bo){bo=o;b=k;}}if(b>=0)shiftTo(u,z,b,null,false);}}}
@@ -4532,6 +4549,7 @@ function createGame(opts){
     if(t.tzone!=null&&G.zones[t.tzone])G.zones[t.tzone].threatT=G.time;else if(t.zone&&t.zone.threatT!=null)t.zone.threatT=G.time;   // a base's turret, pillbox or building under fire
     if(wpn&&t.flagT>G.time){const ar=COMBAT.armorOf(t.def);opt=Object.assign({},opt,{armAdd:Math.max(FB.armMin,ar*FB.armK)});}   // (v23.96) under the colours: thicker armour
     if(wpn&&src&&src.def&&src.def.heliK&&t.def.armor==='air')amt*=src.def.heliK;   // (v26.32) AA vehicles hit helicopters (and VTOLs) harder
+    if(LF>=0&&f!=null&&F[f]&&F[t.f]){if(t.f===LF&&F[f].ai)amt*=t.gateOf!=null?LO.aiGate:LO.aiHit;else if(f===LF&&F[t.f].ai)amt*=LO.aiHurt;}   // (27.12) the AI armies fight the Locals at an edge
     if(wpn)amt=COMBAT.hit(wpn,amt,t.def,opt);   // soft/hard attack
     if(t.inBld!=null&&wpn)amt*=GBR.art.includes(wpn)?GBR.artK:GBR.flush.includes(wpn)?GBR.flushK:GBR.dmgK;   // (v26.9) inside a building
     else if(wpn&&t.def.armor==='inf'&&!t.def.static&&wpn!=='flame'&&wpn!=='charge'&&wpn!=='acid')amt*=coverK(t.x,t.z)*(inTrench(t.x,t.z)?BALANCE.entrench.coverInf:1)*(crLive&&crIn(t.x,t.z)>.4?CRB.coverInf:1)*(treeCnt&&treesNear(t.x,t.z)?TF.coverInf:1);   // (v26.3) and lying in a crater; (v25.92) cover behind ruins, bunkers, wrecks and rocks
@@ -5299,6 +5317,7 @@ function createGame(opts){
       if(u.def.plane)continue;
       if(G.rush&&u.gateOf!=null&&allied(u.f,G.rush.def))continue;   // Rush: a shelled gate stays shelled
       if(!u.alive||u.hp>=u.maxHp||G.time-Math.max(u.hitT||-1e9,u.shotT||-1e9)<HL.delay)continue;   // no healing for a while after being hit or firing
+      if(u.f===LF){if(u.loc!=null){const z=G.zones[u.loc];if(Math.hypot(u.x-z.x,u.z-z.z)<=z.r+HL.reach){u.hp=Math.min(u.maxHp,u.hp+u.maxHp*LO.heal*dt);u.healing=true;}}continue;}   // (27.11) the Locals mend at home
       if(CVM&&(u.type==='destroyer'||u.type==='airship')){   // carrier battle: destroyers and the airship repair by their own carrier
         for(const S of G.ships){if(!S.alive||!allied(S.players[0],u.f))continue;const q=shipLocal(S,u.x,u.z);
           if(Math.abs(q.s)<.55&&Math.abs(q.w)<.5+CV.repairNear/S.B){u.hp=Math.min(u.maxHp,u.hp+u.maxHp*CV.dockRepair*dt);u.healing=true;break;}}continue;}
@@ -5332,7 +5351,10 @@ function createGame(opts){
     if(want!==!!u.waving){u.waving=want;u.aiWave=want;if(want)setIdle(u);}}
   function updateZones(dt){
     for(const z of G.zones)if(z.walled)gateTick(z);
-    for(const z of G.zones){z.garN=0;z.garHp=0;z.defN=0;z.defHp=0;z.garFull=garFullOf(z);}
+    for(const z of G.zones){z.garN=0;z.garHp=0;z.defN=0;z.defHp=0;z.garFull=garFullOf(z);z.locN=0;}
+    if(LF>=0){for(const z of G.zones)z.locAll=0;
+      for(const u of G.units)if(u.alive&&u.f===LF&&u.loc!=null){const z=G.zones[u.loc];z.locAll++;if(Math.hypot(u.x-z.x,u.z-z.z)<z.r+LO.block)z.locN++;}
+      for(const z of G.zones)if(z.locHold&&(!z.locAll||z.owner!==null)){z.locHold=false;if(z.walled)refreshGate(z);if(z.owner===null)emit('locals','cleared',z);}}
     for(const u of G.units)if(u.alive&&u.garrison!==null){const z=G.zones[u.garrison];z.garN++;z.garHp+=u.hp;}
     for(const z of G.zones)for(const p of z.plots)if(p.fac&&p.fac.unit&&p.fac.unit.alive){z.defN++;z.defHp+=p.fac.unit.hp;}
     for(const z of G.zones)if(z.turrets)for(const u of z.turrets)if(u&&u.alive){z.defN++;z.defHp+=u.hp;}   // base turrets defend it too
@@ -5344,13 +5366,14 @@ function createGame(opts){
       for(const p of z.plots)if(p.fac&&p.fac.unit&&p.fac.unit.alive&&Math.hypot(p.x-z.x,p.z-z.z)<=z.r+3)c[p.fac.unit.f]++;
       if(z.turrets)for(const u of z.turrets)if(u&&u.alive)c[u.f]++;
       let own=0;const hostTeams=new Map(); // team -> {n, best faction}
-      for(let f=0;f<NF;f++){if(!c[f])continue;
+      for(let f=0;f<NF;f++){if(!c[f]||f===LF)continue;
         if(z.owner!==null&&allied(f,z.owner)){own+=c[f];continue;}
         const t=F[f].team,e=hostTeams.get(t)||{n:0,f:f,bn:0};e.n+=c[f];if(c[f]>e.bn){e.bn=c[f];e.f=f;}hostTeams.set(t,e);}
-      z.contested=hostTeams.size>0&&(own>0||hostTeams.size>1);
+      const locB=z.owner===null&&z.locN>0;z.locBlock=locB;   // (27.11) the Locals still stand: nobody takes it yet
+      z.contested=hostTeams.size>0&&(own>0||hostTeams.size>1||locB);
       if(hostTeams.size)z.threatT=G.time;
       z.capOdds=hostTeams.size===1?[[...hostTeams.values()][0].n,own]:null;
-      const rushShut=G.rush&&hostTeams.size===1&&!rushOpen(z,[...hostTeams.values()][0].f);if(rushShut)z.capOdds=null;
+      const rushShut=G.rush&&hostTeams.size===1&&!rushOpen(z,[...hostTeams.values()][0].f)||locB;if(rushShut)z.capOdds=null;
       if(!rushShut&&hostTeams.size===1&&[...hostTeams.values()][0].n>=CAP.outnumber*own){   // the attackers outnumber whoever is left 3 to 1
         const e=[...hostTeams.values()][0],f=e.f;
         if(z.cap.f!==null&&!allied(z.cap.f,f)&&z.cap.p>0){z.cap.p-=dt*CAP.rivalDrain;if(z.cap.p<=0){z.cap.p=0;z.cap.f=f;}}
@@ -5392,6 +5415,34 @@ function createGame(opts){
     for(const u of G.units){if(!u.alive||!allied(u.f,R.def)||u.def.static||u.def.struct||u.def.bturret||u.garrison!==null||u.def.naval||u.def.rail)continue;
       const z0=G.zones.find(q=>allied(q.owner,R.att)&&q.home==null&&Math.hypot(q.x-u.x,q.z-u.z)<q.r+RU.fallBackR);if(!z0)continue;
       const t=tg.reduce((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)<Math.hypot(b.x-u.x,b.z-u.z)?a:b);u.group=null;orderMove([u],t.x+(rnd()-.5)*t.r,t.z+(rnd()-.5)*t.r,true);}}
+  // ---- the Locals (27.11, Chris) ----
+  function localsInit(){const hq=[];for(let f=0;f<NF;f++){if(f===HF||f===LF)continue;const z=G.zones[G.homes[f]];if(z)hq.push(z);}
+    const cand=G.zones.filter(z=>z.owner===null);if(!cand.length||!hq.length)return;
+    const dOf=z=>{let m=1e9;for(const h of hq)m=Math.min(m,Math.hypot(h.x-z.x,h.z-z.z));return m;};
+    let d0=1e9,d1=0;const D=cand.map(z=>{const d=dOf(z);d0=Math.min(d0,d);d1=Math.max(d1,d);return d;});
+    G.locals={f:LF,n:0,cleared:0};
+    cand.forEach((z,i)=>{const k=d1>d0+1?(D[i]-d0)/(d1-d0):0;
+      const base=(z.type==='town'?(z.city?LO.pts.city:LO.pts.town):LO.pts[z.type])||LO.pts.town;let left=Math.round(base*(1+LO.grow*k));const pts0=left,list=[];
+      while(list.length<LO.maxUnits){const ok=LO.units.filter(t=>t[2]<=k+1e-6&&t[1]<=left&&(list.length||t[0]==='rifle'));if(!ok.length)break;
+        let w=0;for(const t of ok)w+=t[3];let r=rnd()*w,pick=ok[ok.length-1];for(const t of ok){r-=t[3];if(r<=0){pick=t;break;}}list.push(pick[0]);left-=pick[1];}
+      const pts=pts0-left;z.loc={k:Math.round(k*100)/100,tier:k<.34?0:k<.67?1:2,pts,n:list.length,bounty:Math.round((LO.bountyBase+LO.bountyPt*pts)/5)*5,paid:false};
+      for(const t of list){const a=rnd()*6.28,rr=z.r*(UTYPES[t].armor==='inf'?.25+rnd()*.55:.15+rnd()*.3);let gx=z.x+Math.cos(a)*rr,gz=z.z+Math.sin(a)*rr;
+        if(z.yard&&z.yard.length){const c=cellCenter(z.yard[Math.floor(rnd()*z.yard.length)]);gx=c.x;gz=c.z;}
+        const u=spawnUnit(t,LF,gx,gz,{ang:rnd()*6.28});u.garrison=z.id;u.loc=z.id;u.maxHp=u.hp=u.def.hp*LO.hp0*(1+LO.hpK*k);G.locals.n++;}
+      z.locHold=true;
+      if(z.wall){z.drill=LO.drill;if(z.walled&&!z.gateU)makeGate(z);}
+      // (27.12) every post on the walls (or round the ring) manned from the first second
+      const FL=manLayout(z);if(FL){fortPosts(z);const cap=Math.min(FL.walls.length,fortCap(z));let n=0;
+        while(n<cap){const ok=LO.wallUnits.filter(t=>t[1]<=k+1e-6);let w=0;for(const t of ok)w+=t[2];let r=rnd()*w,pick=ok[0];for(const t of ok){r-=t[2];if(r<=0){pick=t;break;}}
+          const c=z.yard&&z.yard.length?cellCenter(z.yard[Math.floor(rnd()*z.yard.length)]):{x:z.x+(rnd()-.5)*z.r,z:z.z+(rnd()-.5)*z.r};
+          const u=spawnUnit(pick[0],LF,c.x,c.z);u.garrison=z.id;u.loc=z.id;u.maxHp=u.hp=u.def.hp*LO.hp0*(1+LO.hpK*k);G.locals.n++;n++;
+          if(!manNow(u,z)){u.alive=false;G.locals.n--;break;}}
+        z.loc.n+=n;}});}
+  // put a soldier on a post at once (the battle starts with the walls already manned)
+  function manNow(u,z){if(!manAt(u,z))return false;const m=u.man,P=m.pts[m.pts.length-1];setIdle(u);
+    u.x=u.lx=u.ax=P.x;u.z=u.lz=u.az=P.z;m.my=P.y;m.j=m.pts.length;m.ph='post';m.tw=null;u.inTower=false;u.ang=Math.atan2(u.z-z.z,u.x-z.x);return true;}
+  // what an army must clear before a base can be taken
+  const localsAt=z=>z.locN||0;
   // ---- horde mode (v25.0): the Mange. Rounds of creatures pour from the Starfall Pits (and from the Fallen Star itself when a
   // lane's Pits are gone) at the armies' bases; between rounds there is a short break and every surviving base pays out. ----
   function hordeInit(){const D=mapDef.horde,P=NF-1;
@@ -5482,6 +5533,7 @@ function createGame(opts){
     for(const u of G.units)if(u.garrison===z.id)u.garrison=null;
     if(old===null)airbaseAA(z);   // the first army to secure an Airbase finds its AA Emplacement manned and ready
     if(old!==null){F[old].aggro[f]+=zoneValue(z)*AG.zoneLoss;F[old].lostTo={f,zone:z.id,t:G.time};}
+    if(old===null&&z.loc&&!z.loc.paid){z.loc.paid=true;F[f].money+=z.loc.bounty;if(G.locals)G.locals.cleared++;if(!quiet)log(`${F[f].name} took ${z.name} from the Locals: a $${z.loc.bounty} bounty`,f);emit('locals','bounty',z,f,z.loc.bounty);}
     const verb=old===null?'secured':'captured';
     if(!quiet)log(`${F[f].name} ${verb} ${z.name}${old!==null?' from '+F[old].short:''}`,f);
     emit('zone',z,old,f);
@@ -5645,20 +5697,21 @@ function createGame(opts){
   const TRT=BALANCE.turrets,APR=BALANCE.apron;
   if(!TRT._thin){TRT._thin=1;const M=TRT.mounts.fortress;for(const q of M.sentry.concat(M.siege)){const r=fortThinPt(q[0],q[2],FORT_LAYOUT.k);q[0]=+r[0].toFixed(3);q[2]=+r[1].toFixed(3);}}   // follow the thinner walls
   // the turret mounts a base has at Drill level L: [{a,b,h (above the base floor),tier,la (local facing)}]
-  function turretMounts(z,L){const W=z.wall,out=[];L=L==null?(z.owner==null?1:(z.drill||1)):L;if(L<2||!W)return out;const cap=TRT.cap[z.type]||1;
+  function turretMounts(z,L){const W=z.wall,out=[];L=L==null?(zHold(z)==null?1:(z.drill||1)):L;if(L<2||!W)return out;const cap=TRT.cap[z.type]||1;
     if(W.light){for(const t of W.towers){if((t[4]||0)>L)continue;out.push({a:t[0],b:t[1],h:W.towerH+TRT.towerTop,tier:Math.min(L>=3?2:1,cap),la:Math.atan2(-t[3],-t[2])});}}
     else{const M=TRT.mounts[z.type];if(M){for(const m of M.sentry)out.push({a:m[0],b:m[2],h:m[1]*wallKY(z)+(z.type==='fortress'?TRT.lift.fort2:TRT.lift[2]),tier:Math.min(2,cap),la:-m[3]});
       if(L>=3)for(const m of M.siege)out.push({a:m[0],b:m[2],h:m[1]*wallKY(z)+TRT.lift[3],tier:Math.min(3,cap),la:-m[3]});}}
     return out;}
-  function placeTurret(z,i,m,hpK){const type='bt'+m.tier+(z.tspec[i]||''),p=wallWorld(z,m.a,m.b);const u=spawnUnit(type,z.owner,p.x,p.z);
+  function placeTurret(z,i,m,hpK){const type='bt'+m.tier+(z.tspec[i]||''),p=wallWorld(z,m.a,m.b);const u=spawnUnit(type,zHold(z),p.x,p.z);if(z.owner==null)u.loc=z.id;   // (27.12) a Locals turret holds the base like their troops
     u.x=u.lx=u.ax=p.x;u.z=u.lz=u.az=p.z;u.mountY=z.y+m.h;u.ang=(z.gate||0)+m.la;u.tzone=z.id;u.slot=i;if(hpK!=null)u.hp=u.maxHp*hpK;z.turrets[i]=u;return u;}
   // bring a base's turrets in line with its Drill level and specialisations; rebuild destroyed ones once the timer runs out
-  function syncTurrets(z,tick){z.turrets=z.turrets||[];z.tspec=z.tspec||[];z.trebT=z.trebT||[];if(z.owner==null)z.tbuild=null;const want=z.owner==null?[]:turretMounts(z);
+  function syncTurrets(z,tick){z.turrets=z.turrets||[];z.tspec=z.tspec||[];z.trebT=z.trebT||[];const ho=z.owner;if(z.owner==null)z.tbuild=null;const want=ho==null?[]:turretMounts(z);
     for(let i=0;i<Math.max(want.length,z.turrets.length);i++){const m=want[i],u=z.turrets[i];
       if(!m){if(u&&u.alive){u.alive=false;emit('turretGone',u);}z.turrets[i]=null;z.tspec[i]=null;z.trebT[i]=0;continue;}
       const type='bt'+m.tier+(z.tspec[i]||'');
-      if(u&&u.alive){if(u.f===z.owner&&u.type===type)continue;const k=u.f===z.owner?u.hp/u.maxHp:1;u.alive=false;emit('turretGone',u);placeTurret(z,i,m,k);continue;}
+      if(u&&u.alive){if(u.f===ho&&u.type===type)continue;const k=u.f===ho?u.hp/u.maxHp:1;u.alive=false;emit('turretGone',u);placeTurret(z,i,m,k);continue;}
       if(!u){placeTurret(z,i,m,null);continue;}}   // a new mount (Drill upgrade): the turret comes with it
+    if(z.owner==null)return;   // the Locals don't rebuild
     // destroyed turrets: nothing happens while the base is under attack; after `quiet` s of peace the crews put up scaffolding and
     // rebuild them one by one, the most powerful first
     const dead=[];want.forEach((m,i)=>{const u=z.turrets[i];if(u&&!u.alive)dead.push(i);});
@@ -5764,7 +5817,7 @@ function createGame(opts){
     airWarnTick();zepDownTick();if(GARL)garEcon();if(G.relays.length)relayTick();
     if(G.sectors.length)sectorTick();
     if(G.rush)rushTick();
-    for(const fac of F){
+    for(const fac of F){if(fac.id===LF)continue;   // the Locals keep no books
       let inc=0,hr=0,zn=0;
       for(const z of G.zones)if(z.owner===fac.id){const y=zoneYield(z);inc+=y.income;hr+=y.mp;zn++;}
       if(G.rush){if(allied(fac.id,G.rush.att))inc=inc*RU.attIncome+RU.attStipend*EC.incomeDiv;else inc=inc*RU.defIncome+(RU.defStipend+RU.defStipendSector*G.rush.sector)*EC.incomeDiv;}
@@ -5970,13 +6023,14 @@ function createGame(opts){
     for(const z of G.zones){
       if(z.owner!==null&&!hostile(z.owner,fac.id))continue;
       if(G.rush&&!rushOpen(z,fac.id))continue;   // Rush: only the current sector's objectives
+      if(z.owner===null&&z.locHold&&size<Math.min(z.locAll*LO.aiNeed,AIB.waveMax*.9))continue;   // (27.12) the AI waits for a big enough wave before it takes on the Locals
       const sp=nearestSpawn(fac,z.x,z.z);if(!sp)return null;
       const d=Math.hypot(sp.x-z.x,sp.z-z.z);
       let s=zoneValue(z)/(AIB.distBase+d/DS);
       const pf=fac.prefer||{};s*=(pf[z.type]||1)*(z.port&&pf.port?pf.port:1);   // each army's favourite kind of base
       if(z.sector!=null){const S=G.sectors[z.sector],n=S.zones.length;let mine=0;for(const zi of S.zones)if(G.zones[zi].owner===fac.id)mine++;
         if(n>1)s*=1+(SEC.aiComplete-1)*mine/(n-1);if(S.owner!=null&&S.owner!==fac.id)s*=SEC.aiBreak;}   // finish a sector; break a rival's
-      if(z.owner===null)s*=AIB.unclaimed;else s*=(AIB.aggroBase+fac.aggro[z.owner]/AIB.aggroDiv)*Math.pow((zc[z.owner]+1)/(avg+1),AIB.leaderExp); // gang up on the leader
+      if(z.owner===null)s*=AIB.unclaimed*(z.loc&&!z.loc.paid?LO.aiLure:1);else s*=(AIB.aggroBase+fac.aggro[z.owner]/AIB.aggroDiv)*Math.pow((zc[z.owner]+1)/(avg+1),AIB.leaderExp); // gang up on the leader
       const lt=fac.lostTo;
       if(lt&&G.time-lt.t<AIB.revengeWindow){
         if(lt.zone===z.id)s*=AIB.retake;               // take it back
@@ -6194,7 +6248,7 @@ function createGame(opts){
   function missileTarget(f){
     const fac=F[f],home=G.zones[G.home];
     const cands=[];
-    for(const u of G.units)if(u.alive&&hostile(u.f,f)&&!isAir(u)&&senses(f,u.x,u.z))cands.push(u);
+    for(const u of G.units)if(u.alive&&hostile(u.f,f)&&u.f!==LF&&!isAir(u)&&senses(f,u.x,u.z))cands.push(u);
     for(let i=cands.length-1;i>0&&cands.length>MSL.aiCandidates;i--){const j=Math.floor(rnd()*(i+1));[cands[i],cands[j]]=[cands[j],cands[i]];}
     const pts=cands.slice(0,MSL.aiCandidates).map(u=>({x:u.x,z:u.z}));
     for(const z of G.zones)if(z.owner!==null&&hostile(z.owner,f)){
@@ -6277,7 +6331,7 @@ function createGame(opts){
   const senses=(f,x,z)=>sees(f,x,z)||onRadar(f,x,z);
   const knowsPlot=(f,p)=>!FOG||!!((p.seen||0)&(1<<f));
   // what an army believes defends a base: live if it can see it, else the last sighting, else a full garrison
-  function knownDefence(f,z){if(z.owner===null)return 0;if(sees(f,z.x,z.z))return z.garN+z.defN;const k=z.intel&&z.intel[f];return k?k.gar+k.def:garrisonCap(z);}
+  function knownDefence(f,z){if(z.owner===null)return LF>=0?(z.garN+z.defN)*LO.aiK*(1+(z.loc?z.loc.k:0)*LO.hpK):0;if(sees(f,z.x,z.z))return z.garN+z.defN;const k=z.intel&&z.intel[f];return k?k.gar+k.def:garrisonCap(z);}
   const FHC=new Map();
   function hiddenInForest(o,f){if(!FOG||!treeCnt||!o.def||o.def.armor!=='inf'||o.def.static||allied(o.f,f))return false;const c=FHC.get(o.id);if(c&&G.time-c.t<.4)return c.v;
     let v=false;if(treesNear(o.x,o.z)>=TF.forestN){const k=o.type==='sniper'?TF.seenSniper:TF.seen;v=true;for(const u of G.units){if(!u.alive||!allied(u.f,f))continue;const r=u.def.vision*(u.visK||1)*k;if(Math.abs(u.x-o.x)<r&&Math.abs(u.z-o.z)<r&&(u.x-o.x)**2+(u.z-o.z)**2<r*r){v=false;break;}}}
@@ -6301,7 +6355,7 @@ function createGame(opts){
     if(home.owner!==0){G.over={win:false,reason:`${home.name} fell. Your army is scattered.`};emit('end',G.over);return;}
     if(opts.win==='hq'){
       // campaign battles end when every enemy fortress has fallen
-      if(G.factions.every(f=>allied(f.id,0)||G.zones.find(z=>z.home===f.id).owner!==f.id&&allied(G.zones.find(z=>z.home===f.id).owner,0)))
+      if(G.factions.every(f=>allied(f.id,0)||f.locals||G.zones.find(z=>z.home===f.id).owner!==f.id&&allied(G.zones.find(z=>z.home===f.id).owner,0)))
         {G.over={win:true,reason:`The enemy fortress has fallen. ${mapDef.name} is yours.`};emit('end',G.over);}
       return;
     }
@@ -6309,6 +6363,7 @@ function createGame(opts){
       G.over={win:true,reason:mode==='teams'?`Your team holds all ${G.zones.length} zones of ${mapDef.name}.`:`Every one of ${mapDef.name}'s ${G.zones.length} zones flies Militia green.`};emit('end',G.over);}
   }
 
+  if(LF>=0)localsInit();   // (27.12) late in the build: manning the walls needs the movement and wall code ready
   // ---- main tick ----
   const STEP=1/30;let acc=0,zoneT=0,visT=0,cleanT=0;
   // the end screen's timeline: each army's funds, money earned so far, kills and losses, every TL_EVERY s of battle. Earned counts

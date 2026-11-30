@@ -2,10 +2,50 @@
 (function(){
 'use strict';
 // Game version shown on the main menu. Bump it with every update.
-const GAME_VERSION={number:'27.6',name:'Driveways',date:'2026-11-29'};
+const GAME_VERSION={number:'27.14',name:'Crossroads',date:'2026-11-30'};
 // CHANGELOG: every editor (person or AI) adds an entry here for each update, newest first, and bumps GAME_VERSION.
 // Put the name of the person who asked for the change in `by` (shown next to the version). Older entries whose author wasn't recorded say 'Unrecorded'.
 const CHANGELOG=[
+  {v:'27.14',by:'Andrew',name:'Crossroads',date:'2026-11-30',changes:[
+    'Roads and intersections overhaul: Blender-baked weathered asphalt and curb-free feathered gravel shoulders, a 5-vertex cross-section (no ground poking through on hills), 3D vertex-welded intersections with curved outer white edge lines and stop bars on the right lane only, smoothed bends (no jack-knifes or city-wall overlaps), and self-loop and orphan stub cleanup.',
+    'Railroad crossings: grounded, with weathered-asphalt sloped approach ramps, solid double-sided ramp walls, right-lane stop bars, flush ballast joins, and height registration so trucks, cars and units drive smoothly up and over crossings instead of clipping through.',
+    'Remodeled the civilian crossover SUVs in Blender (body and trim locked at 1:1 scale, no floating parts, flush tinted glass, roof rack, fender flares, alloy wheels).',
+    'Enlarged Airbases: a 54 x 7 m runway with a Blender-baked slab and tire-skid texture, plus new Blender-modeled armored hangars and an air traffic control tower.',
+    'Added the Monumental Relay Spire landmark (modeled in Blender) outside Crossway on Great Clench, with a glowing cyan energy beam.',
+  ]},
+  {v:'27.13',by:'Andrew',name:'Clean Slate',date:'2026-11-30',changes:[
+    'Fixed the page closing while a battle loads, which kept breaking multiplayer starts. Every battle a page had played stayed in memory after it ended (the grass around the camera kept being re-scattered for every old battle, and the command bar kept a hold on it), so each new start, failed start or rejoin added the whole battle again until the page ran out of memory and closed. Leaving a battle now frees it completely.',
+  ]},
+  {v:'27.12',by:'Chris',name:'Hold the Walls',date:'2026-11-30',changes:[
+    'The Locals are far better defended. Every post on their walls (or round the ring at an open base) is manned from the first second, up to the full wall of a Garrison Drill III base (51 squads on a fortress), and their garrisons inside are about twice as big as before.',
+    'Their gates are shut: a walled base the Locals hold only opens to them, at the strongest gate there is. Knock it down (or wait until every one of them is dead) to get in. Once the last of them falls the gate swings open for whoever takes the base.',
+    'Each Locals soldier is a little less tough than before (85% health, plus up to 50% more at the farthest bases), and their wall troops don\'t get the drill\'s extra range.',
+    'The AI armies fight the Locals at an edge (more damage dealt to them and to their gates, less taken from them) and only march on a Locals base with an army big enough to take it, so they keep expanding: in a 30-minute test the AIs took the near towns and airbases in the first 10 minutes and the nearer fortresses by about 25.',
+  ]},
+  {v:'27.11',by:'Chris',name:'Locals',date:'2026-11-30',changes:[
+    'New: the Locals. In Skirmish and multiplayer land battles, every base nobody holds at the start (towns, cities, airbases, fortresses and empty HQs) is held by its own people: a third side that is hostile to every army. They defend their base and nothing else: they fight anything that comes close, chase a short way and go back home, and never attack, expand or build.',
+    'How tough they are depends on how far the base lies from the HQs: the nearest unclaimed bases hold a single squad, the farthest hold machine guns, rocket teams and armed pickups, all tougher than usual. Bases are graded Scattered, Armed or Entrenched; the grade shows on the base\'s map label and in its info panel.',
+    'A base can\'t be taken while any of its Locals still stand in or near its ring: clear them out, then move in as usual. Whoever takes it first gets a one-off cash bounty, bigger the tougher the base was. The AI armies have to fight their way through them too.',
+    'New models, built in Blender: desert raiders in robes and check head-wraps, arctic hunters in fur hats, parkas and goggles, and partisans in field jackets, beanies and scarves (two outfits each, an armband in the Locals\' colour), plus an old pickup technical with a shielded gun and a gunner in the bed, painted for each land.',
+    'Setup: a Locals switch on the Skirmish screen and in the multiplayer lobby (on by default). Rush, Horde and carrier battles are unchanged.',
+  ]},
+  {v:'27.10',by:'Andrew',name:'Back In',date:'2026-11-30',changes:[
+    'Multiplayer: rejoining works when you left a battle before it got going. A host whose screen closed while the other players were still loading the map could not get back in (the others waited two and a half minutes before letting the army go, and the rejoin gave up after 45 seconds). Now the army is handed back as soon as its own player asks for it, even if no turn has been played yet.',
+  ]},
+  {v:'27.9',by:'Andrew',name:'Road Works',date:'2026-11-29',changes:[
+    'Roads rebuilt: a weathered military asphalt surface baked in Blender (grit, tar seams, tyre wear and grimy kerbs), bends smoothed so wide roads no longer fold into dark triangles on tight turns, and every junction laid as one clean concrete pad whose corners curve round, with kerbs that sweep from one road into the next.',
+    'Railways rebuilt: crushed-stone ballast on a packed-earth bed, oiled timber sleepers with bolted tie plates and steel rails, and the track bed and its embankments kept off the asphalt wherever they meet a road.',
+    'Level crossings: where a railway crosses a road, an armoured concrete-and-steel deck carries the track across, with barriers and stop lines on the road and signal posts with twin flashing red lamps and a crossbuck.',
+  ]},
+  {v:'27.8',by:'Chris',name:'Closed Cliffs',date:'2026-11-29',changes:[
+    'Sea cliffs tie back into the land at the ends of each stretch: the last rock face folds down into the ground (and the sea floor) instead of ending in an open shell you could see through and under from some angles.',
+  ]},
+  {v:'27.7',by:'Chris',name:'Rough Seas',date:'2026-11-29',changes:[
+    'Sea cliffs fixed: the rock faces were drawn inside out. They now face the sea, their height follows the land behind them all along the coast (taller where the ground is high, lower where it drops away), and the top folds back and lies on the ground instead of standing above it, with broken rock and bare soil fading into the grass behind the edge. Rock detail no longer repeats from face to face, and the foot is darker where the sea wets it.',
+    'The water is rebuilt. The surface detail now has the same fine scale everywhere (swell, chop and ripples drifting different ways) instead of one stretched pattern, and the waves come from a grid that follows the camera: eight waves per map with their own directions and sizes, rising and falling in wandering sets so no two stretches of sea move alike. Colour runs from clear shallows to deep blue, the sky shows in the water at a low angle, and white water churns against the foot of the cliffs.',
+    'Sea spray: waves burst against the cliffs in sheets of spray and mist (a particle effect rendered in Blender), and a low wash of spray rises where the breakers reach the beaches. They come in sets along the coast near where you are looking.',
+    'Fixed the pale flat patches in the sea (wave crests showing through the fog of war, which now darkens the water itself), and the thin ice floes that showed as flat plates in arctic water are gone (the icebergs stay).',
+  ]},
   {v:'27.6',by:'Andrew',name:'Driveways',date:'2026-11-29',changes:[
     'Buildings across a road from their base get proper driveways: the base\'s paving and kerbs no longer run over the road. One driveway runs from the base to the edge of the road and another from the road on to the building, open to the road with no kerb between them, and the painted chevrons and building numbers stay off the asphalt.',
   ]},
@@ -2638,6 +2678,7 @@ window.UI_PREFS=window.UI_PREFS||{hpAlways:true};if(UI_PREFS.waterHi==null)UI_PR
   au.addEventListener('change',()=>{auto=au.checked;apply(auto?fit():+el.value);try{localStorage.setItem('ventora.ui',auto?'auto':el.value);}catch(e){}});}
 try{const v=JSON.parse(localStorage.getItem('ventora.setup')||'null');if(v&&MAPS[v.map]&&!MAPS[v.map].hidden&&Array.isArray(v.ai)){setup=v;const used=new Set();for(const a of setup.ai){a.p=Math.max(0,Math.floor(+a.p)||0)%POOL.length;while(used.has(a.p))a.p=(a.p+1)%POOL.length;used.add(a.p);}}}catch(e){}
 if(setup.fog===undefined)setup.fog=true;   // fog of war is on unless the player turned it off
+if(setup.locals===undefined)setup.locals=true;   // (27.11, Chris) the Locals hold the unclaimed bases unless the player turned them off
 // AI armies are listed as "Friendly AI n" (on your team) or "Enemy AI n", numbered within each side
 function aiLabels(ais,myTeam,teams){return ais.map(a=>{const P=POOL[a.p]||POOL[0];return {name:P.name,short:P.short};});}   // v23.92: armies go by their faction (and division)
 const DIFFS=[['easy','Easy'],['normal','Normal'],['hard','Hard']];
@@ -2699,7 +2740,7 @@ function renderSetup(){
       <canvas width="336" height="${Math.round(336*mp.H/mp.W)}" data-preview="${mp.id}"></canvas>
       <span class="mn">${mp.name}</span><span class="mm num">${mp.chaos?'new layout every battle':zonesTxt(mp)} · up to ${mp.maxPlayers} armies</span></button>`).join('');
   for(const c of $$('canvas[data-preview]'))fitPreview(c,c.dataset.preview===setup.map?prevVariant(MAPS[setup.map],setup.ai.length+1,setup.mode==='teams'?1+setup.ai.filter(a=>a.team===1).length:null):MAPS[c.dataset.preview]);
-  $('#fogChk').checked=!!setup.fog;
+  $('#fogChk').checked=!!setup.fog;$('#locChk').checked=setup.locals!==false;
   $$('#modeSeg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===setup.mode)));
   dedupeColors();
   const teams=setup.ai.length+1;
@@ -2847,6 +2888,7 @@ $('#mapCards').addEventListener('click',e=>{const b=e.target.closest('[data-map]
   if(MAPS[setup.map].chaos&&was!==setup.map){setup.mode='teams';setCount(15);setup.ai.forEach((a,i)=>{a.team=i<7?1:2;});dedupeColors();}
   setCount(setup.ai.length);renderSetup();});
 $('#fogChk').addEventListener('change',e=>{setup.fog=e.target.checked;});
+$('#locChk').addEventListener('change',e=>{setup.locals=e.target.checked;});
 $('#modeSeg').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b)return;setup.mode=b.dataset.mode;defaultTeams();renderSetup();});
 $('#armyRows').addEventListener('click',e=>{
   const sw=e.target.closest('[data-color]');
@@ -2949,7 +2991,7 @@ function endTimeline(d){const box=$('#endTl');if(!d||!d.tl||d.tl.length<2||!d.pl
 function startGame(){
   if(validate())return;
   try{localStorage.setItem('ventora.setup',JSON.stringify(setup));}catch(e){}
-  bootWith({map:setup.map,mapSeed:1+Math.floor(Math.random()*2e9),mode:setup.mode,fog:!!setup.fog,playerColor:paletteFor(colorOf('you')),ai:setup.ai.map((a,i)=>Object.assign({p:a.p,team:setup.mode==='teams'?a.team:0,color:paletteFor(colorOf(i)),diff:a.diff||'normal'},aiLabels(setup.ai,1,setup.mode==='teams')[i]))});
+  bootWith({map:setup.map,mapSeed:1+Math.floor(Math.random()*2e9),mode:setup.mode,fog:!!setup.fog,locals:setup.locals!==false,playerColor:paletteFor(colorOf('you')),ai:setup.ai.map((a,i)=>Object.assign({p:a.p,team:setup.mode==='teams'?a.team:0,color:paletteFor(colorOf(i)),diff:a.diff||'normal'},aiLabels(setup.ai,1,setup.mode==='teams')[i]))});
 }
 // carrier battle (skirmish): 1 v 1, or 3 v 3 with two allied AI carriers. The AI armies are picked at random from the pool.
 function startCarrierBattle(n){
@@ -3139,6 +3181,7 @@ const REJOIN={
   strMax:1000,        // longest single string in presence
   resendMs:4000,      // send a history chunk again if the rejoining player hasn't taken it
   waitMs:45000,       // give up asking to rejoin after this long without an answer (v25.89: 45 s, the other side may be catching up)
+  askedMs:1500,       // (v27.10) ms an army's old screen must be gone before its own player, asking to rejoin, gets it back (not dropAfter/loadGrace)
   frameMs:28,         // how long each frame may spend fast-forwarding
   catchMs:60,         // (v25.94) ... while catching up after a rejoin (the picture is only drawn now and then meanwhile)
   holdWithin:400,     // (v25.94) turns: once a rejoining player's replay is this close, the player in charge holds the battle until they're back
@@ -3283,7 +3326,7 @@ function cleanLobby(L){
   const ai=(Array.isArray(L.ai)?L.ai:[]).slice(0,16).map(a=>({p:Math.max(0,Math.min(POOL.length-1,Math.floor(Number(a&&a.p))||0)),team:team(a&&a.team),color:col(a&&a.color),diff:a&&['easy','normal','hard'].includes(a.diff)?a.diff:'normal'}));
   if(!humans.length)return null;
   const cv=MAPS[L.map].carrier;   // a carrier battle has no fog
-  return {id:L.id,rev:Math.floor(Number(L.rev))||1,map:L.map,mode:L.mode==='teams'?'teams':'ffa',fog:cv?false:L.fog!==false,humans,ai,started:!!L.started,seed:Math.floor(Number(L.seed))||1,tod:TOD_KEYS.includes(L.tod)?L.tod:'auto'};
+  return {id:L.id,rev:Math.floor(Number(L.rev))||1,map:L.map,mode:L.mode==='teams'?'teams':'ffa',fog:cv?false:L.fog!==false,locals:L.locals!==false,humans,ai,started:!!L.started,seed:Math.floor(Number(L.seed))||1,tod:TOD_KEYS.includes(L.tod)?L.tod:'auto'};
 }
 async function mpLeaveRoom(){
   if(MP.offPeers){MP.offPeers();MP.offPeers=null;}
@@ -3316,7 +3359,7 @@ $('#mpCreate').onclick=async()=>{
   MP.g=g;MP.gid=gid;MP.host=true;
   const me=await waitMe(g);if(!me){$('#mpStatus').textContent='Could not connect to the lobby. Try again.';mpLeaveRoom();return;}
   MP.me=me;const myBy=(g.peers().find(p=>p.sameTab)||{}).by||null;
-  MP.L={id:gid,rev:1,map:'fourcrowns',mode:'ffa',fog:true,humans:[{peer:me,by:myBy,color:COLORS[0].css,team:1,ready:false,v:GAME_VERSION.number}],ai:[],started:false,seed:1,tod:TOD_KEYS.includes(window.ENV_TOD)?window.ENV_TOD:'auto'};
+  MP.L={id:gid,rev:1,map:'fourcrowns',mode:'ffa',fog:true,locals:true,humans:[{peer:me,by:myBy,color:COLORS[0].css,team:1,ready:false,v:GAME_VERSION.number}],ai:[],started:false,seed:1,tod:TOD_KEYS.includes(window.ENV_TOD)?window.ENV_TOD:'auto'};
   if(myBy)wantNames([myBy]);
   MP.offPeers=g.onPeers(ch=>hostSync(ch.peers));
   show('lobbyScreen');hostPublish();
@@ -3377,7 +3420,7 @@ function renderLobby(){
     for(const c of $$('canvas[data-lpreview]'))fitPreview(c,c.dataset.lpreview===L.map?prevVariant(MAPS[L.map],L.humans.length+L.ai.length,tm):MAPS[c.dataset.lpreview]);}
   const CVL=!!m.carrier;
   $$('#lobMode button').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.mode===L.mode));b.disabled=!host;});
-  $('#lobFog').checked=L.fog;$('#lobFog').disabled=!host||CVL;$('#lobTod').value=L.tod||'auto';$('#lobTod').disabled=!host;
+  $('#lobFog').checked=L.fog;$('#lobFog').disabled=!host||CVL;$('#lobLoc').checked=L.locals!==false;$('#lobLoc').disabled=!host||CVL;$('#lobTod').value=L.tod||'auto';$('#lobTod').disabled=!host;
   $('#lobWin').textContent=CVL?(L.mode==='teams'?'Win: blow up every enemy carrier (knock out its shields and parts, breach its armour, destroy the reactor). Each team sails one carrier; each player commands a section of it.':'Win: be the last carrier afloat. Every army commands its own carrier; they start round the sea as the sides of a polygon (3 a triangle, 4 a square, 5 a pentagon, 6 a hexagon).'):'Win: your side holds every zone. A player whose HQ falls is out.';
   const teams=Math.max(2,total),teamSel=(cls,i,t,can)=>`<select class="${cls}" data-i="${i}" aria-label="Team" ${can?'':'disabled'}>${Array.from({length:teams},(_,k)=>`<option value="${k+1}" ${t===k+1?'selected':''}>Team ${k+1}</option>`).join('')}</select>`;
   let rows='';
@@ -3427,6 +3470,7 @@ $('#lobMaps').addEventListener('click',e=>{const b=e.target.closest('[data-map]'
   bumpRev();hostPublish();});
 $('#lobMode').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b||!MP.host||MP.L.mode===b.dataset.mode)return;MP.L.mode=b.dataset.mode;bumpRev();hostPublish();});
 $('#lobFog').addEventListener('change',e=>{if(!MP.host)return;MP.L.fog=e.target.checked;bumpRev();hostPublish();});
+$('#lobLoc').addEventListener('change',e=>{if(!MP.host)return;MP.L.locals=e.target.checked;bumpRev();hostPublish();});   // (27.11) the Locals on or off: everyone readies up again
 $('#lobTod').addEventListener('change',e=>{if(!MP.host||!MP.L)return;MP.L.tod=TOD_KEYS.includes(e.target.value)?e.target.value:'auto';hostPublish();});   // cosmetic: nobody has to ready up again
 $('#lobRows').addEventListener('change',e=>{const el=e.target,i=+el.dataset.i,L=MP.L;if(!L)return;
   if(el.classList.contains('hTeam')){const h=L.humans[i];if(!h||h.peer!==MP.me)return;   // your own team: choosing it un-readies you
@@ -3581,7 +3625,7 @@ function bootMP(L,me,opt){
   if(MPD.offRx)MPD.offRx();MPD.offRx=MP.g.onPeers(ch=>{try{mpRx(ch.peers);}catch(e){}});$('#mpRepRow').hidden=false;$('#mpRepMsg').textContent='';
   bootNote({map:L.map,mp:1});window.ENV_TOD=L.tod||'auto';   // the lobby's sky for everyone; this browser's own choice comes back after the build
   const bt0=performance.now();
-  try{bootWith({map:CVB?carrierSea(L):L.map,mode:L.mode,fog:CVB?false:L.fog,rngSeed:L.seed,humans,ai,me,net,multiplayer:true,rejoin:!!opt.rejoin,carrierBattle:CVB?L.humans.length+L.ai.length:undefined});}
+  try{bootWith({map:CVB?carrierSea(L):L.map,mode:L.mode,fog:CVB?false:L.fog,locals:!CVB&&L.locals!==false,rngSeed:L.seed,humans,ai,me,net,multiplayer:true,rejoin:!!opt.rejoin,carrierBattle:CVB?L.humans.length+L.ai.length:undefined});}
   catch(e){mpIssue('buildErr',String(e&&(e.stack||e.message)||e).slice(0,900),true);throw e;}
   finally{window.ENV_TOD=myTod;}
   mpLog('built',Math.round(performance.now()-bt0));
@@ -3687,7 +3731,7 @@ function bootSpec(L,sp){
   const net=makeSpecNet(MP.g,L,humans.map(h=>h.name),{hist:sp.hist,histEnd:sp.histEnd,peerOf:sp.peerOf,myPeer:MP.me});
   const CVB=!!MAPS[L.map].carrier,myTod=window.ENV_TOD;
   bootNote({map:L.map,mp:1});window.ENV_TOD=L.tod||'auto';
-  try{bootWith({map:CVB?carrierSea(L):L.map,mode:L.mode,fog:CVB?false:L.fog,rngSeed:L.seed,humans,ai,me:0,net,multiplayer:true,spectate:true,carrierBattle:CVB?L.humans.length+L.ai.length:undefined});}
+  try{bootWith({map:CVB?carrierSea(L):L.map,mode:L.mode,fog:CVB?false:L.fog,locals:!CVB&&L.locals!==false,rngSeed:L.seed,humans,ai,me:0,net,multiplayer:true,spectate:true,carrierBattle:CVB?L.humans.length+L.ai.length:undefined});}
   finally{window.ENV_TOD=myTod;}
 }
 $('#mpWatch').addEventListener('click',e=>{const b=e.target.closest('[data-watch]');if(!b||!MP.room||MP.busyMsg)return;b.disabled=true;mpSpectate(b.dataset.watch);});
@@ -3762,7 +3806,7 @@ function makeNet(g,L,me,names,opt){
     }
     if(RJ&&myBack==null||RJ&&histEnd<myBack)takeHistory();
     if(inCharge()){
-      for(let s=0;s<H;s++){if(s===me||isOut(s)||!lostAt[s]||Date.now()-lostAt[s]<(seen[s]?REJOIN.dropAfter:REJOIN.loadGrace))continue;
+      for(let s=0;s<H;s++){if(s===me||isOut(s)||!lostAt[s]||Date.now()-lostAt[s]<(askedBack(s)?REJOIN.askedMs:seen[s]?REJOIN.dropAfter:REJOIN.loadGrace))continue;
         const keys=Object.keys(recv[s]).map(Number),prev=drop[s];
         if(prev&&prev.back!=null&&turn<prev.back+D)continue;   // someone just let back in: wait until everyone is past their return
         drop[s]={e:(prev?prev.e:0)+1,at:Math.max(D,prev&&prev.back!=null?prev.back:0,keys.length?Math.max(...keys)+1:0),back:null,peer:null};publish(true);}
@@ -3799,6 +3843,13 @@ function makeNet(g,L,me,names,opt){
     g.presence(patch).catch(()=>{});
   }
   // ---- in charge: send a rejoining player the battle so far, then let them back in ----
+  // (v27.10, Andrew: "I cannot join this multiplayer game that I hosted") the army's own player asks for it back from a new screen
+  // while its old screen is gone: drop it now instead of waiting out dropAfter, or loadGrace for a screen never heard from (a host
+  // who left while the others were still building the map waited 150 s, and the rejoin gave up after 45)
+  function askedBack(s){const owner=L.humans[s]&&L.humans[s].by;if(!owner)return false;
+    for(const p of peers){const r=p.presence&&p.presence.rj;if(p.sameTab||!r||typeof r!=='object'||p.by!==owner||p.peer===peerOf[s])continue;
+      if((Array.isArray(r.s)?r.s:[r.s]).map(Number).includes(s))return true;}
+    return false;}
   function seatFor(p,r){
     const want=(Array.isArray(r.s)?r.s:[r.s]).map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<H&&n!==me);
     for(const s of want){const d=drop[s];if(!d)continue;
@@ -3821,8 +3872,8 @@ function makeNet(g,L,me,names,opt){
       if(w)req={p:w.p,r:w.r,s:-1};}
     if(!req){if(serving){serving=null;g.presence({hx:null}).catch(()=>{});}return;}
     const {p,r,s}=req,n=Math.max(0,Math.floor(Number(r.n))||0),at=Math.floor(Number(r.r));
-    if(s>=0&&isOut(s)&&n>0&&Number.isInteger(at)&&at>=turn-REJOIN.acceptWithin){setBack(s,turn+D+REJOIN.backMargin,p.peer);publish(true);}
-    if(n>=histEnd)return;   // they have everything played so far; more goes out as it's played
+    if(s>=0&&isOut(s)&&(n>0||at>=0)&&Number.isInteger(at)&&at>=turn-REJOIN.acceptWithin){setBack(s,turn+D+REJOIN.backMargin,p.peer);publish(true);}   // (v27.10) at >= 0: their screen is built (no history to take when no turn has been played)
+    if(n>=histEnd&&!(s>=0&&n===0&&!(at>=0)))return;   // they have everything played so far; more goes out as it's played (v27.10: none played yet, still send the battle's settings)
     if(serving&&serving.peer===p.peer&&serving.f===n&&performance.now()-serving.at<REJOIN.resendMs)return;
     if(building)return;building=true;
     buildChunk(n,s,p.peer,r.z===1).then(hx=>{building=false;if(left||!hx)return;serving={peer:p.peer,f:n,at:performance.now()};
@@ -4369,7 +4420,7 @@ $('#againBtn').onclick=()=>{
   if(cfg&&cfg.carrierBattle){if(game&&!game.G.over){game.setPaused(false);show(null);return;}startCarrierBattle(cfg.carrierBattle);return;}
   setupFromCfg();startGame();};
 $('#menuBtn').onclick=quitToMenu;
-function setupFromCfg(){if(cfg)setup={map:cfg.map,mode:cfg.mode,fog:!!cfg.fog,playerColor:cfg.playerColor&&cfg.playerColor.css!==SIM.PLAYER_FACTION.css?cfg.playerColor.css:null,
+function setupFromCfg(){if(cfg)setup={map:cfg.map,mode:cfg.mode,fog:!!cfg.fog,locals:cfg.locals!==false,playerColor:cfg.playerColor&&cfg.playerColor.css!==SIM.PLAYER_FACTION.css?cfg.playerColor.css:null,
   ai:cfg.ai.map(a=>({p:a.p,team:a.team||2,color:a.color&&a.color.css!==POOL[a.p].css?a.color.css:null}))};}
 addEventListener('keydown',e=>{
   if(e.key!=='Escape')return;

@@ -16,7 +16,7 @@ Written by Claude at the end of a long session with Andrew. Read this first, the
   files (and any new upload-store files into `web/live/_blob/`) into Andrew's clone, update `web/live/VERSION` and the "Current copy"
   line in `web/live/README.md`; Andrew commits "<version> <name>" and tags v<version>. web/live = the artifact as published plus
   `_blob/` (the asset store), served with `python -m http.server` from web/live. First copy: 26.93 (2026-11-29, 629 files, ~200 MB).
-  Current copy: 27.6. Antigravity edits web/live locally while it playtests: before overwriting a file there, diff it against the
+  Current copy: 27.10. Antigravity edits web/live locally while it playtests: before overwriting a file there, diff it against the
   last published copy and keep any unpublished edits (26.96: its city-kit line went to patches/citykit_wip_reapply.py; its
   models.js changes were left in place). Antigravity's patch scripts are written against the version it pulled: rebase them onto
   live (26.96: roads_patch.py -> roads2_patch.py).
@@ -112,6 +112,56 @@ see-through holes fixed · 26.79 Construction Rover rebuilt · 26.80 Medium AA (
   chevrons/zebra/number stay off the asphalt. Core ground (walls, courtyard, forecourt) and city blocks unchanged. Test hooks
   game._inf() (INF.z[id].stat = {rd, open}), game._roadL(x,z). Tests: tests/driveshot.js (finds every building whose line to its
   base crosses a road and shoots it; env CAMD, PITCH, ONLY, OFF).
+· 27.7 Rough Seas, 27.8 Closed Cliffs (Chris): sea cliffs face the sea and tie back into the land, rebuilt water (camera-following
+  wave grid, eight wave trains, depth colour), sea spray (fx/spray_c.webp, new published file), no ice plates.
+· 27.9 Road Works (roads279_merge.py): Antigravity's road and railway rework, committed to GitHub as 4859b67 "roads" on top of 27.6
+  (battle.js +362/-80, index.html, tex/road_asph_c.jpg, road_asph_n.jpg, road_pad_c.jpg: Blender-baked asphalt, junction pad and
+  normal map), merged onto Chris's 27.8 with git merge-file (base 27.6, ours live 27.8, theirs the roads commit): no conflicts.
+  Weathered asphalt with road-aligned UVs, smoothed bends, junction hubs with trimmed arms, curved corner fillets and curved kerbs,
+  railway ballast/earth bed, sleepers with tie plates and I-beam rails kept off the asphalt, level crossings with an armoured deck,
+  barriers, stop lines and signal posts. The 27.6 driveway code (RKERB, rkerbRefresh, INF.gaps) is kept and still opens the road
+  kerb at driveways. Antigravity's road WIP should be sent through GitHub like this (commit, then ask for the merge).
+· 27.10 Back In (rejoin_patch.py, from Andrew's artifact comment "I cannot join this multiplayer game that I hosted"): the crash
+  reports (asset store, application/json, kind dawgs-mp-report) for battle wrls61v9 showed the host's screen left while the other
+  two were still building Great Clench, before they had seen it. The player in charge only answers a rejoin for a dropped army,
+  and an army never seen is dropped after REJOIN.loadGrace (150 s) while the rejoin gives up after waitMs (45 s); with histEnd 0 it
+  never answered at all. Now askedBack(s) (the army's own account asking from a new peer while the old one is gone) drops it after
+  REJOIN.askedMs (1.5 s), serve() sends the f=0 settings chunk even with no history, and setBack accepts n>0 || r>=0.
+  Test: tests/rejointest.js drives makeNet with a fake room (needs a test copy of menus.js exposing window.__mpT, see the test's
+  header): 27.9 no answer in 20 s, 27.10 back in within seconds, with and without turns played. Publishing a new version appears to
+  reload open pages (a crash report shows a 27.8 battle dying at the moment 27.9 went live).
+· 27.11 Locals / 27.12 Hold the Walls (Chris): a third, hostile side holding every unclaimed base in Skirmish and multiplayer land
+  battles (tex/locals/locals.js, tex/marine/loc*, l[ADT]_allL_*, tex/veh/lt[ADT]_v_*; a Locals switch on the Skirmish and lobby screens).
+· 27.13 Clean Slate (leak_patch.py, from Andrew's crash notes: Great Clench multiplayer, "the page itself closed" while loading).
+  Every battle a page played stayed in memory (crash reports: one player 705 -> 1304 -> 2082 -> 2889 MB, battle after battle, until
+  the page died loading the next). What held them, found with tests/retainers.js (heap snapshot, shortest paths from the GC roots to
+  each THREE.Scene, minified name Ts): the ground-cover scatter's setInterval (never stopped), a ResizeObserver on #cardGrid, the
+  unit-picture queue (TQ) still rendering, window.* hooks (__sprayTick, __fireTick, __jetTick, __JETS, __sandK, __wildK, __wildScare,
+  __rkPosts, __roadCF, __counters, __apronJobs, __SETP, __pf, __dc, __fol, __kerbTex, ovlMesh, groundY, unitGround, dawgsR's battle
+  objects), the page's buttons' el.onclick handlers (only the newest battle reassigns them), and accessors made inside bootGame (zone
+  ring material .color/.opacity, `get G`, `get cam`, `get n`): V8 keeps accessors in hidden-class data the whole page shares (one was
+  reached through the menu backdrop's shadow-map material). Now: timers and observers stop with `alive`; destroy() calls LETGO(),
+  which nulls those hooks and puts back the on* handlers the battle set (snapshot ONS taken at boot; only functions whose source is
+  inside bootGame are touched); the accessors live outside bootGame (__ZSEL_ACC) or are plain properties. `alive`/KILL are declared
+  before the boot's try, and a battle that throws while building is torn down the same way (catch: LETGO, AC.abort, renderer dispose
+  and a fresh #gl canvas), where it used to stay for good.
+  Tests: tests/leakprobe.js (Devtest battles in one page, GC, count scenes/meshes; releases its inspector handles, which otherwise
+  keep objects alive and inflate the count): 27.12 kept 2 scenes and ~4,600 meshes per battle (+20-24 MB each on Devtest; far more
+  on Great Clench), 27.13 is flat (1 scene = the menu backdrop, 35-40 MB). tests/retainers.js (BATTLES=3 QUITWAIT=15000; WEAK=1 also
+  traces weakly held ones): 1 live scene after 3 battles. tests/failtest.js (Devtest whose build throws, then a normal one): 27.12
+  2 -> 5 scenes, 27.13 1 -> 1, and the next battle works. When a new leak path appears, run retainers.js and fix the top path.
+  Clone: Antigravity's uncommitted airbase work (index.html, js/battle.js, js/sim.js, js/models.js, data/airbase-data.js,
+  data/spire-data.js, tex/rwy_asph_*, tex/road_shld_*) was kept: 27.11-27.13 were three-way merged into those files (base 27.10,
+  no conflicts; models.js kept in CRLF), and the merged copy passes the quick test.
+· 27.14 Crossroads (Antigravity's work from the clone, published by ag2714_build.py): roads and intersections overhaul, grounded
+  railroad crossings with ramps, remodeled crossover SUVs (models.js carBody/carTrim), enlarged airbases (sim.js airbase compound,
+  54 x 7 m runway, data/airbase-data.js hangars and control tower), the Relay Spire on Great Clench (data/spire-data.js).
+  The version was at 508 published files and a version holds at most 511, so the four new textures (tex/road_shld_c.png,
+  road_shld_n.jpg, tex/rwy_asph_c.jpg, rwy_asph_n.jpg) went to the upload store and js/assets.js maps them (web/live/_blob/<id>);
+  the copies under web/live/tex/ are no longer published. Room left: 1 published file. Put further new assets in the store.
+  Leak check (tests/retainers.js) found window.__abMesh (the airbase builder, a function made inside the battle) holding the last
+  battle: it, __roadShldMat and __asphPadMat are now released in LETGO(); __abCache and __rwyMat stay (shared caches, no closures).
+  Great Clench, 4 armies, software GL: builds without errors, heap about the same as 27.13 (812 vs 836 MB).
 
 ## Open items / ideas
 - Crossway's great wall has one gate; offered more gates. Rover boom reads greyish in snowy light (texture is sand).
