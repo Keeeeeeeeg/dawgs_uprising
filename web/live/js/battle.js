@@ -5354,16 +5354,42 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
     if(DESERT){c.fillStyle='rgba(190,160,120,.16)';for(let k=0;k<140;k++)c.fillRect(r()*w,r()*h,4+r()*10,2+r()*4);}   // blown sand
     const img=c.getImageData(0,0,w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const e=Math.min(x,w-1-x)/(w*.07),a=Math.max(0,Math.min(1,e+(r()-.5)*.35));img.data[(y*w+x)*4+3]=a*255|0;}
     c.putImageData(img,0,0);},[1,1]);
-  // (v24.3) the railway embankment's sides: packed gravel and loose ballast stones, tinted to the ground (sandier in the desert, frosted in the snow)
-  const gravelTex=canvasTex(128,128,(c,w,h)=>{const base=DESERT?[150,128,98]:ARCTIC?[150,150,148]:[110,104,94],r=rng(31);c.fillStyle=`rgb(${base})`;c.fillRect(0,0,w,h);
-    for(let i=0;i<2600;i++){const k=.55+r()*.75,s2=.6+r()*2.2;c.fillStyle=`rgb(${base[0]*k|0},${base[1]*k|0},${base[2]*k*.97|0})`;c.beginPath();c.ellipse(r()*w,r()*h,s2,s2*(.55+r()*.4),r()*3,0,6.3);c.fill();}
-    for(let i=0;i<500;i++){c.fillStyle=`rgba(255,255,255,${.06+r()*.1})`;c.beginPath();c.arc(r()*w,r()*h,.5+r()*.8,0,6.3);c.fill();}   // glints on the stone tops
-    for(let i=0;i<260;i++){c.fillStyle=`rgba(20,16,10,${.15+r()*.2})`;c.beginPath();c.arc(r()*w,r()*h,.6+r()*1.2,0,6.3);c.fill();}},[1,1]);   // gaps between stones
-  const bedTex=canvasTex(64,64,(c,w,h)=>{c.fillStyle='#7c766c';c.fillRect(0,0,w,h);const r=rng(10);
-    for(let i=0;i<900;i++){const g=80+r()*110|0;c.fillStyle=`rgb(${g},${g-4},${g-10})`;c.beginPath();c.ellipse(r()*w,r()*h,.8+r()*1.6,.6+r()*1.1,r()*3,0,6.3);c.fill();}
-    const img=c.getImageData(0,0,w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const e=Math.min(x,w-1-x)/(w*.12),a=Math.max(0,Math.min(1,e+(r()-.5)*.4));img.data[(y*w+x)*4+3]=a*255|0;}
+  // (v27.1) Halo-style crushed granite ballast + packed dirt/earth verge for railway beds and embankment slopes
+  const gravelTex=canvasTex(256,256,(c,w,h)=>{const base=DESERT?[138,116,88]:ARCTIC?[132,134,132]:[94,86,74],r=rng(31);
+    c.fillStyle=`rgb(${base})`;c.fillRect(0,0,w,h);
+    // dark earth/sub-ballast patches
+    for(let i=0;i<60;i++){const d=r()<.5?-18:14;c.fillStyle=`rgba(${base[0]+d},${base[1]+d},${base[2]+d},.28)`;c.beginPath();c.ellipse(r()*w,r()*h,10+r()*22,8+r()*18,r()*3,0,6.3);c.fill();}
+    // layered angular crushed rock stones + crevice shadows + sunlit top facets
+    for(let i=0;i<3600;i++){const x=r()*w,y=r()*h,rx=1.2+r()*2.6,ry=rx*(.55+r()*.42),ang=r()*3.14,k=.48+r()*.78;
+      c.fillStyle='rgba(14,12,10,.36)';c.beginPath();c.ellipse(x+.8,y+.8,rx,ry,ang,0,6.3);c.fill();
+      c.fillStyle=`rgb(${Math.min(255,base[0]*k)|0},${Math.min(255,base[1]*k*.98)|0},${Math.min(255,base[2]*k*.95)|0})`;c.beginPath();c.ellipse(x,y,rx,ry,ang,0,6.3);c.fill();}
+    for(let i=0;i<700;i++){c.fillStyle=`rgba(235,230,220,${.08+r()*.12})`;c.beginPath();c.arc(r()*w,r()*h,.6+r()*1.1,0,6.3);c.fill();}},[1,1]);
+  const bedTex=canvasTex(256,256,(c,w,h)=>{const r=rng(10);
+    const dirt=DESERT?[154,128,96]:ARCTIC?[122,126,128]:[92,78,58];
+    const rock=DESERT?[128,114,94]:ARCTIC?[124,126,128]:[88,84,78];
+    // outer packed earth/dirt verge + inner crushed ballast rock bed
+    c.fillStyle=`rgb(${dirt})`;c.fillRect(0,0,w,h);
+    const bg=c.createLinearGradient(0,0,w,0);
+    bg.addColorStop(0,`rgb(${dirt})`);bg.addColorStop(.18,`rgb(${dirt})`);bg.addColorStop(.26,`rgb(${rock})`);
+    bg.addColorStop(.74,`rgb(${rock})`);bg.addColorStop(.82,`rgb(${dirt})`);bg.addColorStop(1,`rgb(${dirt})`);
+    c.fillStyle=bg;c.fillRect(0,0,w,h);
+    // earth grit along shoulders
+    for(let i=0;i<1600;i++){const x=r()<.5?r()*w*.24:w*.76+r()*w*.24,y=r()*h,k=.65+r()*.55;
+      c.fillStyle=`rgba(${dirt[0]*k|0},${dirt[1]*k|0},${dirt[2]*k|0},.65)`;c.fillRect(x,y,1.5+r()*2.5,1.5+r()*2.5);}
+    // chunky crushed granite ballast stones across the track bed
+    for(let i=0;i<4200;i++){const u=.14+r()*.72,x=u*w,y=r()*h,rx=1.2+r()*2.5,ry=rx*(.55+r()*.42),ang=r()*3.14;
+      const edge=Math.min((u-.14)/.12,(.86-u)/.12);if(edge<1&&r()>edge)continue;
+      const k=.46+r()*.82,cr=rock[0]*k|0,cg=rock[1]*k*.98|0,cb=rock[2]*k*.95|0;
+      c.fillStyle='rgba(12,10,8,.4)';c.beginPath();c.ellipse(x+.8,y+.8,rx,ry,ang,0,6.3);c.fill();
+      c.fillStyle=`rgb(${cr},${cg},${cb})`;c.beginPath();c.ellipse(x,y,rx,ry,ang,0,6.3);c.fill();}
+    // weathered oiled-rust grime strip down the centre between the rails
+    const cg=c.createLinearGradient(w*.32,0,w*.68,0);
+    cg.addColorStop(0,'rgba(24,18,12,0)');cg.addColorStop(.5,'rgba(26,18,12,.38)');cg.addColorStop(1,'rgba(24,18,12,0)');
+    c.fillStyle=cg;c.fillRect(w*.32,0,w*.36,h);
+    // soft organic verge fade at outer edges
+    const img=c.getImageData(0,0,w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const e=Math.min(x,w-1-x)/(w*.13),a=Math.max(0,Math.min(1,e+(r()-.5)*.38));img.data[(y*w+x)*4+3]=a*255|0;}
     c.putImageData(img,0,0);},[1,1]);
-  for(const t of [roadTex,bedTex]){t.wrapS=t.wrapT=THREE.RepeatWrapping;}
+  for(const t of [roadTex,bedTex,gravelTex]){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;}
   const ribbonMesh=(pts,w,tex,lift,rep,ord,yf)=>{yf=yf||surfH;const P=[],U=[],I=[];let n=0,acc=0;   // pts: [{x,z,ang}] along the line
     for(let k=0;k<pts.length;k++){const p=pts[k];if(k)acc+=Math.hypot(p.x-pts[k-1].x,p.z-pts[k-1].z);const nx=-Math.sin(p.ang),nz=Math.cos(p.ang);
       for(const sd of [-1,1]){const x=p.x+nx*sd*w/2,z=p.z+nz*sd*w/2;P.push(x,Math.max(yf(x,z),yf(x+.7,z),yf(x-.7,z),yf(x,z+.7),yf(x,z-.7))+lift,z);U.push(sd<0?0:1,acc/rep);}   // (v25.14) never dips under a terrain chord
@@ -5396,7 +5422,7 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
     // one is not laid twice (its run ends where it joins), crossings and T-junctions get one concrete pad with no kerbs or posts across
     // the lanes, solid amber centre lines (double on a highway) that stop at white stop bars; dirt tracks and editor overpasses as in 26.94
     const POSTS=[],HWYW=6.2,RUNS=[],RGRID=new Map(),RGK=(i,j)=>i*100003+j,RCELL=12,rw=rt=>rt==='highway'?12.4:HWYW;
-    const roadY=(x,z)=>Math.max(surfH(x,z),surfH(x+.7,z),surfH(x-.7,z),surfH(x,z+.7),surfH(x,z-.7))+.08;
+    const roadY=(x,z)=>Math.max(surfH(x,z),surfH(x+.85,z),surfH(x-.85,z),surfH(x,z+.85),surfH(x,z-.85))+.12;
     const pY=(p,x,z)=>p.y!=null?p.y+.08:roadY(x,z);   // an editor overpass rides its own deck height
     const segDist=(px,pz,s)=>{const dx=s.bx-s.ax,dz=s.bz-s.az;let t=((px-s.ax)*dx+(pz-s.az)*dz)/(dx*dx+dz*dz||1);t=Math.max(0,Math.min(1,t));return Math.hypot(px-(s.ax+dx*t),pz-(s.az+dz*t));};
     const addSegToGrid=s=>{const i0=Math.floor((Math.min(s.ax,s.bx)-s.w)/RCELL),i1=Math.floor((Math.max(s.ax,s.bx)+s.w)/RCELL);
@@ -5409,51 +5435,180 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
       return best?{d:bd,ang:best.ang,rid:best.rid,w:best.w}:null;};
     const DIRT=[],LANE=[];
     // build non-duplicate road runs: skip the stretch that runs along an earlier road, keeping one overlap sample where it joins
-    TRANSIT.roads.forEach((L,rid)=>{const pts=[];for(let s0=0;;s0=Math.min(L.len,s0+1.5)){pts.push(lineAt(L,s0));if(s0>=L.len)break;}
+    TRANSIT.roads.forEach((L,rid)=>{const pts=[];for(let s0=0;;s0=Math.min(L.len,s0+1.0)){pts.push(lineAt(L,s0));if(s0>=L.len)break;}
       if(L.rt==='dirt'){let run=[];const fl=()=>{if(run.length>=4)DIRT.push(run);run=[];};for(const q of pts){if(onBridge(q))fl();else run.push(q);}fl();return;}
       const w=rw(L.rt),dup=pts.map(q=>{if(onBridge(q))return true;const h=nearOther(q.x,q.z,rid,w*.55,true);return !!(h&&Math.abs(Math.cos(q.ang-h.ang))>.72);});
       let run=[];const flush=()=>{if(run.length>=2){RUNS.push({run,rid,rt:L.rt,w});for(let k=1;k<run.length;k++)addSegToGrid({ax:run[k-1].x,az:run[k-1].z,bx:run[k].x,bz:run[k].z,ang:run[k-1].ang,rid,w});}run=[];};
       for(let k=0;k<pts.length;k++){if(onBridge(pts[k])){flush();continue;}
-        if(dup[k]){if(run.length){run.push(pts[k]);flush();}else if(k+1<pts.length&&!dup[k+1]&&!onBridge(pts[k+1]))run.push(pts[k]);}
+        if(dup[k]){if(run.length){for(let e=0;e<3&&k+e<pts.length&&!onBridge(pts[k+e]);e++)run.push(pts[k+e]);flush();}
+          else if(k+1<pts.length&&!dup[k+1]&&!onBridge(pts[k+1])){for(let e=Math.min(2,k);e>=0;e--)if(!onBridge(pts[k-e]))run.push(pts[k-e]);}}
         else run.push(pts[k]);}
       flush();});
-    // cluster road crossings and T-junctions into intersection centres (c.w: the widest road there)
+    // cluster road crossings and T-junctions into intersection hubs (c.w: widest road, c.r: clean arm-trim radius)
     const XINGS=[];
-    for(const {run,rid,w} of RUNS)for(let k=0;k<run.length;k++){const p=run[k],hit=nearOther(p.x,p.z,rid,w*.6,false);
+    for(const {run,rid,w} of RUNS)for(let k=0;k<run.length;k++){const p=run[k],hit=nearOther(p.x,p.z,rid,w*.62,false);
       if(!hit)continue;
       const isEnd=k===0||k===run.length-1;
       if(!isEnd&&Math.abs(Math.sin(p.ang-hit.ang))<=.22)continue;
-      const cw=Math.max(w,hit.w);let cl=null;for(const c of XINGS)if(Math.hypot(c.x-p.x,c.z-p.z)<cw*1.45){cl=c;break;}
-      if(cl){cl.sx+=p.x;cl.sz+=p.z;cl.n++;cl.x=cl.sx/cl.n;cl.z=cl.sz/cl.n;cl.w=Math.max(cl.w,cw);}else XINGS.push({x:p.x,z:p.z,sx:p.x,sz:p.z,n:1,w:cw});}
+      const cw=Math.max(w,hit.w);let cl=null;for(const c of XINGS)if(Math.hypot(c.x-p.x,c.z-p.z)<cw*1.55){cl=c;break;}
+      if(cl){cl.sx+=p.x;cl.sz+=p.z;cl.n++;cl.x=cl.sx/cl.n;cl.z=cl.sz/cl.n;cl.w=Math.max(cl.w,cw);}else XINGS.push({x:p.x,z:p.z,sx:p.x,sz:p.z,n:1,w:cw,arms:[]});}
+    // merge any nearby hubs whose trim circles would overlap
+    for(let i=0;i<XINGS.length;i++)for(let j=i+1;j<XINGS.length;j++){const a=XINGS[i],b=XINGS[j],mw=Math.max(a.w,b.w);
+      if(Math.hypot(a.x-b.x,a.z-b.z)<mw*1.75){a.sx+=b.sx;a.sz+=b.sz;a.n+=b.n;a.x=a.sx/a.n;a.z=a.sz/a.n;a.w=mw;XINGS.splice(j,1);j--;}}
+    for(const c of XINGS)c.r=c.w*1.02;
+    const hubAt=(x,z)=>{let best=null,bd=1e9;for(const c of XINGS){const d=Math.hypot(c.x-x,c.z-z);if(d<c.r&&d<bd){bd=d;best=c;}}return best;};
     const inXing=(x,z,k)=>XINGS.some(c=>Math.hypot(c.x-x,c.z-z)<c.w*k);
-    const apron=(pts,w,fadeL,rid,elev)=>{const P=[],U=[],F=[],I=[];let acc=0;const tot=pts.reduce((a,p,k)=>a+(k?Math.hypot(p.x-pts[k-1].x,p.z-pts[k-1].z):0),0);
-      const clear=(x,z,rad,xk)=>elev||(!nearOther(x,z,rid,rad,false)&&!inXing(x,z,xk));   // an overpass keeps its kerbs and posts over the road below
-      for(let k=0;k<pts.length;k++){const p=pts[k];if(k)acc+=Math.hypot(p.x-pts[k-1].x,p.z-pts[k-1].z);const nx=-Math.sin(p.ang),nz=Math.cos(p.ang),f=Math.min(1,(tot-acc)/fadeL);
-        for(const sd of [-1,1]){const x=p.x+nx*sd*w/2,z=p.z+nz*sd*w/2;P.push(x,pY(p,x,z),z);U.push(sd<0?0:1,acc/7);F.push(f*f*(3-2*f));}
-        if(k){const a=(k-1)*2;I.push(a,a+1,a+2,a+1,a+3,a+2);}
-        if(k%4===2&&f>.9)for(const sd of [-1,1]){const px=p.x+nx*sd*(w/2+.25),pz=p.z+nz*sd*(w/2+.25);if(clear(px,pz,HWYW*.5+1.1,1.15))POSTS.push([px,pz,p.y]);}}
+    // smooth sharp polyline bends so wide roads never fold backward into black inverted triangles
+    const smoothRun=pts=>{if(pts.length<4)return pts;
+      let cur=pts.map(p=>({x:p.x,z:p.z,y:p.y,ang:p.ang}));
+      for(let pass=0;pass<3;pass++){const nxt=cur.map(p=>Object.assign({},p));
+        for(let k=1;k<cur.length-1;k++){nxt[k].x=cur[k-1].x*.22+cur[k].x*.56+cur[k+1].x*.22;nxt[k].z=cur[k-1].z*.22+cur[k].z*.56+cur[k+1].z*.22;}
+        cur=nxt;}
+      for(let k=0;k<cur.length;k++){const a=cur[Math.max(0,k-1)],b=cur[Math.min(cur.length-1,k+1)];cur[k].ang=Math.atan2(b.z-a.z,b.x-a.x);}
+      return cur;};
+    const skirtMat=new THREE.MeshLambertMaterial({color:DESERT?0x988974:ARCTIC?0x848788:0x6e6c64,side:THREE.DoubleSide});
+    // Option A: Halo-style weathered military asphalt (road-aligned UVs: aggregate grit, tar cracks, tire tracks, curb grime, off-white edge lines)
+    const asphRoadTex=canvasTex(256,512,(c,w,h)=>{const r=rng(43);
+      const base=DESERT?[66,62,55]:ARCTIC?[56,60,64]:[50,53,55];
+      c.fillStyle=`rgb(${base})`;c.fillRect(0,0,w,h);
+      for(let k=0;k<18;k++){const d=r()<.5?-12:12;c.fillStyle=`rgba(${base[0]+d},${base[1]+d},${base[2]+d},${.08+r()*.08})`;c.beginPath();c.ellipse(r()*w,r()*h,14+r()*36,24+r()*64,0,0,6.3);c.fill();}
+      for(let k=0;k<9500;k++){const v=(r()-.5)*46;c.fillStyle=`rgba(${Math.max(0,Math.min(255,base[0]+v))|0},${Math.max(0,Math.min(255,base[1]+v))|0},${Math.max(0,Math.min(255,base[2]+v))|0},${.25+r()*.4})`;c.fillRect(r()*w,r()*h,1+r()*1.8,1+r()*1.8);}
+      for(const ux of [.20,.34,.66,.80]){const g=c.createLinearGradient(w*(ux-.055),0,w*(ux+.055),0);
+        g.addColorStop(0,'rgba(12,13,14,0)');g.addColorStop(.5,'rgba(12,13,14,.22)');g.addColorStop(1,'rgba(12,13,14,0)');
+        c.fillStyle=g;c.fillRect(w*(ux-.055),0,w*.11,h);}
+      c.strokeStyle='rgba(16,17,18,.55)';c.lineWidth=1.4;
+      for(let k=0;k<7;k++){let cx=w*(.15+r()*.7),cy=r()*h;c.beginPath();c.moveTo(cx,cy);
+        for(let s=0;s<6;s++){cx+=(r()-.5)*22;cy+=10+r()*24;c.lineTo(cx,cy);}c.stroke();}
+      const grCol=DESERT?'156,134,102':ARCTIC?'178,186,192':'104,96,80';
+      for(const [x0,x1,a0,a1] of [[0,w*.09,.38,0],[w*.91,w,0,.38]]){const g=c.createLinearGradient(x0,0,x1,0);
+        g.addColorStop(0,`rgba(${grCol},${a0})`);g.addColorStop(1,`rgba(${grCol},${a1})`);c.fillStyle=g;c.fillRect(x0,0,x1-x0,h);}
+      for(const ex of [w*.052,w*.948]){c.fillStyle='rgba(222,220,210,.78)';c.fillRect(ex-2.2,0,4.4,h);
+        for(let k=0;k<180;k++){c.fillStyle=`rgba(${base[0]},${base[1]},${base[2]},${.35+r()*.45})`;c.fillRect(ex-2.5+r()*5,r()*h,1+r()*2.5,2+r()*6);}}
+      if(ARCTIC){c.fillStyle='rgba(220,230,238,.12)';for(let k=0;k<220;k++)c.fillRect(r()*w,r()*h,3+r()*9,2+r()*6);}
+      if(DESERT){c.fillStyle='rgba(188,162,124,.14)';for(let k=0;k<220;k++)c.fillRect(r()*w,r()*h,3+r()*10,2+r()*5);}},[1,1]);
+    const asphPadTex=canvasTex(256,256,(c,w,h)=>{const r=rng(47);
+      const base=DESERT?[64,60,54]:ARCTIC?[66,68,70]:[60,62,65];
+      c.fillStyle=`rgb(${base})`;c.fillRect(0,0,w,h);
+      for(let k=0;k<16;k++){const d=r()<.5?-9:9;c.fillStyle=`rgba(${base[0]+d},${base[1]+d},${base[2]+d},.12)`;c.beginPath();c.ellipse(r()*w,r()*h,16+r()*36,16+r()*36,0,0,6.3);c.fill();}
+      for(let k=0;k<7000;k++){const v=(r()-.5)*38;c.fillStyle=`rgba(${Math.max(0,Math.min(255,base[0]+v))|0},${Math.max(0,Math.min(255,base[1]+v))|0},${Math.max(0,Math.min(255,base[2]+v))|0},${.28+r()*.4})`;c.fillRect(r()*w,r()*h,1+r()*1.8,1+r()*1.8);}},[1,1]);
+    const lineTex=canvasTex(64,256,(c,w,h)=>{const r=rng(53);
+      c.fillStyle='#d89b1c';c.fillRect(0,0,w,h);
+      for(let k=0;k<420;k++){const b=r()<.5?230:175;c.fillStyle=`rgba(${b},${b*.72|0},${b*.14|0},.35)`;c.fillRect(r()*w,r()*h,2+r()*6,3+r()*12);}
+      for(let k=0;k<520;k++){const e=r()<.5?r()*12:w-r()*12;c.fillStyle=`rgba(48,50,52,${.35+r()*.5})`;c.fillRect(r()<.65?e:r()*w,r()*h,2+r()*5,2+r()*8);}},[1,1]);
+    for(const t of [asphRoadTex,asphPadTex,lineTex]){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;}
+    const asphRoadMat=new THREE.MeshPhongMaterial({map:asphRoadTex,shininess:16,specular:0x222528,normalScale:new THREE.Vector2(.85,.85),polygonOffset:true,polygonOffsetFactor:-5.5,polygonOffsetUnits:-8.5});
+    const asphPadMat=new THREE.MeshPhongMaterial({map:asphPadTex,shininess:16,specular:0x222528,normalScale:new THREE.Vector2(.85,.85),polygonOffset:true,polygonOffsetFactor:-5.5,polygonOffsetUnits:-8.5});
+    // load the Blender-baked 1024x1024 seamless Option A asphalt diffuse, intersection pad & tangent normal maps
+    {const rl=new THREE.TextureLoader(),prep=t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t;};
+      rl.load('tex/road_asph_c.jpg',t=>{asphRoadMat.map=prep(t);asphRoadMat.needsUpdate=true;});
+      rl.load('tex/road_pad_c.jpg',t=>{asphPadMat.map=prep(t);asphPadMat.needsUpdate=true;});
+      rl.load('tex/road_asph_n.jpg',t=>{prep(t);asphRoadMat.normalMap=t;asphRoadMat.needsUpdate=true;asphPadMat.normalMap=t;asphPadMat.needsUpdate=true;});}
+    const lineMat=new THREE.MeshLambertMaterial({map:lineTex,polygonOffset:true,polygonOffsetFactor:-7,polygonOffsetUnits:-10});
+    const apron=(pts,w,fadeL,rid,elev)=>{pts=smoothRun(pts);const P=[],U=[],F=[],I=[];let acc=0;const tot=pts.reduce((a,p,k)=>a+(k?Math.hypot(p.x-pts[k-1].x,p.z-pts[k-1].z):0),0);
+      const clear=(x,z,rad,xk)=>elev||(!nearOther(x,z,rid,rad,false)&&!inXing(x,z,xk));
+      const yLift=elev?0:((rid%8)*.002);
+      // 3 vertices across the road width (-w/2, 0, +w/2) with anti-fold guard on tight bends
+      for(let k=0;k<pts.length;k++){const p=pts[k];if(k)acc+=Math.hypot(p.x-pts[k-1].x,p.z-pts[k-1].z);const nx=-Math.sin(p.ang),nz=Math.cos(p.ang),f=Math.min(1,(tot-acc)/fadeL),fv=f*f*(3-2*f);
+        const tx=Math.cos(p.ang),tz=Math.sin(p.ang);
+        for(let si=0;si<3;si++){const sd=si-1,u=si*.5;let x=p.x+nx*sd*w/2,z=p.z+nz*sd*w/2;
+          if(k){const pi=((k-1)*3+si)*3,px0=P[pi],pz0=P[pi+2],fwd=(x-px0)*tx+(z-pz0)*tz;
+            if(fwd<.04){x=px0+tx*.04;z=pz0+tz*.04;}}
+          P.push(x,pY(p,x,z)+yLift,z);U.push(u,acc/9);F.push(fv);}
+        if(k){const a=(k-1)*3,b=k*3;I.push(a,a+1,b,a+1,b+1,b,a+1,a+2,b+1,a+2,b+2,b+1);}
+        if(k%6===3&&f>.9)for(const sd of [-1,1]){const px=p.x+nx*sd*(w/2+.25),pz=p.z+nz*sd*(w/2+.25);if(clear(px,pz,HWYW*.5+1.1,1.15))POSTS.push([px,pz,p.y]);}}
       ovlMesh(P,I);
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setAttribute('aF',new THREE.Float32BufferAttribute(F,1));g.setIndex(I);g.computeVertexNormals();
-      // (v25.25) built later on the base infrastructure's own concrete (INF_SURF) and kerb, so the apron and the base pads are one surface
-      (window.__apronJobs=window.__apronJobs||[]).push(()=>{const U2=[];for(let q=0;q<P.length;q+=3)U2.push(P[q]/6,P[q+2]/6);g.setAttribute('uv',new THREE.Float32BufferAttribute(U2,2));
-        const m=new THREE.Mesh(g,INF_SURF);m.receiveShadow=true;scene.add(m);
-        const n=P.length/6;   // (v27.5) the kerb pieces go to RKERB, drawn (and opened at driveways) by rkerbRefresh
-        for(const sd of [0,1])for(let k=0;k<n-1;k++){const a=(k*2+sd)*3,b=((k+1)*2+sd)*3,o=(k*2+(1-sd))*3,ox=P[a]-P[o],oz=P[a+2]-P[o+2],ol=Math.hypot(ox,oz)||1,ux=ox/ol*.28,uz=oz/ol*.28;
-          const mx=(P[a]+P[b])*.5,mz=(P[a+2]+P[b+2])*.5;if(!clear(mx,mz,HWYW*.5+.45,.72))continue;
-          const A=[P[a],P[a+1],P[a+2]],B=[P[b],P[b+1],P[b+2]];RKERB.P.push([A,B,[A[0]+ux,A[1],A[2]+uz],[B[0]+ux,B[1],B[2]+uz],mx,mz]);}});};
-    // (26.48) THE UNSC HIGHWAY: one kit for every road; solid centre lines (a highway: two, with white lane dashes), stop bars at junctions
-    const LINEP=[],LINEI=[],STOPS=[];
-    const addLineRun=(seg,off)=>{if(seg.length<2)return;const base=LINEP.length/3,hw=.11;
+      (window.__apronJobs=window.__apronJobs||[]).push(()=>{
+        const m=new THREE.Mesh(g,asphRoadMat);m.receiveShadow=true;scene.add(m);
+        const n=P.length/9,SP=[];
+        for(const sd of [0,2])for(let k=0;k<n-1;k++){const a=(k*3+sd)*3,b=((k+1)*3+sd)*3,o=(k*3+(2-sd))*3,ox=P[a]-P[o],oz=P[a+2]-P[o+2],ol=Math.hypot(ox,oz)||1,ux=ox/ol*.28,uz=oz/ol*.28;
+          const mx=(P[a]+P[b])*.5,mz=(P[a+2]+P[b+2])*.5;if(!clear(mx,mz,w*.5+.65,.88))continue;
+          const A=[P[a],P[a+1],P[a+2]],B=[P[b],P[b+1],P[b+2]],A2=[A[0]+ux,A[1],A[2]+uz],B2=[B[0]+ux,B[1],B[2]+uz];
+          RKERB.P.push([A,B,A2,B2,mx,mz]);
+          if(!elev){const ax=A2[0]+ux*.85,az=A2[2]+uz*.85,bx=B2[0]+ux*.85,bz=B2[2]+uz*.85;
+            const ay=Math.min(A2[1]-.22,surfH(ax,az)-.55),by=Math.min(B2[1]-.22,surfH(bx,bz)-.55);
+            SP.push(A2[0],A2[1],A2[2],B2[0],B2[1],B2[2],bx,by,bz,A2[0],A2[1],A2[2],bx,by,bz,ax,ay,az);}}
+        if(SP.length){const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(SP,3));sg.computeVertexNormals();
+          const sm=new THREE.Mesh(sg,skirtMat);sm.receiveShadow=true;scene.add(sm);}});};
+    // (26.48 / v27.1) THE UNSC HIGHWAY: trimmed-arm junctions with curved Bézier corner fillets, weathered double-amber centre lines & clean stop bars
+    const LINEP=[],LINEU=[],LINEI=[],STOPS=[];
+    const addLineRun=(seg,off,hw)=>{if(seg.length<2)return;const base=LINEP.length/3;hw=hw||.058;let acc=0;
       for(let k=0;k<seg.length;k++){const p=seg[k],nx=-Math.sin(p.ang),nz=Math.cos(p.ang);
-        for(const sd of [-1,1]){const x=p.x+nx*(off+sd*hw),z=p.z+nz*(off+sd*hw);LINEP.push(x,pY(p,x,z)+.028,z);}
+        if(k)acc+=Math.hypot(p.x-seg[k-1].x,p.z-seg[k-1].z);
+        for(const [sd,u] of [[-1,0],[1,1]]){const x=p.x+nx*(off+sd*hw),z=p.z+nz*(off+sd*hw);LINEP.push(x,pY(p,x,z)+.028,z);LINEU.push(u,acc/4.5);}
         if(k){const a=base+(k-1)*2;LINEI.push(a,a+1,a+2,a+1,a+3,a+2);}}};
-    const centre=(seg,rt)=>{if(rt==='highway'){addLineRun(seg,.22);addLineRun(seg,-.22);for(let k=2;k<seg.length;k+=4)LANE.push(Object.assign({},seg[k],{off:3.1}),Object.assign({},seg[k],{off:-3.1}));}else addLineRun(seg,0);};
-    for(const {run,rid,rt,w} of RUNS){apron(run,w,.01,rid,false);
-      let seg=[],wasIn=false;
-      for(let k=0;k<run.length;k++){const p=run[k],hit=nearOther(p.x,p.z,rid,w*.55,false),cross=inXing(p.x,p.z,.72)||(hit&&Math.abs(Math.sin(p.ang-hit.ang))>.22);
-        if(cross){if(seg.length>=2){centre(seg,rt);STOPS.push(Object.assign({},seg[seg.length-1],{w}));}seg=[];wasIn=true;}
-        else{if(wasIn)STOPS.push(Object.assign({},p,{w}));wasIn=false;seg.push(p);}}
-      centre(seg,rt);}
+    const centre=(seg,rt)=>{if(seg.length<2)return;seg=smoothRun(seg);if(rt==='highway'){addLineRun(seg,.19,.072);addLineRun(seg,-.19,.072);for(let k=2;k<seg.length;k+=4)LANE.push(Object.assign({},seg[k],{off:3.1}),Object.assign({},seg[k],{off:-3.1}));}
+      else{addLineRun(seg,.105,.055);addLineRun(seg,-.105,.055);}};
+    const addArm=(c,bp,outX,outZ,w)=>{const L=Math.hypot(outX,outZ)||1,ux=outX/L,uz=outZ/L,ang=Math.atan2(-uz,ux);
+      if(c.arms.some(a=>{let d=Math.abs(a.ccw-ang);if(d>Math.PI)d=Math.PI*2-d;return d<.44||Math.hypot(a.x-bp.x,a.z-bp.z)<Math.max(a.w,w)*.75;}))return;
+      // right-handed XZ: out x up = (-uz, ux) is RIGHT looking outward; -right = (uz, -ux) is LEFT
+      const rx=-uz,rz=ux,hw=w/2;
+      c.arms.push({x:bp.x,z:bp.z,ux,uz,rx,rz,w,ccw:ang,right:[bp.x+rx*hw,bp.z+rz*hw],mid:[bp.x,bp.z],left:[bp.x-rx*hw,bp.z-rz*hw]});
+      const sx=bp.x+ux*.55,sz=bp.z+uz*.55;
+      if(!STOPS.some(s=>Math.hypot(s.x-sx,s.z-sz)<3.6))STOPS.push({x:sx,z:sz,ang:Math.atan2(uz,ux),w});};
+    const bndPt=(pOut,pIn,c)=>{const dx=pIn.x-pOut.x,dz=pIn.z-pOut.z;let lo=0,hi=1;
+      for(let it=0;it<8;it++){const m=(lo+hi)*.5;if(Math.hypot(pOut.x+dx*m-c.x,pOut.z+dz*m-c.z)>c.r)lo=m;else hi=m;}
+      const t=(lo+hi)*.5;return {x:pOut.x+dx*t,z:pOut.z+dz*t,y:pOut.y,ang:Math.atan2(dz,dx)};};
+    for(const {run,rid,rt,w} of RUNS){
+      // trim each road run cleanly at every junction hub circle, collecting exact arm portals
+      let seg=[],curHub=null;
+      for(let k=0;k<run.length;k++){const p=run[k],h=hubAt(p.x,p.z);
+        if(h){
+          if(!curHub&&seg.length){const pOut=seg[seg.length-1],bp=bndPt(pOut,p,h);seg.push(bp);
+            if(seg.length>=2){apron(seg,w,.01,rid,false);centre(seg,rt);}
+            addArm(h,bp,pOut.x-bp.x,pOut.z-bp.z,w);seg=[];}
+          curHub=h;}
+        else{
+          if(curHub&&k>0){const pIn=run[k-1],bp=bndPt(p,pIn,curHub);addArm(curHub,bp,p.x-bp.x,p.z-bp.z,w);seg=[bp,p];curHub=null;}
+          else seg.push(p);}}
+      if(seg.length>=2){apron(seg,w,.01,rid,false);centre(seg,rt);}}
+    // build true smooth-filleted polygonal intersection meshes + curved concrete curb fillets for every hub
+    (window.__apronJobs=window.__apronJobs||[]).push(()=>{
+      const JP=[],JU=[],JI=[],JSP=[];
+      for(const c of XINGS){if(c.arms.length<2)continue;
+        c.arms.sort((a,b)=>a.ccw-b.ccw);
+        const B=[];   // CCW boundary loop of the intersection polygon
+        const nA=c.arms.length;
+        for(let i=0;i<nA;i++){const A=c.arms[i],N=c.arms[(i+1)%nA];
+          B.push(A.right,A.mid,A.left);
+          // quadratic Bézier corner fillet from A.left (inward -A.u) to N.right (inward -N.u), clamped so acute corners never pinch
+          const P0=A.left,P2=N.right,d1x=-A.ux,d1z=-A.uz,d2x=-N.ux,d2z=-N.uz,den=d1x*d2z-d1z*d2x;
+          let ctrl=null;
+          if(Math.abs(den)>.15){const ex=P2[0]-P0[0],ez=P2[1]-P0[1],t=(ex*d2z-ez*d2x)/den,s=(ex*d1z-ez*d1x)/den;
+            if(t>0&&s>0&&t<c.r*1.1&&s<c.r*1.1){const cx0=P0[0]+d1x*t,cz0=P0[1]+d1z*t;
+              if(Math.hypot(cx0-c.x,cz0-c.z)>=c.r*.62)ctrl=[cx0,cz0];}}
+          if(!ctrl){const mx=(P0[0]+P2[0])*.5,mz=(P0[1]+P2[1])*.5;ctrl=[mx*.82+c.x*.18,mz*.82+c.z*.18];}
+          const arc=[P0];
+          for(let f=1;f<=5;f++){const t=f/6,mt=1-t;arc.push([mt*mt*P0[0]+2*mt*t*ctrl[0]+t*t*P2[0],mt*mt*P0[1]+2*mt*t*ctrl[1]+t*t*P2[1]]);}
+          for(let f=1;f<arc.length;f++)B.push(arc[f]);
+          arc.push(P2);
+          // curved concrete curb + retaining skirt seamlessly joining A's curb into N's curb!
+          for(let f=0;f<arc.length-1;f++){const p0=arc[f],p1=arc[f+1],dx=p1[0]-p0[0],dz=p1[1]-p0[1],dl=Math.hypot(dx,dz)||1;
+            // outward normal for CCW edge (dx, dz) in XZ is (-dz, dx) -> verify against hub center
+            let ox=-dz/dl,oz=dx/dl;if(ox*(p0[0]-c.x)+oz*(p0[1]-c.z)<0){ox=-ox;oz=-oz;}
+            const ux=ox*.28,uz=oz*.28,y0=roadY(p0[0],p0[1]),y1=roadY(p1[0],p1[1]);
+            const kA=[p0[0],y0,p0[1]],kB=[p1[0],y1,p1[1]],kA2=[p0[0]+ux,y0,p0[1]+uz],kB2=[p1[0]+ux,y1,p1[1]+uz];
+            RKERB.P.push([kA,kB,kA2,kB2,(p0[0]+p1[0])*.5,(p0[1]+p1[1])*.5]);
+            const ax=kA2[0]+ux*.85,az=kA2[2]+uz*.85,bx=kB2[0]+ux*.85,bz=kB2[2]+uz*.85;
+            const ay=Math.min(y0-.22,surfH(ax,az)-.55),by=Math.min(y1-.22,surfH(bx,bz)-.55);
+            JSP.push(kA2[0],kA2[1],kA2[2],kB2[0],kB2[1],kB2[2],bx,by,bz,kA2[0],kA2[1],kA2[2],bx,by,bz,ax,ay,az);}}
+        // smooth flat tilted plane across the hub so the intersection interior has zero creases or ridges
+        let sy=0,sxx=0,szz=0,sxz=0,sxy=0,szy=0;
+        const nB=B.length,by0=B.map(q=>roadY(q[0],q[1]));
+        for(let k=0;k<nB;k++)sy+=by0[k];const yMean=sy/nB;
+        for(let k=0;k<nB;k++){const dx=B[k][0]-c.x,dz=B[k][1]-c.z,dy=by0[k]-yMean;sxx+=dx*dx;szz+=dz*dz;sxz+=dx*dz;sxy+=dx*dy;szy+=dz*dy;}
+        const pdet=sxx*szz-sxz*sxz,gx=Math.abs(pdet)>1e-4?(szz*sxy-sxz*szy)/pdet:0,gz=Math.abs(pdet)>1e-4?(sxx*szy-sxz*sxy)/pdet:0;
+        const hubY=(x,z,wP)=>Math.max(roadY(x,z),(yMean+gx*(x-c.x)+gz*(z-c.z))*wP+roadY(x,z)*(1-wP))+.004;
+        const M=B.length,base=JP.length/3;
+        JP.push(c.x,hubY(c.x,c.z,1),c.z);JU.push(c.x/6,c.z/6);
+        for(let k=0;k<M;k++){const mx=c.x*.5+B[k][0]*.5,mz=c.z*.5+B[k][1]*.5;JP.push(mx,hubY(mx,mz,.75),mz);JU.push(mx/6,mz/6);}
+        for(let k=0;k<M;k++){const bx=B[k][0],bz=B[k][1];JP.push(bx,by0[k]+.004,bz);JU.push(bx/6,bz/6);}
+        for(let k=0;k<M;k++){const k2=(k+1)%M,i0=base+1+k,i1=base+1+k2,o0=base+1+M+k,o1=base+1+M+k2;
+          JI.push(base,i0,i1,i0,o0,o1,i0,o1,i1);}}
+      if(JP.length){ovlMesh(JP,JI);const jg=new THREE.BufferGeometry();jg.setAttribute('position',new THREE.Float32BufferAttribute(JP,3));jg.setAttribute('uv',new THREE.Float32BufferAttribute(JU,2));jg.setIndex(JI);jg.computeVertexNormals();
+        const jm=new THREE.Mesh(jg,asphPadMat);jm.receiveShadow=true;scene.add(jm);}
+      if(JSP.length){const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(JSP,3));sg.computeVertexNormals();
+        const sm=new THREE.Mesh(sg,skirtMat);sm.receiveShadow=true;scene.add(sm);}});
     // editor overpasses ride their decks: the same kit, kept clear of the junction logic (they pass over the roads below)
     for(const O of (G.edStruct?G.edStruct.overs:[]))if(O.kind!=='rail'){const run=[];for(let i=0;i<O.pts.length;i++){const a=O.pts[Math.max(0,i-1)],b=O.pts[Math.min(O.pts.length-1,i+1)];run.push({x:O.pts[i][0],z:O.pts[i][1],y:O.pts[i][2],ang:Math.atan2(b[1]-a[1],b[0]-a[0])});}
       if(run.length<4)continue;if(O.kind==='dirt'){DIRT.push(run);continue;}apron(run,rw(O.kind),.01,-1,true);centre(run,O.kind);}
@@ -5462,35 +5617,64 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
         for(const x of [w*.3,w*.7]){c.fillStyle='rgba(20,14,8,.16)';c.fillRect(x-4,0,8,h);}c.fillStyle=ARCTIC?'rgba(230,236,240,.25)':'rgba(96,120,60,.22)';c.fillRect(w*.46,0,w*.08,h);
         const img=c.getImageData(0,0,w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const e=Math.min(x,w-1-x)/(w*.2),a=Math.max(0,Math.min(1,e+(r()-.5)*.4));img.data[(y*w+x)*4+3]=a*255|0;}c.putImageData(img,0,0);},[1,1]);
       dTex.wrapS=dTex.wrapT=RepeatW();for(const run of DIRT)ribbonMesh(run,4.6,dTex,.05,6,1,(x,z)=>surfH(x,z));}
-    if(LINEP.length){const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(LINEP,3));lg.setIndex(LINEI);lg.computeVertexNormals();
-      const lm=new THREE.Mesh(lg,new THREE.MeshLambertMaterial({color:0xd9ad2b,polygonOffset:true,polygonOffsetFactor:-7,polygonOffsetUnits:-10}));lm.receiveShadow=true;scene.add(lm);}
+    if(LINEP.length){const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(LINEP,3));lg.setAttribute('uv',new THREE.Float32BufferAttribute(LINEU,2));lg.setIndex(LINEI);lg.computeVertexNormals();
+      const lm=new THREE.Mesh(lg,lineMat);lm.receiveShadow=true;scene.add(lm);}
     if(LANE.length){const dg=new THREE.PlaneGeometry(.16,2.2);dg.rotateX(-Math.PI/2);const im=new THREE.InstancedMesh(dg,new THREE.MeshLambertMaterial({color:0xe8e6de,polygonOffset:true,polygonOffsetFactor:-7,polygonOffsetUnits:-10}),LANE.length),m4=new THREE.Matrix4(),q4b=new THREE.Quaternion(),Yb=new THREE.Vector3(0,1,0),one3=new THREE.Vector3(1,1,1),v3b=new THREE.Vector3();
       LANE.forEach((p,i)=>{q4b.setFromAxisAngle(Yb,-p.ang+Math.PI/2);const x=p.x-Math.sin(p.ang)*p.off,z=p.z+Math.cos(p.ang)*p.off;v3b.set(x,pY(p,x,z)+.02,z);m4.compose(v3b,q4b,one3);im.setMatrixAt(i,m4);});im.receiveShadow=true;im.userData.tile=1;scene.add(im);}
     if(STOPS.length){const sg=new THREE.PlaneGeometry(.36,1);sg.rotateX(-Math.PI/2);
       const sm=new THREE.InstancedMesh(sg,new THREE.MeshLambertMaterial({color:0xecebe2,polygonOffset:true,polygonOffsetFactor:-7,polygonOffsetUnits:-10}),STOPS.length),m4s=new THREE.Matrix4(),q4s=new THREE.Quaternion(),Ys=new THREE.Vector3(0,1,0),scS=new THREE.Vector3(),v3s=new THREE.Vector3();
       STOPS.forEach((p,i)=>{q4s.setFromAxisAngle(Ys,-p.ang);scS.set(1,1,p.w*.78);v3s.set(p.x,pY(p,p.x,p.z)+.03,p.z);m4s.compose(v3s,q4s,scS);sm.setMatrixAt(i,m4s);});sm.receiveShadow=true;sm.userData.tile=1;scene.add(sm);}
-    if(XINGS.length){const XP=[],XI=[],S=16;
-      for(const c of XINGS){const R=c.w*.68,base=XP.length/3,cy=roadY(c.x,c.z)+.024;XP.push(c.x,cy,c.z);
-        for(const r of [R*.5,R])for(let k=0;k<S;k++){const a=k/S*Math.PI*2,x=c.x+Math.cos(a)*r,z=c.z+Math.sin(a)*r;XP.push(x,roadY(x,z)+.024,z);}
-        for(let k=0;k<S;k++){const k2=(k+1)%S,i0=base+1+k,i1=base+1+k2,o0=base+1+S+k,o1=base+1+S+k2;XI.push(base,i1,i0,i0,i1,o1,i0,o1,o0);}}
-      ovlMesh(XP,XI);
-      (window.__apronJobs=window.__apronJobs||[]).push(()=>{const XU=[];for(let q=0;q<XP.length;q+=3)XU.push(XP[q]/6,XP[q+2]/6);
-        const xg=new THREE.BufferGeometry();xg.setAttribute('position',new THREE.Float32BufferAttribute(XP,3));xg.setAttribute('uv',new THREE.Float32BufferAttribute(XU,2));xg.setIndex(XI);xg.computeVertexNormals();
-        const xm=new THREE.Mesh(xg,INF_SURF);xm.receiveShadow=true;scene.add(xm);});}
+    // roads mesh directly together at junctions (XINGS is kept only for opening curbs and placing stop bars)
     if(POSTS.length){const pg=merge([part(Cy(.05,.75,6),hexC(0x202122),0,.375,0),part(B(.11,.12,.11),hexC(0xe8e6de),0,.62,0),part(B(.115,.05,.115),hexC(0xd9ad2b),0,.5,0)]);
       const im=new THREE.InstancedMesh(pg,new THREE.MeshLambertMaterial({vertexColors:true}),POSTS.length),m4=new THREE.Matrix4();
       POSTS.forEach(([x,z,y],i)=>{m4.makeTranslation(x,(y!=null?y+.08:Math.max(G.heightAt(x,z),0))-.03,z);im.setMatrixAt(i,m4);});im.castShadow=true;im.userData.tile=1;scene.add(im);
       window.__rkPosts={im,list:POSTS,mats:im.instanceMatrix.array.slice()};}}   // (v27.5) hidden at driveway mouths (rkerbRefresh)
-  for(const L of TRANSIT.rails.concat(TRANSIT.loops||[])){const P=[],U=[],I=[],E=[],EI=[],EU=[];let n=0;
-    for(let s0=0;;s0=Math.min(L.len,s0+1)){const p=lineAt(L,s0),h=L.profY(s0),nx=-Math.sin(p.ang),nz=Math.cos(p.ang);
-      for(const [o,u] of [[-1.3,0],[1.3,1]])P.push(p.x+nx*o,h+.05,p.z+nz*o),U.push(u,s0/2.5);
-      // the shoulders: from the bed's edge down and out to the ground
-      const lf=railLift(p.x,p.z)+(surfH(p.x,p.z)<RB.wet?1:0);for(const sd of [-1,1]){const ex=p.x+nx*sd*1.3,ez=p.z+nz*sd*1.3,w=lf>.2?1.3:1.4+Math.min(4,Math.max(0,h-surfH(ex,ez))*1.6),gx=p.x+nx*sd*w,gz=p.z+nz*sd*w;E.push(ex,h+.02,ez,gx,lf>.2?h+.02:surfH(gx,gz)+.02,gz);EU.push(0,s0/3,Math.hypot(w-1.3,h-surfH(gx,gz))/3+.05,s0/3);}   // (none under a viaduct deck)
-      if(n){const a=(n-1)*2;I.push(a,a+1,a+2,a+1,a+3,a+2);const b=(n-1)*4;EI.push(b,b+4,b+1,b+1,b+4,b+5,b+2,b+3,b+6,b+3,b+7,b+6);}n++;if(s0>=L.len)break;}
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();
-    const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:bedTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2.5,polygonOffsetUnits:-4}));m.receiveShadow=true;m.renderOrder=-5;scene.add(m);
-    const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(E,3));ge.setAttribute('uv',new THREE.Float32BufferAttribute(EU,2));ge.setIndex(EI);ge.computeVertexNormals();
-    const me=new THREE.Mesh(ge,new THREE.MeshLambertMaterial({map:gravelTex,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));   /* (v24.3) gravel embankment sides */me.receiveShadow=true;scene.add(me);}
+  // helper: true when (x,z) sits inside any road's carriageway (keeps railway ballast, gravel embankments and wooden sleepers off asphalt)
+  const railOnRoad=(px,pz,pad)=>{pad=pad||0;
+    for(const R2 of TRANSIT.roads){const lim=(R2.rt==='highway'?6.2:R2.rt==='dirt'?2.4:3.1)+pad;
+      for(let k=1;k<R2.pts.length;k++){const a=R2.pts[k-1],b=R2.pts[k];
+        if(px<Math.min(a[0],b[0])-lim||px>Math.max(a[0],b[0])+lim||pz<Math.min(a[1],b[1])-lim||pz>Math.max(a[1],b[1])+lim)continue;
+        const dx=b[0]-a[0],dz=b[1]-a[1];let t=((px-a[0])*dx+(pz-a[1])*dz)/(dx*dx+dz*dz||1);t=Math.max(0,Math.min(1,t));
+        if(Math.hypot(px-(a[0]+dx*t),pz-(a[1]+dz*t))<lim)return true;}}
+    return false;};
+  // helper: push any ballast/embankment point that falls inside a road strictly onto the outer edge of that road's curb
+  const clampOffRoad=(px,pz,pad)=>{pad=pad==null?.26:pad;
+    for(const R2 of TRANSIT.roads){const lim=(R2.rt==='highway'?6.2:R2.rt==='dirt'?2.4:3.1)+pad;
+      for(let k=1;k<R2.pts.length;k++){const a=R2.pts[k-1],b=R2.pts[k];
+        if(px<Math.min(a[0],b[0])-lim||px>Math.max(a[0],b[0])+lim||pz<Math.min(a[1],b[1])-lim||pz>Math.max(a[1],b[1])+lim)continue;
+        const dx=b[0]-a[0],dz=b[1]-a[1];let t=((px-a[0])*dx+(pz-a[1])*dz)/(dx*dx+dz*dz||1);t=Math.max(0,Math.min(1,t));
+        const cx=a[0]+dx*t,cz=a[1]+dz*t,vx=px-cx,vz=pz-cz,d=Math.hypot(vx,vz);
+        if(d<lim&&d>1e-5){const sc=lim/d;px=cx+vx*sc;pz=cz+vz*sc;}}}
+    return [px,pz];};
+  for(const L of TRANSIT.rails.concat(TRANSIT.loops||[])){const P=[],U=[],I=[],E=[],EI=[],EU=[],inB=[],inE=[];let n=0;
+    for(let s0=0;;s0=Math.min(L.len,s0+.5)){const p=lineAt(L,s0),h=L.profY(s0),nx=-Math.sin(p.ang),nz=Math.cos(p.ang),low=railLift(p.x,p.z)<.5;
+      let bAllIn=true;
+      for(const [o,u] of [[-1.35,0],[1.35,1]]){let vx=p.x+nx*o,vz=p.z+nz*o;const on=low&&railOnRoad(vx,vz,.22);
+        if(!on)bAllIn=false;else{[vx,vz]=clampOffRoad(vx,vz,.24);}
+        P.push(vx,on?Math.min(h+.05,surfH(vx,vz)+.04):h+.05,vz);U.push(u,s0/2.6);}
+      inB.push(bAllIn);
+      // the shoulders: from the bed's edge down and out to the ground, clamped cleanly to outer road curbs (never spilling onto asphalt)
+      const lf=railLift(p.x,p.z)+(surfH(p.x,p.z)<RB.wet?1:0);
+      const eIn=[false,false];
+      for(let si=0;si<2;si++){const sd=si?1:-1;
+        let ex=p.x+nx*sd*1.35,ez=p.z+nz*sd*1.35;const w=lf>.2?1.35:1.45+Math.min(4,Math.max(0,h-surfH(ex,ez))*1.6);
+        let gx=p.x+nx*sd*w,gz=p.z+nz*sd*w;
+        const on1=low&&railOnRoad(ex,ez,.22),on2=low&&railOnRoad(gx,gz,.22);eIn[si]=on1&&on2;
+        if(on1)[ex,ez]=clampOffRoad(ex,ez,.26);
+        if(on2)[gx,gz]=clampOffRoad(gx,gz,.26);
+        const ey=on1?Math.min(h+.02,surfH(ex,ez)+.02):h+.02;
+        const gy=lf>.2?ey:surfH(gx,gz)+.02;
+        E.push(ex,ey,ez,gx,gy,gz);EU.push(0,s0/3,Math.hypot(gx-ex,gz-ez,ey-gy)/3+.05,s0/3);}
+      inE.push(eIn);
+      if(n){const a=(n-1)*2;if(!(inB[n]&&inB[n-1]))I.push(a,a+1,a+2,a+1,a+3,a+2);
+        const b=(n-1)*4;
+        if(!(inE[n][0]&&inE[n-1][0]))EI.push(b,b+4,b+1,b+1,b+4,b+5);
+        if(!(inE[n][1]&&inE[n-1][1]))EI.push(b+2,b+3,b+6,b+3,b+7,b+6);}
+      n++;if(s0>=L.len)break;}
+    if(I.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();
+      const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:bedTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2.5,polygonOffsetUnits:-4}));m.receiveShadow=true;m.renderOrder=-5;scene.add(m);}
+    if(EI.length){const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(E,3));ge.setAttribute('uv',new THREE.Float32BufferAttribute(EU,2));ge.setIndex(EI);ge.computeVertexNormals();
+      const me=new THREE.Mesh(ge,new THREE.MeshLambertMaterial({map:gravelTex,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));me.receiveShadow=true;scene.add(me);}}
   // (26.86) MAP EDITOR OVERPASSES AND TUNNELS: a deck slab with parapets on round piers down to the ground (the road surface on top
   // is the highway kit above; a railway's bed and track come from the rail pass, on the same heights), and a concrete portal at
   // each mouth of a tunnel, facing out along the line
@@ -5528,16 +5712,35 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
       if(pts.length<3)continue;
       for(let k=0;k<pts.length;k++){const a=pts[Math.max(0,k-1)],b=pts[Math.min(pts.length-1,k+1)];pts[k].ang=Math.atan2(b.z-a.z,b.x-a.x);}
       ribbonMesh(pts,1.1,pathTex,.04,3,1);}}
-  // track: two rails and sleepers, instanced along every line
+  // track: Halo-style weathered wooden sleepers, bolted gunmetal tie plates, and flanged I-beam steel rails (instanced)
   const TRK=TRANSIT.rails.concat(TRANSIT.loops||[]);let nSeg=0;for(const L of TRK)nSeg+=Math.ceil(L.len/.8)+1;
-  if(nSeg){const sl=new THREE.InstancedMesh(B(.24,.1,1.5),mat(0x4a3b2c),nSeg),rl=new THREE.InstancedMesh(B(1.1,.11,.08),mat(0x77736c,90),nSeg*2);let a=0,b=0;
+  if(nSeg){
+    // procedural oiled-timber wood grain texture for sleepers (grain runs along the sleeper's length)
+    const slTex=canvasTex(128,128,(c,w,h)=>{const r=rng(71);c.fillStyle='#4a3624';c.fillRect(0,0,w,h);
+      for(let x=0;x<w;x++){const v=(r()-.5)*22;c.fillStyle=`rgba(${74+v|0},${54+v*.8|0},${36+v*.6|0},.55)`;c.fillRect(x,0,1,h);}
+      for(let k=0;k<44;k++){const x=r()*w,y=r()*h,len=16+r()*55;c.fillStyle=r()<.55?'rgba(24,16,10,.45)':'rgba(116,88,58,.32)';c.fillRect(x,y,1+r()*1.8,len);}
+      // subtle creosote grime under the two rail seats and darkened sleeper ends
+      for(const ry of [h*.22,h*.78]){const g=c.createLinearGradient(0,ry-10,0,ry+10);g.addColorStop(0,'rgba(16,12,8,0)');g.addColorStop(.5,'rgba(16,12,8,.42)');g.addColorStop(1,'rgba(16,12,8,0)');c.fillStyle=g;c.fillRect(0,ry-10,w,20);}
+      c.fillStyle='rgba(18,12,8,.35)';c.fillRect(0,0,w,7);c.fillRect(0,h-7,w,7);},[1,1]);
+    slTex.anisotropy=4;
+    const slMat=new THREE.MeshLambertMaterial({map:slTex});
+    // tie plates + bolted rail clips (one merged geometry per sleeper, instanced)
+    const plParts=[],Cpl=hexC(0x282d32),Ccl=hexC(0x6b7278);
+    for(const sd of [-.42,.42]){plParts.push(part(B(.22,.026,.22),Cpl,0,.065,sd));
+      for(const cz of [-.078,.078])plParts.push(part(B(.06,.036,.044),Ccl,0,.082,sd+cz));}
+    const plGeo=merge(plParts),plMat=new THREE.MeshPhongMaterial({vertexColors:true,shininess:55,specular:0x555c64});
+    // flanged I-beam steel rail (base flange + rusted web + bright brushed running head)
+    const Cweb=hexC(0x4a3529),Cfoot=hexC(0x3a2c24),Chead=hexC(0xc8ced4),Cside=hexC(0x7c8288);
+    const rlGeo=merge([part(B(1.06,.022,.112),Cfoot,0,-.048,0),part(B(1.06,.064,.042),Cweb,0,-.005,0),part(B(1.06,.032,.072),Cside,0,.043,0),part(B(1.06,.012,.064),Chead,0,.060,0)]);
+    const rlMat=new THREE.MeshPhongMaterial({vertexColors:true,shininess:100,specular:0xa6b0b8});
+    const sl=new THREE.InstancedMesh(B(.24,.11,1.52),slMat,nSeg),pl=new THREE.InstancedMesh(plGeo,plMat,nSeg),rl=new THREE.InstancedMesh(rlGeo,rlMat,nSeg*2);let a=0,b=0;
     const qP=new THREE.Quaternion(),Zx=new THREE.Vector3(0,0,1);
     for(const L of TRK)for(let s0=0;s0<=L.len;s0+=.8){const p=lineAt(L,s0),y=L.profY(s0)+.07;   // sleepers bedded in the ballast
       q4.setFromAxisAngle(Y,-p.ang);   // each sleeper and rail piece turns with the line, so the track bends round its curves
       q4.multiply(qP.setFromAxisAngle(Zx,Math.atan2(L.profY(s0+.5)-L.profY(s0-.5),1)));   // and pitches with the grade, so slopes are one even run, not steps
-      m4.compose(v3.set(p.x,y,p.z),q4,one);sl.setMatrixAt(a++,m4);
-      for(const sd of [-.42,.42]){m4.compose(v3.set(p.x-Math.sin(p.ang)*sd,y+.11,p.z+Math.cos(p.ang)*sd),q4,one);rl.setMatrixAt(b++,m4);}}
-    sl.count=a;rl.count=b;sl.receiveShadow=rl.receiveShadow=true;sl.userData.tile=rl.userData.tile=1;scene.add(sl,rl);
+      if(!(railLift(p.x,p.z)<.5&&railOnRoad(p.x,p.z,-.3))){m4.compose(v3.set(p.x,y,p.z),q4,one);sl.setMatrixAt(a,m4);pl.setMatrixAt(a++,m4);}
+      for(const sd of [-.42,.42]){m4.compose(v3.set(p.x-Math.sin(p.ang)*sd,y+.125,p.z+Math.cos(p.ang)*sd),q4,one);rl.setMatrixAt(b++,m4);}}
+    sl.count=pl.count=a;rl.count=b;sl.receiveShadow=pl.receiveShadow=rl.receiveShadow=true;sl.userData.tile=pl.userData.tile=rl.userData.tile=1;scene.add(sl,pl,rl);
     // the viaduct: a concrete deck under the track wherever it is lifted, parapets once it is high, piers down to the ground
     // (v23.76) the deck and the parapets are swept along the line as one continuous strip with smoothed sides, instead of a box
     // every 1.5 m (which folded in over each other wherever the line bent); piers stand under it every 7.5 m
@@ -5697,24 +5900,98 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
             const x=a[0]+r1*u,z=a[1]+r2*u;if(XING.some(X=>Math.hypot(X.x-x,X.z-z)<7)||railLift(x,z)>1)continue;   // under a viaduct: no crossing
             const sR=R.cum[i-1]+(R.cum[i]-R.cum[i-1])*u;if(sR<6||sR>R.len-6)continue;   // not right at a gate
             XING.push({R,T,sT:T.cum[j-1]+(T.cum[j]-T.cum[j-1])*w,x,z,sR,ra:Math.atan2(r2,r1),ta:Math.atan2(s2,s1),on:false,clr:0,arm:0,arms:[],sb:{}});}}}}
+    // Halo UNSC crossing materials (shared across all crossings)
+    const xingConcTex=canvasTex(128,128,(c,w,h)=>{const r=rng(83);c.fillStyle='#8c8a82';c.fillRect(0,0,w,h);
+      for(let y=0;y<h;y+=2)for(let x=0;x<w;x+=2){const g=130+r()*22|0;c.fillStyle=`rgba(${g},${g-2},${g-6},.35)`;c.fillRect(x,y,2,2);}
+      c.fillStyle='rgba(36,38,36,.65)';c.fillRect(0,0,w,3);c.fillRect(0,h-3,w,3);for(let x=32;x<w;x+=32)c.fillRect(x,0,2,h);},[1,1]);
+    xingConcTex.wrapS=xingConcTex.wrapT=THREE.RepeatWrapping;xingConcTex.anisotropy=4;
+    const xingHazTex=canvasTex(128,64,(c,w,h)=>{c.fillStyle='#191b1d';c.fillRect(0,0,w,h);c.fillStyle='#d9a61e';
+      for(let x=-h;x<w+h;x+=28){c.beginPath();c.moveTo(x,h);c.lineTo(x+14,h);c.lineTo(x+14+h,0);c.lineTo(x+h,0);c.closePath();c.fill();}
+      c.fillStyle='rgba(0,0,0,.18)';for(let y=0;y<h;y+=4)c.fillRect(0,y,w,1);},[1,1]);
+    xingHazTex.wrapS=xingHazTex.wrapT=THREE.RepeatWrapping;xingHazTex.anisotropy=4;
+    const xingConcMat=new THREE.MeshLambertMaterial({map:xingConcTex}),xingHazMat=new THREE.MeshLambertMaterial({map:xingHazTex});
+    const xingGun=mat(0x2a2f35,45),xingSteel=mat(0x888f94,55),xingPlinth=mat(0x7c7b74),xingAmber=mat(0xd9a61e);
+    const hwOf=R=>R.rt==='highway'?6.2:R.rt==='dirt'?2.4:3.1;
+    const ptSegD=(px,pz,ax,az,bx,bz)=>{const dx=bx-ax,dz=bz-az;let t=((px-ax)*dx+(pz-az)*dz)/(dx*dx+dz*dz||1);t=Math.max(0,Math.min(1,t));return Math.hypot(px-(ax+dx*t),pz-(az+dz*t));};
+    const blockedPost=(px,pz)=>{
+      for(const R2 of TRANSIT.roads){const lim=hwOf(R2)+.45;for(let k=1;k<R2.pts.length;k++){const p0=R2.pts[k-1],p1=R2.pts[k];
+        if(px<Math.min(p0[0],p1[0])-lim||px>Math.max(p0[0],p1[0])+lim||pz<Math.min(p0[1],p1[1])-lim||pz>Math.max(p0[1],p1[1])+lim)continue;
+        if(ptSegD(px,pz,p0[0],p0[1],p1[0],p1[1])<lim)return true;}}
+      for(const T2 of TRK){for(let k=1;k<T2.pts.length;k++){const p0=T2.pts[k-1],p1=T2.pts[k];
+        if(px<Math.min(p0[0],p1[0])-1.5||px>Math.max(p0[0],p1[0])+1.5||pz<Math.min(p0[1],p1[1])-1.5||pz>Math.max(p0[1],p1[1])+1.5)continue;
+        if(ptSegD(px,pz,p0[0],p0[1],p1[0],p1[1])<1.45)return true;}}
+      return false;};
+    const edgeSpan=(T,X,o,maxH)=>{
+      const inside=s=>{const p=lineAt(T,s);return railOnRoad(p.x-Math.sin(p.ang)*o,p.z+Math.cos(p.ang)*o,.24);};
+      let sMid=X.sT;
+      if(!inside(sMid))for(let d=.5;d<=maxH;d+=.5){
+        if(sMid+d<=T.len&&inside(sMid+d)){sMid+=d;break;}
+        if(sMid-d>=0&&inside(sMid-d)){sMid-=d;break;}}
+      const march=dir=>{let lo=sMid,hi=sMid,lim=dir>0?Math.min(T.len,X.sT+maxH):Math.max(0,X.sT-maxH);
+        while((lim-hi)*dir>.01){const nx=dir>0?Math.min(lim,hi+.5):Math.max(lim,hi-.5);if(!inside(nx)){hi=nx;break;}lo=hi=nx;}
+        if(lo!==hi)for(let k=0;k<6;k++){const m=(lo+hi)*.5;if(inside(m))lo=m;else hi=m;}
+        return lo;};
+      return [march(-1),march(1)];};
+    const curvedDeck=(T,X,maxH,o0,o1,yOff,thick,m,uScale)=>{
+      const [sA0,sB0]=edgeSpan(T,X,o0,maxH),[sA1,sB1]=edgeSpan(T,X,o1,maxH);
+      const len=Math.max(sB0-sA0,sB1-sA1);if(len<.4)return;
+      const steps=Math.max(4,Math.ceil(len/.5)),sRef=Math.min(sA0,sA1);
+      const hAt=(x,z,ry)=>Math.max(surfH(x,z),surfH(x+.85,z),surfH(x-.85,z),surfH(x,z+.85),surfH(x,z-.85),ry)+yOff;
+      const S=[];
+      for(let k=0;k<=steps;k++){const t=k/steps,s0=sA0+(sB0-sA0)*t,s1=sA1+(sB1-sA1)*t;
+        const p0=lineAt(T,s0),p1=lineAt(T,s1);
+        const x0=p0.x-Math.sin(p0.ang)*o0,z0=p0.z+Math.cos(p0.ang)*o0;
+        const x1=p1.x-Math.sin(p1.ang)*o1,z1=p1.z+Math.cos(p1.ang)*o1;
+        S.push({x0,z0,y0:hAt(x0,z0,T.profY(s0)),u0:(s0-sRef)*uScale,x1,z1,y1:hAt(x1,z1,T.profY(s1)),u1:(s1-sRef)*uScale});}
+      const P=[],U=[],I=[];
+      // top surface (CCW looking from +Y -> normal +Y), mitered parallel to both road curbs
+      for(let k=0;k<S.length;k++){const q=S[k];
+        P.push(q.x0,q.y0,q.z0,q.x1,q.y1,q.z1);U.push(q.u0,0,q.u1,1);
+        if(k){const a=(k-1)*2,b=k*2;I.push(a,b+1,b,a,a+1,b+1);}}
+      // outer side skirts so the curved deck has solid 3D thickness
+      if(thick>0){
+        for(const [use1,flip] of [[false,false],[true,true]]){const st=P.length/3;
+          for(let k=0;k<S.length;k++){const q=S[k],u=use1?q.u1:q.u0,x=use1?q.x1:q.x0,y=use1?q.y1:q.y0,z=use1?q.z1:q.z0;
+            P.push(x,y,z,x,y-thick,z);U.push(u,0,u,1);
+            if(k){const a=st+(k-1)*2,b=st+k*2;if(flip)I.push(a,b+1,b,a,a+1,b+1);else I.push(a,b,b+1,a,b+1,a+1);}}}}
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();
+      const mesh=new THREE.Mesh(g,m);mesh.receiveShadow=true;scene.add(mesh);};
     for(const X of XING){
-      const rel=Math.max(.35,Math.abs(Math.sin(X.ra-X.ta))),y0=surfH(X.x,X.z);
-      // timber deck level with the rail heads, along the track for the width of the road
-      const dl=Math.min(7,3.4/rel),d=new THREE.Group();d.position.set(X.x,y0,X.z);d.rotation.y=-X.ta;scene.add(d);
-      const deck=mat(0x4d3d2b);add(d,B(dl,.08,.74),deck,0,.32,0);for(const sd of [-1,1])add(d,B(dl,.08,.3),deck,0,.32,sd*.63);
+      const rel=Math.max(.35,Math.abs(Math.sin(X.ra-X.ta))),hw=hwOf(X.R);
+      // Halo UNSC armored concrete & steel crossing deck swept along the curved track and mitered parallel to both road curbs
+      const maxH=Math.min(14,(hw+2.4)/rel);
+      curvedDeck(X.T,X,maxH,-.36,.36,.23,.07,xingConcMat,.45);
+      for(const sd of [-1,1]){
+        const a0=sd>0?.50:-.94,a1=sd>0?.94:-.50,h0=sd>0?.78:-.96,h1=sd>0?.96:-.78;
+        curvedDeck(X.T,X,maxH,a0,a1,.225,.065,xingGun,.5);
+        curvedDeck(X.T,X,maxH,h0,h1,.242,.018,xingHazMat,1.1);}
       X.la=new THREE.MeshBasicMaterial({color:lampOff});X.lb=new THREE.MeshBasicMaterial({color:lampOff});
-      const D=1.5/rel+1.6;   // barrier and stop line, measured along the road from the centre of the track
+      const D=Math.max(2.6,1.8/rel+1.8),armLen=Math.min(4.6,hw*.92),nBar=Math.max(6,Math.round(armLen/.36));   // barrier and stop line, measured along the road from the centre of the track
       for(const dir of [1,-1]){const sb=X.sR-dir*D;X.sb[dir]=sb;
-        const p=lineAt(X.R,sb),h=dir>0?p.ang:p.ang+Math.PI,px=p.x-Math.sin(h)*1.9,pz=p.z+Math.cos(h)*1.9;
+        // place each UNSC signal gate cleanly outside the curb (hw + 0.95 m), nudging back/out if another road or track overlaps
+        let px=0,pz=0,h=0,ok=false;
+        for(const [sOff,lOff] of [[0,0],[2.2,0],[4.4,0],[0,.9],[2.2,.9],[6.5,0]]){
+          const sTry=Math.max(2,Math.min(X.R.len-2,sb-dir*sOff)),p=lineAt(X.R,sTry);
+          const ht=dir>0?p.ang:p.ang+Math.PI,lat=hw+.95+lOff,tx=p.x-Math.sin(ht)*lat,tz=p.z+Math.cos(ht)*lat;
+          if(!blockedPost(tx,tz)){px=tx;pz=tz;h=ht;ok=true;break;}}
+        if(!ok)continue;
         const q=new THREE.Group();q.position.set(px,surfH(px,pz),pz);q.rotation.y=-h;scene.add(q);   // local +x: the way traffic is heading, +z: kerb side
-        add(q,Cy(.055,2.5,6),M.white,0,1.25,0);add(q,B(.3,.16,.3),M.dark,0,.08,0);
-        for(const r of [1,-1])add(q,B(.03,.13,1.05),M.white,-.07,2.25,0,r*Math.PI/4,0,0);                  // crossbuck
-        add(q,B(.04,.3,.66),M.dark,-.06,1.65,0);
-        for(const [zz,lm] of [[-.22,X.la],[.22,X.lb]]){add(q,Cy(.085,.05,10),lm,-.1,1.65,zz,0,0,HALF);add(q,B(.1,.04,.2),M.dark,-.12,1.76,zz);}
-        add(q,B(.26,.4,.26),M.dark,.18,.9,0);                                                              // barrier mechanism
-        const arm=new THREE.Group();arm.position.set(.18,1.02,0);q.add(arm);
-        for(let k=0;k<6;k++)add(arm,B(.07,.07,.33),k%2?M.white:M.red,0,0,-(.165+k*.33));
-        add(arm,B(.12,.12,.3),M.dark,0,0,.2);arm.rotation.x=1.45;X.arms.push(arm);}
+        // chunky UNSC plinth + armored control housing + access panel
+        add(q,B(.68,.16,.68),xingPlinth,0,.08,0);
+        add(q,B(.50,.72,.52),xingGun,0,.50,0);
+        add(q,B(.04,.42,.34),xingSteel,-.26,.48,0);
+        add(q,B(.42,.12,.44),xingGun,0,.90,0);
+        // dark gunmetal mast + twin hooded flashing red lamps + weathered steel X-crossbuck
+        add(q,Cy(.065,2.0,10),xingGun,0,1.90,0);
+        add(q,B(.10,.26,.66),xingGun,-.10,1.82,0);
+        for(const [zz,lm] of [[-.21,X.la],[.21,X.lb]]){add(q,Cy(.095,.09,12),xingGun,-.16,1.82,zz,0,0,HALF);add(q,Cy(.072,.04,12),lm,-.19,1.82,zz,0,0,HALF);}
+        add(q,B(.08,.18,.18),xingGun,-.09,2.42,0);
+        for(const r of [1,-1])add(q,B(.035,.14,1.02),xingSteel,-.10,2.42,0,r*Math.PI/4,0,0);
+        // black-and-yellow striped barrier arm spanning the lane cleanly
+        const arm=new THREE.Group();arm.position.set(.18,.92,0);q.add(arm);
+        const seg=armLen/nBar;
+        for(let k=0;k<nBar;k++)add(arm,B(.07,.09,seg),k%2?xingAmber:xingGun,0,0,-(seg*.5+k*seg));
+        add(arm,B(.14,.16,.36),xingGun,0,0,.22);arm.rotation.x=1.45;X.arms.push(arm);}
       (X.R.xs||(X.R.xs=[])).push(X);}}
   // how far a vehicle whose front is at s (heading dir) may go before a closed crossing's stop line
   const xLimit=(L,s,dir)=>{let lim=Infinity;if(L.xs)for(const X of L.xs){if(!X.on&&X.arm<=.02)continue;const d=(X.sb[dir]-s)*dir;if(d>=-.05&&d<lim)lim=Math.max(0,d);}return lim;};
@@ -5827,7 +6104,12 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
       if(off)for(let k=0;k<3;k++)fx(TKV.x,TKV.y+k*.15,TKV.z,0x3c3a38,.32+Math.random()*.2,1.3,false);
       else fx(TKV.x,TKV.y,TKV.z,sp>.2?0x6e6c68:0x9a9894,.22+Math.random()*.12,1.1,false);
       c.ex=sp>.2?.7+Math.random()*.4:1.6+Math.random()*1.2;}}
-  const place=(im,i,x,z,ang)=>{q4.setFromAxisAngle(Y,-ang);m4.compose(v3.set(x,surfH(x,z)+.18,z),q4,one);im.setMatrixAt(i,m4);};
+  const _ce=new THREE.Euler(),carY=(x,z)=>Math.max(surfH(x,z),surfH(x+.85,z),surfH(x-.85,z),surfH(x,z+.85),surfH(x,z-.85))+.12;
+  const place=(im,i,x,z,ang)=>{const ca=Math.cos(ang),sa=Math.sin(ang);
+    const hf=carY(x+ca*1.1,z+sa*1.1),hr=carY(x-ca*1.1,z-sa*1.1),hL=carY(x+sa*.65,z-ca*.65),hR=carY(x-sa*.65,z+ca*.65);
+    const pitch=Math.atan2(hf-hr,2.2),roll=-Math.atan2(hR-hL,1.3);
+    q4.setFromEuler(_ce.set(roll,-ang,pitch,'YZX'));
+    m4.compose(v3.set(x,(hf+hr)*.5+.04,z),q4,one);im.setMatrixAt(i,m4);};
   const queued=(c,gap)=>{for(const o of cars)if(o!==c&&o.stopped&&o.L===c.L&&o.dir===c.dir){const g=(o.s-c.s)*c.dir;if(g>0&&g<gap)return true;}
     for(const o of trucks)if(o.stopped&&o.L===c.L&&o.dir===c.dir){const g=(o.s-c.s)*c.dir;if(g>0&&g<gap+1.4)return true;}return false;};
   function drive(list,im,dt,im2){if(!im)return;list.forEach((c,i)=>{
