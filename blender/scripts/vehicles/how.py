@@ -1,15 +1,13 @@
-# HOWITZER v4 (Keegan 11-30): Half-track artillery (Fox-inspired cab/waist/mount + rear tank treads)
-# v4 fixes & rigging:
-# - Zero front fender-to-wheel clipping: 3-segment arched fender (top/front/rear) clearing wheel by +14 cm
-# - Zero rear track-to-skirt clipping: podTopTrim + high-clearance podFairTrim + outboard trimmed podSideTrim
-# - Explicit BVHTree clearance checks: track_clashes == 0, wheel_clashes == 0, floating issues == 0
-# - Split elevating 'cradle' (stationary housing + sleeves) vs recoiling 'barrel' (breech, rods, hollow tube, muzzle brake)
-# - Sliding rear bustle doors ('doorL', 'doorR') on steel guide rails + recessed dark ejection bay & ramp (DOORS=0|1)
-# - Real metres, x forward, y left, z up, ground z 0.
+# HOWITZER v5 (Keegan 11-30): Red-line adjustments on v4
+# - Rear vpod tracks: wrap-around front/rear end fairings + full-length angled side skirts matching red lines (zero clipping)
+# - Removed frontFlap behind front wheels
+# - Increased front off-road tyre size (FWR=.675, FWW=.54) filling the existing fender arch without enlarging the fender
+# - Active scene-only clear so script runs cleanly inside a dedicated scene in connected desktop Blender
+# Real metres, x forward, y left, z up, ground z 0.
 import os, sys, math
 exec(open('C:/Users/Keeg/3D Objects/DawgsUprising/work/veh/vlib.py').read())
 for o in list(bpy.context.scene.objects):
-  bpy.data.objects.remove(o)
+  bpy.data.objects.remove(o, do_unlink=True)
 
 OLIVE = (.075, .082, .058)
 HK = 1.0
@@ -185,7 +183,7 @@ def pod_track(pts, y, tw, grp, pitch0=.11, lh=.03):
 # ==============================================================================
 RCX, RCY, RL, RTW, RWR, RIR, RPZ = -1.62, 1.44, 3.05, .62, .25, .26, .62
 WZ_ = .09 + RWR; IZ_ = RIR + .17; TOPZ_ = IZ_ + RIR + .13; ZT_ = TOPZ_ + .11; ZTOP_ = ZT_ + .07
-ZTRIM = WZ_ + RWR * 1.05   # 0.6025 m: strictly above road wheels, coil-overs, and sprocket links
+ZTRIM = WZ_ + RWR * 1.00   # 0.59 m: cleanly above road-wheel hubs & exposing wheels/coil-overs
 PODS = []
 TRACKS_LP = []
 
@@ -194,30 +192,39 @@ for sy, ny in ((1, 'L'), (-1, 'R')):
   PODS.append((g, (RCX, sy * RCY, RPZ)))
   pts, _, _ = pod(g, RCX, sy * RCY, sy, RL, RTW, 4, RWR, RIR, RPZ, drive=-1, lamps=(-1,), side='plates', deckBins=0, ladder=False, grille=True)
   TRACKS_LP.append((pts, sy * RCY - RTW / 2, sy * RCY + RTW / 2, (RCX, RPZ), g))
-  # Strip overhanging podSide/podFair/podTop/sidePlate/podSeam/caps/bolts and rebuild with guaranteed track clearance
   kill(g, ('podTop', 'podSide', 'podFair', 'sidePlate', 'podSeam', 'pivotCap', 'capBolt', 'podLamp', 'podLens'))
   for o in [o for o in P if o['grp'] == g and (o.name.startswith('bolt') or o.name.startswith('liftEye'))]:
     vs = [v.co for v in o.data.vertices]
-    if sum(v.z for v in vs) / len(vs) < ZT_ - .01 or max(abs(v.x - RCX) for v in vs) > RL / 2 - .28:
+    if sum(v.z for v in vs) / len(vs) < ZT_ - .01 or max(abs(v.x - RCX) for v in vs) > RL / 2 - .24:
       P.remove(o); bpy.data.objects.remove(o)
 
-  # High-clearance top deck bridging cleanly to outboard skirt (z = ZT_..ZTOP_ clear above top track links)
-  yi_t, yo_t = sy * (RCY - RTW / 2 - .08), sy * (RCY + RTW / 2 + .105)
-  add('podTop', hull([(x, y, z) for x in (RCX - RL / 2 + .28, RCX + RL / 2 - .28) for y in (yi_t, yo_t) for z in (ZT_, ZTOP_)]), PAINT, g, bev=.01)
+  # Top deck bridging cleanly to outboard skirt (z = ZT_..ZTOP_ clear above top track links)
+  yi_t, yo_t = sy * (RCY - RTW / 2 - .08), sy * (RCY + RTW / 2 + .115)
+  add('podTop', hull([(x, y, z) for x in (RCX - RL / 2 + .24, RCX + RL / 2 - .24) for y in (yi_t, yo_t) for z in (ZT_, ZTOP_)]), PAINT, g, bev=.01)
 
-  # High-clearance angled end brows strictly ABOVE curved front/rear track loops (z >= TOPZ_ + .06 = 0.88)
+  # Wrap-around sloped front & rear end fairings arching strictly outside the 0.35m track arc
   for e in (1, -1):
-    x_in = RCX + e * (RL / 2 - .28)
-    x_end = RCX + e * (RL / 2 + .04)
-    add('podFairTrim', hull([
+    x_in = RCX + e * (RL / 2 - .24)
+    x_mid = RCX + e * (RL / 2 + .12)
+    x_low = RCX + e * (RL / 2 + .19)
+    add('podFairUpper', hull([
         (x_in, yi_t, ZTOP_), (x_in, yo_t, ZTOP_), (x_in, yi_t, ZT_), (x_in, yo_t, ZT_),
-        (x_end, yi_t, TOPZ_ + .12), (x_end, yo_t, TOPZ_ + .12), (x_end - e * .06, yi_t, TOPZ_ + .06), (x_end - e * .06, yo_t, TOPZ_ + .06),
+        (x_mid, yi_t, .85), (x_mid, yo_t, .85), (x_mid, yi_t, .78), (x_mid, yo_t, .78),
+    ]), PAINT, g, bev=.008)
+    add('podFairLower', hull([
+        (x_mid - e * .04, yi_t, .86), (x_mid - e * .04, yo_t, .86), (x_mid - e * .04, yi_t, .79), (x_mid - e * .04, yo_t, .79),
+        (x_low, yi_t, .52), (x_low, yo_t, .52), (x_low - e * .03, yi_t, .46), (x_low - e * .03, yo_t, .46),
     ]), PAINT, g, bev=.008)
 
-  # Outboard trimmed upper side skirt: clears track pads/knuckles/pins (+0.04m outboard) & stops well inside sprocket arcs
+  # Full-length outboard trimmed side skirt meeting front/rear wrap fairings with angled ends
   y_sk0, y_sk1 = sy * (RCY + RTW / 2 + .065), sy * (RCY + RTW / 2 + .115)
-  x_s0, x_s1 = RCX - RL / 2 + .34, RCX + RL / 2 - .34
-  add('podSideTrim', hull([(x, y, z) for x in (x_s0, x_s1) for y in (y_sk0, y_sk1) for z in (ZTRIM, ZT_ + .05)]), PAINT, g, bev=.006)
+  sk_pts = [
+      (RCX - RL / 2 - .06, ZTRIM), (RCX + RL / 2 + .06, ZTRIM),
+      (RCX + RL / 2 + .12, .80), (RCX + RL / 2 - .24, ZT_ + .04),
+      (RCX - RL / 2 + .24, ZT_ + .04), (RCX - RL / 2 - .12, .80),
+  ]
+  add('podSideTrim', hull([(x, y, z) for x, z in sk_pts for y in (y_sk0, y_sk1)]), PAINT, g, bev=.006)
+  x_s0, x_s1 = RCX - RL / 2 + .26, RCX + RL / 2 - .26
   nw_p = 3; pw_p = (x_s1 - x_s0 - .10) / nw_p
   for i in range(nw_p):
     px0 = x_s0 + .05 + i * pw_p + .022; px1 = px0 + pw_p - .044
@@ -225,11 +232,11 @@ for sy, ny in ((1, 'L'), (-1, 'R')):
     for xb in (px0 + .055, px1 - .055):
       for zb in (ZTRIM + .05, ZT_ - .04):
         add('bolt', cyl((xb, y_sk1 + sy * .01, zb), (xb, y_sk1 + sy * .032, zb), .011, 6), STEELD, g, bev=0)
-  add('skirtRubber', hull([(x, y, z) for x in (x_s0 + .03, x_s1 - .03) for y in (y_sk0 + sy * .01, y_sk1 + sy * .01) for z in (ZTRIM - .032, ZTRIM + .01)]), RUBW, g, bev=.003)
-  add('armyBand', hull([(x, y, z) for x in (RCX - .88, RCX + .88) for y in (y_sk1 + sy * .012, y_sk1 + sy * .030) for z in (ZT_ - .075, ZT_ - .02)]), TEAMB, g, bev=.002)
-  # Compact rear marker lamp mounted high on the rear podFairTrim brow
-  add('podLamp', cyl((RCX - RL / 2 + .06, sy * RCY, TOPZ_ + .11), (RCX - RL / 2 - .04, sy * RCY, TOPZ_ + .11), .040, 12), STEELD, g, bev=.003)
-  add('podLens', cyl((RCX - RL / 2 - .02, sy * RCY, TOPZ_ + .11), (RCX - RL / 2 - .055, sy * RCY, TOPZ_ + .11), .032, 12), RED, g, bev=0)
+  add('skirtRubber', hull([(x, y, z) for x in (RCX - RL / 2 - .02, RCX + RL / 2 + .02) for y in (y_sk0 + sy * .01, y_sk1 + sy * .01) for z in (ZTRIM - .032, ZTRIM + .01)]), RUBW, g, bev=.003)
+  add('armyBand', hull([(x, y, z) for x in (RCX - .96, RCX + .96) for y in (y_sk1 + sy * .012, y_sk1 + sy * .030) for z in (ZT_ - .075, ZT_ - .02)]), TEAMB, g, bev=.002)
+  # Compact rear marker lamp flush on rear podFairUpper
+  add('podLamp', cyl((RCX - RL / 2 - .04, sy * RCY, .81), (RCX - RL / 2 - .14, sy * RCY, .80), .040, 12), STEELD, g, bev=.003)
+  add('podLens', cyl((RCX - RL / 2 - .12, sy * RCY, .80), (RCX - RL / 2 - .16, sy * RCY, .795), .032, 12), RED, g, bev=0)
 
   pod_leg(RCX, sy * RCY, sy, RPZ, RTW, y0=.84, w=.42, h=.24, grp='hull')
   add('podFlare', hull([
@@ -340,56 +347,55 @@ add('frontHull', hull([
 grooveZ((2.76, -.84), (2.76, .84), 1.38, 'hull')
 grooveZ((1.88, -.92), (1.88, .12), 1.38, 'hull')
 
-# 3-segment arched front fenders: top arch strictly z >= 1.38 (+0.14m above tyre), front/rear ramps clear x=1.50..2.74!
+# 3-segment arched front fenders: keep EXACT outer dimensions, trim inner arch cutouts for larger tyres (no frontFlap)
 for sy in (1, -1):
-  # Top horizontal flared arch deck (z = 1.38 .. 1.52)
+  # Top horizontal flared arch deck (z = 1.40 .. 1.52)
   add('frontFenderTop', hull([
-      (1.42, sy * .96, 1.38), (1.42, sy * 1.64, 1.38),
-      (2.82, sy * .96, 1.38), (2.82, sy * 1.64, 1.38),
+      (1.36, sy * .96, 1.40), (1.36, sy * 1.64, 1.40),
+      (2.88, sy * .96, 1.40), (2.88, sy * 1.64, 1.40),
       (1.48, sy * .96, 1.52), (1.48, sy * 1.58, 1.50),
       (2.76, sy * .96, 1.52), (2.76, sy * 1.58, 1.50),
   ]), PAINT, 'hull', bev=.012)
-  # Front raked fender drop (x >= 2.78, completely ahead of tyre)
+  # Front raked fender drop (x >= 2.86, clear ahead of bigger tyre)
   add('frontFenderFront', hull([
-      (2.78, sy * .96, 1.38), (2.78, sy * 1.64, 1.38),
+      (2.86, sy * .96, 1.40), (2.86, sy * 1.64, 1.40),
       (2.76, sy * .96, 1.51), (2.76, sy * 1.58, 1.49),
       (3.12, sy * .94, 1.10), (3.12, sy * 1.50, 1.10),
       (3.08, sy * .94, 1.20), (3.08, sy * 1.46, 1.20),
   ]), PAINT, 'hull', bev=.012)
-  # Rear raked fender drop (x <= 1.44, completely behind tyre)
+  # Rear raked fender drop (x <= 1.38, clear behind bigger tyre)
   add('frontFenderRear', hull([
-      (1.44, sy * .96, 1.38), (1.44, sy * 1.64, 1.38),
+      (1.38, sy * .96, 1.40), (1.38, sy * 1.64, 1.40),
       (1.48, sy * .96, 1.51), (1.48, sy * 1.58, 1.49),
       (1.18, sy * .94, 1.08), (1.18, sy * 1.54, 1.08),
       (1.22, sy * .94, 1.20), (1.22, sy * 1.50, 1.20),
   ]), PAINT, 'hull', bev=.012)
   # Contoured dark outer flare lip following the exact top + front + rear arch lines
   add('fenderLipTop', hull([
-      (1.42, sy * 1.58, 1.49), (1.42, sy * 1.70, 1.47),
-      (2.82, sy * 1.58, 1.49), (2.82, sy * 1.70, 1.47),
-      (1.44, sy * 1.58, 1.38), (1.44, sy * 1.69, 1.38),
-      (2.80, sy * 1.58, 1.38), (2.80, sy * 1.69, 1.38),
+      (1.38, sy * 1.58, 1.49), (1.38, sy * 1.70, 1.47),
+      (2.86, sy * 1.58, 1.49), (2.86, sy * 1.70, 1.47),
+      (1.40, sy * 1.58, 1.40), (1.40, sy * 1.69, 1.40),
+      (2.84, sy * 1.58, 1.40), (2.84, sy * 1.69, 1.40),
   ]), DARKP, 'hull', bev=.006)
   add('fenderLipFront', hull([
-      (2.80, sy * 1.58, 1.49), (2.80, sy * 1.70, 1.47),
-      (2.78, sy * 1.58, 1.38), (2.78, sy * 1.69, 1.38),
+      (2.84, sy * 1.58, 1.49), (2.84, sy * 1.70, 1.47),
+      (2.86, sy * 1.58, 1.40), (2.86, sy * 1.69, 1.40),
       (3.13, sy * 1.44, 1.18), (3.13, sy * 1.55, 1.16),
       (3.08, sy * 1.44, 1.08), (3.08, sy * 1.54, 1.08),
   ]), DARKP, 'hull', bev=.006)
   add('fenderLipRear', hull([
-      (1.44, sy * 1.58, 1.49), (1.44, sy * 1.70, 1.47),
-      (1.46, sy * 1.58, 1.38), (1.46, sy * 1.69, 1.38),
+      (1.40, sy * 1.58, 1.49), (1.40, sy * 1.70, 1.47),
+      (1.38, sy * 1.58, 1.40), (1.38, sy * 1.69, 1.40),
       (1.17, sy * 1.48, 1.18), (1.17, sy * 1.59, 1.16),
       (1.22, sy * 1.48, 1.06), (1.22, sy * 1.58, 1.06),
   ]), DARKP, 'hull', bev=.006)
   for k in range(6):
     xb = 1.56 + k * .22
-    add('bolt', cyl((xb, sy * 1.62, 1.43), (xb, sy * 1.70, 1.43), .013, 6), STEELD, 'hull', bev=0)
-  add('frontFlap', hull([(x, sy * y, z) for x in (1.16, 1.23) for y in (1.06, 1.56) for z in (.52, 1.08)]), RUBW, 'hull', bev=.005)
-  add('sideMarker', hull([(x, sy * y, z) for x in (2.88, 3.00) for y in (1.50, 1.59) for z in (1.20, 1.26)]), AMBER, 'hull', bev=.002)
-  add('sideStep', hull([(x, sy * y, z) for x in (.80, 1.22) for y in (.86, 1.34) for z in (.64, .73)]), DARKP, 'hull', bev=.006)
+    add('bolt', cyl((xb, sy * 1.62, 1.44), (xb, sy * 1.70, 1.44), .013, 6), STEELD, 'hull', bev=0)
+  add('sideMarker', hull([(x, sy * y, z) for x in (2.92, 3.03) for y in (1.50, 1.59) for z in (1.20, 1.26)]), AMBER, 'hull', bev=.002)
+  add('sideStep', hull([(x, sy * y, z) for x in (.76, 1.18) for y in (.86, 1.34) for z in (.64, .73)]), DARKP, 'hull', bev=.006)
   add('sideVent', hull([(x, sy * y, z) for x in (.78, 1.28) for y in (1.04, 1.15) for z in (.84, 1.24)]), DARKP, 'hull', bev=.006)
-  add('armyBandF', hull([(x, sy * y, z) for x in (1.60, 2.64) for y in (1.64, 1.69) for z in (1.39, 1.44)]), TEAMB, 'hull', bev=.002)
+  add('armyBandF', hull([(x, sy * y, z) for x in (1.60, 2.64) for y in (1.64, 1.69) for z in (1.40, 1.45)]), TEAMB, 'hull', bev=.002)
 
 add('frontBumper', hull([(x, y, z) for x in (3.32, 3.55) for y in (-.96, .96) for z in (.66, .88)]), DARKP, 'hull', bev=.012)
 add('skidPlate', hull([(3.34, -.64, .68), (3.34, .64, .68), (2.78, -.68, .48), (2.78, .68, .48),
@@ -413,28 +419,28 @@ for sy in (1, -1):
   add('headLight', hull([(x, sy * y, z) for x in (3.40, 3.44) for y in (.60, .78) for z in (1.05, 1.15)]), LAMPG, 'hull', bev=.002)
   add('amberBar', hull([(x, sy * y, z) for x in (3.50, 3.57) for y in (.62, .88) for z in (.74, .81)]), AMBER, 'hull', bev=.002)
 
-FXW, FYW, FWR, FWW = 2.12, 1.36, .62, .50
+FXW, FYW, FWR, FWW = 2.12, 1.37, .675, .54
 add('frontAxle', cyl((FXW, -FYW + .15, FWR), (FXW, FYW - .15, FWR), .13, 16), STEELD, 'hull', bev=.006)
 add('frontDiff', cyl((FXW - .05, -.22, FWR), (FXW - .05, .22, FWR), .24, 16), DARKP, 'hull', bev=.01)
 for sy, ny in ((1, 'L'), (-1, 'R')):
   wg = 'whF' + ny
   add('tyre', cyl((FXW, sy * (FYW - FWW * .36), FWR), (FXW, sy * (FYW + FWW * .36), FWR), FWR - .040, 32), RUBW, wg, bev=.035, segs=3)
-  add('tyreWall', cyl((FXW, sy * (FYW - FWW * .46), FWR), (FXW, sy * (FYW + FWW * .46), FWR), FWR - .095, 32), RUBW, wg, bev=.028, segs=3)
+  add('tyreWall', cyl((FXW, sy * (FYW - FWW * .46), FWR), (FXW, sy * (FYW + FWW * .46), FWR), FWR - .098, 32), RUBW, wg, bev=.028, segs=3)
   nlugs = 18
   for k in range(nlugs):
     a = k * 2 * math.pi / nlugs
     for row in (-1, 1):
       a2 = a + (0.09 if row > 0 else -0.09)
-      r_ = FWR - .062
+      r_ = FWR - .064
       cx2 = FXW + r_ * math.cos(a2)
       cz2 = FWR + r_ * math.sin(a2)
       Mt = Matrix.Translation((cx2, sy * (FYW + row * FWW * .21), cz2)) @ Matrix.Rotation(-a2, 4, 'Y') @ Matrix.Rotation(.28 * row, 4, 'Z')
-      add('tyreLug', xf(box((0, 0, 0), (.072, FWW * .38, .068)), Mt), RUBW, wg, bev=.006)
-      rs_ = FWR - .085
+      add('tyreLug', xf(box((0, 0, 0), (.076, FWW * .38, .070)), Mt), RUBW, wg, bev=.006)
+      rs_ = FWR - .088
       cxs = FXW + rs_ * math.cos(a2)
       czs = FWR + rs_ * math.sin(a2)
       Ms = Matrix.Translation((cxs, sy * (FYW + row * FWW * .43), czs)) @ Matrix.Rotation(-a2, 4, 'Y')
-      add('sideLug', xf(box((0, 0, 0), (.050, FWW * .10, .065)), Ms), RUBW, wg, bev=.004)
+      add('sideLug', xf(box((0, 0, 0), (.054, FWW * .10, .068)), Ms), RUBW, wg, bev=.004)
   add('wheel', cyl((FXW, sy * (FYW - FWW * .40), FWR), (FXW, sy * (FYW + FWW * .36), FWR), FWR * .57, 24), WHEELP, wg, bev=.01)
   for k in range(6):
     a = k * math.pi / 3
@@ -443,20 +449,20 @@ for sy, ny in ((1, 'L'), (-1, 'R')):
   for k in range(24):
     a0 = k * 2 * math.pi / 24
     rB = FWR * .52
-    add('rimLip', xf(box((0, 0, 0), (.085, .07, .055)),
+    add('rimLip', xf(box((0, 0, 0), (.092, .07, .058)),
                      Matrix.Translation((FXW + rB * math.cos(a0), sy * (FYW + FWW * .44), FWR + rB * math.sin(a0))) @ Matrix.Rotation(-a0, 4, 'Y')), DARKP, wg, bev=.004)
   for k in range(12):
     a = k * math.pi / 6
     rB = FWR * .51
     add('beadBolt', cyl((FXW + rB * math.cos(a), sy * (FYW + FWW * .46), FWR + rB * math.sin(a)),
-                        (FXW + rB * math.cos(a), sy * (FYW + FWW * .50), FWR + rB * math.sin(a)), .013, 6), STEELD, wg, bev=0)
+                        (FXW + rB * math.cos(a), sy * (FYW + FWW * .50), FWR + rB * math.sin(a)), .014, 6), STEELD, wg, bev=0)
   add('endHub', cyl((FXW, sy * (FYW + FWW * .34), FWR), (FXW, sy * (FYW + FWW * .51), FWR), FWR * .25, 18), STEELD, wg, bev=.008)
   for k in range(8):
     a = k * math.pi / 4
-    add('hubBolt', cyl((FXW + .19 * math.cos(a), sy * (FYW + FWW * .40), FWR + .19 * math.sin(a)),
-                       (FXW + .19 * math.cos(a), sy * (FYW + FWW * .46), FWR + .19 * math.sin(a)), .016, 6), STEELD, wg, bev=0)
-  add('suspArm', hull([(x, sy * y, z) for x in (FXW - .55, FXW + .05) for y in (.85, 1.15) for z in (FWR - .08, FWR + .08)]), DARKP, 'hull', bev=.006)
-  coilover((FXW, sy * 1.02, 1.24), (FXW, sy * 1.10, FWR + .12), 'hull', .055, 7, SHOCKR)
+    add('hubBolt', cyl((FXW + FWR * .31 * math.cos(a), sy * (FYW + FWW * .40), FWR + FWR * .31 * math.sin(a)),
+                       (FXW + FWR * .31 * math.cos(a), sy * (FYW + FWW * .46), FWR + FWR * .31 * math.sin(a)), .017, 6), STEELD, wg, bev=0)
+  add('suspArm', hull([(x, sy * y, z) for x in (FXW - .55, FXW + .05) for y in (.85, 1.06) for z in (FWR - .08, FWR + .08)]), DARKP, 'hull', bev=.006)
+  coilover((FXW, sy * 1.02, 1.24), (FXW, sy * 1.06, FWR + .12), 'hull', .055, 7, SHOCKR)
 
 # ==============================================================================
 # 4. OFFSET ARMOURED CAB + RIGHT DECK EQUIPMENT + TRAVEL LOCK
@@ -496,6 +502,31 @@ add('cabLens', cyl((1.92, .45, 2.14), (1.96, .45, 2.14), .045, 12), GLOWL, 'hull
 for ay in (.36, .92):
   add('antBase', cyl((1.10, ay, 2.04), (1.10, ay, 2.14), .028, 10), DARKP, 'hull', bev=.002)
   add('antenna', cyl((1.10, ay, 2.12), (1.04, ay, 2.95), .009, 6), STEELD, 'hull', bev=0)
+
+# Rear cab driver entry/exit hatch flush with the sloped cab rear bulkhead
+def cab_rear(z, y, off=0.0):
+  xr = .88 + .18 * (z - 1.32) / .74
+  return (xr - off * .9717, y, z + off * .2364)
+
+add('cabRearFrame', hull([cab_rear(z, y, off) for z in (1.40, 1.98) for y in (.36, .92) for off in (-.04, .032)]), DARKP, 'hull', bev=.006)
+add('cabRearHatch', hull([cab_rear(z, y, off) for z in (1.43, 1.95) for y in (.39, .89) for off in (.015, .052)]), PAINTT, 'hull', bev=.008)
+add('cabRearHatchPlate', hull([cab_rear(z, y, off) for z in (1.47, 1.72) for y in (.44, .84) for off in (.040, .058)]), DARKP, 'hull', bev=.004)
+for bz in (1.50, 1.69):
+  for by in (.47, .81):
+    add('bolt', cyl(cab_rear(bz, by, .045), cab_rear(bz, by, .066), .010, 6), STEELD, 'hull', bev=0)
+add('cabRearSlitFrame', hull([cab_rear(z, y, off) for z in (1.79, 1.88) for y in (.51, .77) for off in (.040, .064)]), DARKP, 'hull', bev=.003)
+add('cabRearSlitGlass', hull([cab_rear(z, y, off) for z in (1.81, 1.86) for y in (.53, .75) for off in (.048, .068)]), VIS, 'hull', bev=.002)
+for hz in (1.54, 1.84):
+  add('cabRearHingeStrap', hull([cab_rear(z, y, off) for z in (hz - .026, hz + .026) for y in (.36, .47) for off in (.030, .062)]), STEELD, 'hull', bev=.002)
+  add('cabRearHingePin', cyl(cab_rear(hz - .038, .37, .052), cab_rear(hz + .038, .37, .052), .018, 10), STEELD, 'hull', bev=.002)
+add('cabRearLatchBase', hull([cab_rear(z, y, off) for z in (1.64, 1.76) for y in (.80, .87) for off in (.038, .066)]), DARKP, 'hull', bev=.003)
+add('cabRearHandle', cyl(cab_rear(1.66, .835, .086), cab_rear(1.74, .835, .086), .012, 8), STEELD, 'hull', bev=.002)
+for pz in (1.665, 1.735):
+  add('cabRearHandlePost', cyl(cab_rear(pz, .835, .054), cab_rear(pz, .835, .086), .010, 6), STEELD, 'hull', bev=0)
+add('cabRearGrab', cyl(cab_rear(1.48, .95, .055), cab_rear(1.86, .95, .055), .013, 8), STEELD, 'hull', bev=0)
+for gz in (1.50, 1.84):
+  add('cabRearGrabPost', cyl(cab_rear(gz, .95, -.025), cab_rear(gz, .95, .055), .011, 6), STEELD, 'hull', bev=0)
+add('cabRearStep', hull([(x, y, z) for x in (.61, .76) for y in (.44, .84) for z in (1.06, 1.13)]), DARKP, 'hull', bev=.004)
 
 add('deckBoxR', hull([(x, y, z) for x in (1.05, 1.85) for y in (-.96, -.48) for z in (1.35, 1.58)]), DARKP, 'hull', bev=.01)
 for k in range(4):
@@ -704,7 +735,7 @@ pod_qa(P, T, PODS, iss)
 
 # Explicit track-to-skirt & fender-to-wheel clearance checks
 TRACK_PARTS = {'link', 'pad', 'horn', 'knuckle', 'pin', 'wheel', 'tyre'}
-SKIRT_PARTS = {'podTop', 'podFairTrim', 'podSideTrim', 'sidePlateTrim', 'skirtRubber'}
+SKIRT_PARTS = {'podTop', 'podFairUpper', 'podFairLower', 'podSideTrim', 'sidePlateTrim', 'skirtRubber'}
 track_clashes = []
 for g_p, _ in PODS:
   sks = [o for o in P if o['grp'] == g_p and o.name.split('.')[0] in SKIRT_PARTS]
@@ -714,7 +745,7 @@ for g_p, _ in PODS:
       if T[s_o][0].overlap(T[t_o][0]):
         track_clashes.append((s_o.name, t_o.name))
 
-FEND_PARTS = {'frontFenderTop', 'frontFenderFront', 'frontFenderRear', 'fenderLipTop', 'fenderLipFront', 'fenderLipRear', 'frontFlap', 'sideStep', 'frontHull'}
+FEND_PARTS = {'frontFenderTop', 'frontFenderFront', 'frontFenderRear', 'fenderLipTop', 'fenderLipFront', 'fenderLipRear', 'sideStep', 'frontHull'}
 fends = [o for o in P if o['grp'] == 'hull' and o.name.split('.')[0] in FEND_PARTS]
 wheels_f = [o for o in P if o['grp'] in ('whFL', 'whFR')]
 wheel_clashes = []
@@ -733,7 +764,7 @@ _t0 = _tm.time()
 flo = link('floor', box((0, 0, -.01), (18, 18, .02)), M('floor', (.09, .095, .08), .95))
 shot = scene_setup(int(os.environ.get('SAMP', '14')))
 OUTD = 'C:/Users/Keeg/3D Objects/DawgsUprising/work/veh/'
-TAG = os.environ.get('TAG', 'v4')
+TAG = os.environ.get('TAG', 'v5')
 if os.environ.get('DOORS_SHOT'):
   shot(OUTD + f'how_{TAG}_doors.png', (-1.15, 1.05, .48), (-.25, 0, 1.40), 8.2, (960, 650))
   print('SHOT_DOORS_DONE', round(_tm.time() - _t0, 1), flush=True)
@@ -742,3 +773,5 @@ else:
   print('SHOT1_DONE', round(_tm.time() - _t0, 1), flush=True)
   shot(OUTD + f'how_{TAG}_front.png', (1, -.22, .18), (.2, .05, 1.38), 6.6, (880, 660))
   print('SHOT2_DONE', round(_tm.time() - _t0, 1), flush=True)
+  shot(OUTD + f'how_{TAG}_rear34.png', (-1.15, 1.05, .52), (-.3, 0, 1.25), 8.8, (960, 650))
+  print('SHOT3_DONE', round(_tm.time() - _t0, 1), flush=True)

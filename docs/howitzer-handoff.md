@@ -5,7 +5,7 @@ Baked for the live web game (`26.17+` claude.ai artifact) at **4096×4096** (`20
 
 ## Files Added
 * **Blender source & baker:**
-  * `blender/scripts/vehicles/how.py` — v4 high-poly generator (`HOW_QA issues 0`, `track_clashes 0`, `wheel_clashes 0`).
+  * `blender/scripts/vehicles/how.py` — v5 high-poly generator (1,980 parts, `HOW_QA issues 0`, `track_clashes 0`, `wheel_clashes 0`): wrap-around rear track fairings & angled skirts, removed front mudflap, larger front off-road tyres inside unchanged fenders, and rear cab driver entry/exit hatch.
   * `blender/scripts/vehicles/vbake_how.py` — 4096 Cycles bake + `v_how.json` exporter (preserves hollow bored-out barrel & open-window muzzle brake).
   * Local desktop `.blend`: `C:\Users\Keeg\3D Objects\DawgsUprising\work\veh\how\bake.blend` (open directly in Blender GUI to inspect).
 * **Game-ready baked assets (`web/howitzer/`):**
