@@ -650,6 +650,10 @@ const ROADE=(()=>{if(MOON||!TRANSIT.roads.length)return null;const H=Math.ceil(W
       for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const d=Math.hypot(X0+i+.5-p.x,Z0+j+.5-p.z)-hw;if(d>6)continue;const v=Math.max(0,Math.round(d*4)+40),q=j*OVW+i;if(v<E[q])E[q]=v;}
       if(s>=L.len)break;}}
   return E;})();
+// (v27.5) the same, read bilinearly between the raster's cell centres (smooth to a few cm): the base paving's cut along a road
+function roadEdgeL(x,z){if(!ROADE)return 99;const fx=x-X0-.5,fz=z-Z0-.5,i=Math.floor(fx),j=Math.floor(fz),tx=fx-i,tz=fz-j,H=ROADE.length/OVW;let s=0;
+  for(let q=0;q<4;q++){const ii=i+(q&1),jj=j+(q>>1),w=(q&1?tx:1-tx)*(q>>1?tz:1-tz);if(!w)continue;const v=ii<0||jj<0||ii>=OVW||jj>=H?255:ROADE[jj*OVW+ii];s+=w*(v===255?7:(v-40)/4);}
+  return s;}
 function roadEdgeD(x,z){if(!ROADE)return 99;const i=Math.floor(x-X0),j=Math.floor(z-Z0);if(i<0||j<0||i>=OVW)return 99;const v=ROADE[j*OVW+i];return v==null||v===255?99:(v-40)/4;}   // m from the nearest road's edge (<0: on it)
 if(ROADE&&G.dropProps){const gone=map.props.filter(p=>p.type!=='site'&&p.type!=='story'&&p.circles.some(c=>roadEdgeD(c.x,c.z)<c.r+1));if(gone.length)G.dropProps(gone);}
 function lineAt(L,s){s=Math.max(0,Math.min(L.len,s));let lo=0,hi=L.cum.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(L.cum[m]<=s)lo=m;else hi=m;}
@@ -2185,7 +2189,7 @@ function sqRemove(m,M){if(M.fallen)return;m.remove(M.g);M.g.traverse(o=>{if(o.is
 function sqLose(u,m,lost,gone){const Q=m.userData.sq;if(!Q)return;gone=gone||[];
   for(let i=0;i<lost&&Q.mem.length>1;i++){const want=gone[i];let cand=Q.mem.map((M,j)=>j).filter(j=>!want||Q.mem[j].role===want);if(cand.length>1&&u.def.sq.fire)cand=cand.filter(j=>Q.mem[j].k!==0)||cand;if(!cand.length)cand=[Q.mem.length-1];
     const j=cand[Math.floor(Math.random()*cand.length)],M=Q.mem[j];
-    if(M.x!=null&&!quiet){const y=groundY(M.x,M.z);if(goreOn()&&y>.1&&!G.horde)bloodSplat(M.x,M.z,.4+Math.random()*.2);const bt=SKINT[M.P.type]?M.P.type:SQ_BODY[M.P.type]||M.P.type;if(y>.05&&!G.horde&&(UGEO[bt]||SKINT[bt]))((goreOn()&&fxNear(M.x,M.z)&&SKINT[M.P.type]&&Math.random()<gibK(u.killWpn||u.hitWpn)&&(()=>{try{return skinGib(M,u.killX!=null?u.killX:M.x-Math.cos(M.P.ang),u.killX!=null?u.killZ:M.z-Math.sin(M.P.ang));}catch(e){if(window.__dawgsTest)console.warn('skinGib',e&&e.message);return false;}})())||sqFall(u,M,38)||layBody(bt,u.f,M.x,M.z,M.P.ang,38,M.P.id,null,fxNear(M.x,M.z)));}
+    if(M.x!=null&&!quiet){const y=groundY(M.x,M.z);if(goreOn()&&y>.1&&!G.horde)bloodSplat(M.x,M.z,.4+Math.random()*.2);const bt=SKINT[M.P.type]?M.P.type:SQ_BODY[M.P.type]||M.P.type;if(y>.05&&!G.horde&&(UGEO[bt]||SKINT[bt]))memberDie(u,M,bt);}
     sqRemove(m,M);Q.mem.splice(j,1);
     for(const O of Q.mem){O.S.fl=1;if(M.x!=null&&O.x!=null){O.look=1.4+Math.random()*.8;O.la=Math.atan2(M.z-O.z,M.x-O.x);}}}
   const lead=u.def.sq.mem[0];if(u.sqM&&u.sqM.includes(lead)&&!Q.mem.some(M=>M.role===lead)&&Q.mem.length){   // he takes up the weapon (the flag, the rifle)
@@ -2267,7 +2271,7 @@ function sqBounds(u){const m=meshes.get(u.id),Q=m&&m.userData.sq;if(!Q||!Q.mem.l
   for(const M of Q.mem)if(M.x!=null&&M.g.visible){x+=M.x;z+=M.z;n++;}if(!n)return null;x/=n;z/=n;let r=0;for(const M of Q.mem)if(M.x!=null&&M.g.visible)r=Math.max(r,Math.hypot(M.x-x,M.z-z));
   const B=Q.bnd||(Q.bnd={x,z,r:r+.75});B.x+=(x-B.x)*.35;B.z+=(z-B.z)*.35;B.r+=(Math.max(1.05,r+.75)-B.r)*.15;return {x:Math.round(B.x*20)/20,z:Math.round(B.z*20)/20,r:Math.round(B.r*20)/20};}
 function sqDeath(u,m){const Q=m.userData.sq;if(!Q||quiet)return;   // the last men fall where they stand
-  for(const M of Q.mem){if(M.x==null)continue;const y=groundY(M.x,M.z);if(goreOn()&&y>.1)bloodSplat(M.x,M.z,.4+Math.random()*.2);const bt=SKINT[M.P.type]?M.P.type:SQ_BODY[M.P.type]||M.P.type;if((UGEO[bt]||SKINT[bt])&&y>.05&&!G.horde)((goreOn()&&fxNear(M.x,M.z)&&SKINT[M.P.type]&&Math.random()<gibK(u.killWpn||u.hitWpn)&&(()=>{try{return skinGib(M,u.killX!=null?u.killX:M.x-Math.cos(M.P.ang),u.killX!=null?u.killZ:M.z-Math.sin(M.P.ang));}catch(e){if(window.__dawgsTest)console.warn('skinGib',e&&e.message);return false;}})())||sqFall(u,M,38)||layBody(bt,u.f,M.x,M.z,M.P.ang,38,M.P.id,null,fxNear(M.x,M.z)));}
+  for(const M of Q.mem){if(M.x==null)continue;const y=groundY(M.x,M.z);if(goreOn()&&y>.1)bloodSplat(M.x,M.z,.4+Math.random()*.2);const bt=SKINT[M.P.type]?M.P.type:SQ_BODY[M.P.type]||M.P.type;if((UGEO[bt]||SKINT[bt])&&y>.05&&!G.horde)memberDie(u,M,bt);}
   Q.mem=Q.mem.filter(M=>!M.fallen);}   // (v26.43) the fallen leave the squad: the squad tick no longer poses them back up
 // (v25.60, Keegan: animation bank, deaths) a fallen soldier keeps his own skinned body and plays a death clip: the bones fold
 // (knees buckle, spine and head snap, arms go loose) while the whole body pitches or rolls about his feet down to the ground.
@@ -2304,26 +2308,31 @@ const DCLIPS={
 const SK_DEAD_MAX=36,_dQ=new THREE.Quaternion();
 function dRoot(K,t,o){let i=0;while(i<K.length-2&&K[i+1][0]<t)i++;const a=K[i],z=K[i+1],u=Math.max(0,Math.min(1,(t-a[0])/((z[0]-a[0])||1))),e=u*u*(3-2*u);for(let j=0;j<6;j++)o[j]=a[1][j]+(z[1][j]-a[1][j])*e;return o;}
 // pick a clip from the killing blow, move the man out of his squad into the world and hand him to the bodies list
-function sqFall(u,M,life,kind0){const g=M.g,S=M.S;if(!S||!S.parts||S.impOn||!g||!g.parent||!g.visible||quiet)return false;
+function sqFall(u,M,life,kind0,mo){const g=M.g,S=M.S;if(!S||!S.parts||S.impOn||!g||!g.parent||!g.visible||quiet)return false;
+  if(kind0==='maim'&&!(mo&&MAIMC[mo.lim]))kind0=null;
   let kind='crumple';const src=u.lastHitBy,r=Math.random();
   if(kind0)kind=kind0;else if(EXPLOSIVE.has(u.killWpn))kind='blast';
   else if(r<.16)kind='crumple';else if(r<.26)kind='knees';
   else{const sx=u.killX!=null?u.killX:src&&src.x,sz=u.killX!=null?u.killZ:src&&src.z;let rel=sx!=null?Math.atan2(sz-M.z,sx-M.x)-M.P.ang:Math.random()*6.28;rel=Math.atan2(Math.sin(rel),Math.cos(rel));kind=Math.abs(rel)<1.05?'back':Math.abs(rel)>2.1?'face':rel>0?'spinL':'spinR';}
   scene.attach(g);g.updateMatrixWorld(true);const yaw=new THREE.Euler().setFromQuaternion(g.quaternion,'YXZ').y;g.rotation.order='YXZ';M.fallen=1;
+  const gunAx=S.muz&&S.by.gun&&S.muz.parent===S.by.gun&&S.muz.position.lengthSq()>1e-6?S.muz.position.clone().normalize():null;
   if(S.muz&&S.muz.parent)S.muz.parent.remove(S.muz);
-  const b={g,m:g,t:0,life,id:null,y:g.position.y,A:null,sk:{S,c:DCLIPS[kind],kind,yaw,x0:g.position.x,z0:g.position.z,fx:Math.cos(yaw),fz:-Math.sin(yaw),O:{},R:[0,0,0,0,0,0]}};
+  if(kind==='maim'){let ok=false;try{ok=skinSever(M,mo.lim,mo.bx,mo.bz);}catch(e){if(window.__dawgsTest)console.warn('sever',e&&e.message);}if(!ok)kind='crumple';}
+  const b={g,m:g,t:0,life,id:null,y:g.position.y,A:null,sk:{S,c:kind==='maim'?MAIMC[mo.lim]:DCLIPS[kind],kind,yaw,x0:g.position.x,z0:g.position.z,fx:Math.cos(yaw),fz:-Math.sin(yaw),O:{},R:[0,0,0,0,0,0]}};
   // (26.20, Keegan: some bodies end up lying on their side) bullet deaths play a motion-captured fall chosen by where the shot came
   // from (they end flat on the back or face down); blasts still throw the ragdoll
   const DV={back:['death from the front','death from front headshot','standing death backward 01','flying back death','rifle death'],face:['death from the back','death from back headshot','walking to dying'],
     spinL:['standing react death left','death from right'],spinR:['death from right','rifle death','standing react death left'],crumple:['death crouching headshot front','walking to dying'],knees:['death crouching headshot front']},   // (v26.43) more ways to fall
-    dl=DV[kind]||DV.crumple,pool=Math.random(),mode=kind==='blast'?'rag':window.__dawgsTest&&window.__dmode?window.__dmode:!window.ANIMBANK?(pool<.6?'hand':'rag'):pool<.56?'mc':pool<.8?'hand':'rag',   /* (26.62) the hand-keyed falls are back: re-tuned for the skinned marines (legs laid out, arms limp) */   /* (26.60, Keegan: use every death we've made, so no two look alike) captured falls, the hand-keyed falls and the ragdoll all take turns */
+    dl=DV[kind]||DV.crumple,pool=Math.random(),mode=kind==='maim'?'hand':kind==='blast'?'rag':window.__dawgsTest&&window.__dmode?window.__dmode:!window.ANIMBANK?(pool<.6?'hand':'rag'):pool<.56?'mc':pool<.8?'hand':'rag',   /* (26.62) the hand-keyed falls are back: re-tuned for the skinned marines (legs laid out, arms limp) */   /* (26.60, Keegan: use every death we've made, so no two look alike) captured falls, the hand-keyed falls and the ragdoll all take turns */
     mcN=mode==='mc'?dl[Math.floor(Math.random()*dl.length)]:null,mcC=mcN?abClip(mcN):null;
   b.rate=.84+Math.random()*.32;   // each one falls at its own speed
+  if(kind==='maim'){const c=MAIMC[mo.lim];b.rate=c.T/(3+Math.random()*2);b.sk.maim=mo.lim;b.maim={lim:mo.lim,end:c.T*.88/b.rate};}   // (27.4) 2-4 s of struggle, then he goes down
   if(mcC){b.mc={C:mcC,mir:mcN&&(MC_MIR[kind]||[]).includes(mcN)?true:Math.random()<.4,vr:DALT_VR[Math.floor(Math.random()*DALT_VR.length)],ov:Math.random()<.35?'buckle':Math.random()<.4?'snap':null};if(window.__dawgsTest&&window.__dov!==undefined)b.mc.ov=window.__dov;if(window.__dawgsTest&&window.__dmir!==undefined)b.mc.mir=window.__dmir;g.rotation.set(0,yaw+(kind==='spinL'?Math.PI*.5:0)+(Math.random()-.5)*.4,0);if(S.cq)S.cqOn=false;}
   else if(mode==='hand'&&b.sk.c){g.rotation.set(0,yaw,0);b.sk.yaw=yaw+(Math.random()-.5)*.3;b.sk.vr=DALT_VR[Math.floor(Math.random()*DALT_VR.length)];}
   else{try{b.rag=ragInit(b,u,M,kind);}catch(e){b.rag=null;}if(b.rag){g.rotation.set(0,yaw,0);}}
   // the sound of it: the body and kit hitting the ground, the rifle clattering a moment after (only heard close in)
   {const T0=(mcC?mcC.c.T*.62:b.sk.c?b.sk.c.T*.8:.55)/b.rate;b.snd=[[T0,'debris',.3,.55+Math.random()*.2]];}   // (26.64, Keegan: pinging like a pan) no metal clatter
+  b.gunAx=gunAx;
   bodies.push(b);let n=0;for(let i=bodies.length-1;i>=0;i--)if(bodies[i].sk&&++n>SK_DEAD_MAX&&bodies[i].life>bodies[i].t)bodies[i].life=bodies[i].t;   // too many skinned bodies: the oldest sink early
   if(bodies.length>BODY_MAX){bodyDrop(bodies[0]);bodies.shift();}return true;}
 // (v25.61, Keegan: deaths "stiff like a board") RAGDOLL: at death the skeleton hands over to a light verlet ragdoll (16 joint particles,
@@ -2335,6 +2344,7 @@ const RAG_C=[['hips','spine'],['spine','chest'],['chest','head'],['chest','arm.R
   ['hips','thigh.R'],['hips','thigh.L'],['thigh.R','thigh.L'],['thigh.R','shin.R'],['shin.R','foot.R'],['thigh.L','shin.L'],['shin.L','foot.L'],
   ['spine','arm.R'],['spine','arm.L'],['hips','chest'],['thigh.R','spine'],['thigh.L','spine'],['head','arm.R'],['head','arm.L'],['thigh.R','chest'],['thigh.L','chest']];
 const RAG_SEG={spine:'chest','arm.R':'fore.R','fore.R':'hand.R','arm.L':'fore.L','fore.L':'hand.L','thigh.R':'shin.R','shin.R':'foot.R','thigh.L':'shin.L','shin.L':'foot.L'};
+const RAG_ARMG={'fore.R':1.7,'fore.L':1.7,'hand.R':2.2,'hand.L':2.2};   // (27.4) limp arms drop rather than balance upright
 const RAG_FOLD=[['thigh.R','foot.R',.45],['thigh.L','foot.L',.45],['arm.R','hand.R',.4],['arm.L','hand.L',.4]];
 const _rv=new THREE.Vector3(),_rv2=new THREE.Vector3(),_rq=new THREE.Quaternion(),_rq2=new THREE.Quaternion(),_rm=new THREE.Matrix4(),_rm2=new THREE.Matrix4();
 function ragFrame(P,a,b,l,r,out){const up=_rv.copy(P[b]).sub(P[a]).normalize(),rt=_rv2.copy(P[r]).sub(P[l]);rt.addScaledVector(up,-rt.dot(up)).normalize();const fw=new THREE.Vector3().crossVectors(rt,up);return out.makeBasis(rt,up,fw);}
@@ -2345,6 +2355,11 @@ function ragInit(b,u,M,kind){const by=b.sk.S.by;b.g.updateMatrixWorld(true);cons
   for(const n in RAG_SEG)d0[n]=P[RAG_SEG[n]].clone().sub(P[n]).normalize();
   const F0h=ragFrame(P,'hips','spine','thigh.L','thigh.R',new THREE.Matrix4()),F0c=ragFrame(P,'chest','head','arm.L','arm.R',new THREE.Matrix4());
   const C=RAG_C.map(([a,c])=>[a,c,P[a].distanceTo(P[c])]),D=RAG_FOLD.map(([a,c,k])=>[a,c,P[a].distanceTo(P[c])*k]);
+  // (27.4, Chris: bodies balled up) a human skeleton resists folding: minimum spans from the bone lengths (not the pose he died in,
+  // which may already be a crouch), so the spine can't fold double, the knees can't come up into the chest, the heels not to the hips
+  {const Lb=(a,c)=>{const q=C.find(e=>(e[0]===a&&e[1]===c)||(e[0]===c&&e[1]===a));return q?q[2]:0;},sp=Lb('hips','spine')+Lb('spine','chest'),tr=sp+Lb('chest','head');
+    for(const sd of ['R','L']){const lg=Lb('thigh.'+sd,'shin.'+sd)+Lb('shin.'+sd,'foot.'+sd);D.push(['hips','foot.'+sd,lg*.5],['chest','thigh.'+sd,sp*.78],['head','shin.'+sd,(tr+Lb('thigh.'+sd,'shin.'+sd))*.62],['chest','shin.'+sd,sp*.85]);}
+    D.push(['head','hips',tr*.82],['chest','hips',sp*.88]);}
   // the killing blow: away from the shooter (or the blast), mostly into the upper body
   const src=u.killX!=null?{x:u.killX,z:u.killZ}:u.lastHitBy,dir=new THREE.Vector3(src&&src.x!=null?M.x-src.x:Math.random()-.5,0,src&&src.x!=null?M.z-src.z:Math.random()-.5).normalize(),sc=b.g.scale.x/.6;
   const ex=kind==='blast',soft=kind==='crumple'||kind==='knees',up={hips:.3,spine:.6,chest:.9,head:1,'arm.R':.9,'arm.L':.9,'fore.R':.8,'fore.L':.8,'hand.R':.7,'hand.L':.7,'thigh.R':.15,'thigh.L':.15,'shin.R':.05,'shin.L':.05,'foot.R':0,'foot.L':0};
@@ -2354,13 +2369,15 @@ function ragInit(b,u,M,kind){const by=b.sk.S.by;b.g.updateMatrixWorld(true);cons
   return {P,O,C,D,q0,d0,L,F0h,F0c,y0:b.y,r:.035*b.g.scale.x/.6,acc:0,still:0,done:false,t:0};}
 function ragTick(b,dt){const R=b.rag,P=R.P,O=R.O,h=1/60,grav=-11*b.g.scale.x/.6;R.acc+=Math.min(dt,.1);let mv=0;
   while(R.acc>=h){R.acc-=h;R.t+=h;
-    for(const n of RAG_J){const p=P[n],o=O[n],vx=(p.x-o.x)*.995,vy=(p.y-o.y)*.995,vz=(p.z-o.z)*.995;o.copy(p);p.x+=vx;p.y+=vy+grav*h*h;p.z+=vz;}
+    for(const n of RAG_J){const p=P[n],o=O[n],vx=(p.x-o.x)*.995,vy=(p.y-o.y)*.995,vz=(p.z-o.z)*.995;o.copy(p);p.x+=vx;p.y+=vy+grav*h*h*(RAG_ARMG[n]||1);p.z+=vz;}
+    const GY=R.gy||(R.gy={});for(const n of RAG_J){const p=P[n];GY[n]=Math.max(groundY(p.x,p.z),G.heightAt(p.x,p.z));}   // (27.4) the real ground under each joint: bodies lie along a slope
     for(let it=0;it<6;it++){
       for(const [a,c,l] of R.C){const A=P[a],B=P[c];_rv.copy(B).sub(A);const d=_rv.length()||1e-6,k=(d-l)/d*.5;A.addScaledVector(_rv,k);B.addScaledVector(_rv,-k);}
       for(const [a,c,l] of R.D){const A=P[a],B=P[c];_rv.copy(B).sub(A);const d=_rv.length()||1e-6;if(d<l){const k=(d-l)/d*.5;A.addScaledVector(_rv,k);B.addScaledVector(_rv,-k);}}
-      for(const n of RAG_J){const p=P[n],gy=R.y0+R.r*(n==='head'?1.6:n==='chest'||n==='hips'||n==='spine'?2.2:1);if(p.y<gy){p.y=gy;const o=O[n];o.x+=(p.x-o.x)*.35;o.z+=(p.z-o.z)*.35;}}}
+      for(const n of RAG_J){const p=P[n],gy=GY[n]+R.r*(n==='head'?1.6:n==='chest'||n==='hips'||n==='spine'?2.2:1);if(p.y<gy){p.y=gy;const o=O[n];o.x+=(p.x-o.x)*.35;o.z+=(p.z-o.z)*.35;}}}
     mv=0;for(const n of RAG_J)mv=Math.max(mv,P[n].distanceToSquared(O[n]));}
-  R.still=mv<1e-7*b.g.scale.x?R.still+dt:0;if(R.still>.6||R.t>6)R.done=true;
+  {const sc=b.g.scale.x/.6;for(const sd of ['R','L']){const hd=P['hand.'+sd],sh=P['arm.'+sd];if(hd.y>P.chest.y+.18*sc&&hd.y>sh.y){const dx=hd.x-P.chest.x,dz=hd.z-P.chest.z,l=Math.hypot(dx,dz)||1;hd.x+=dx/l*.004*sc;hd.z+=dz/l*.004*sc;P['fore.'+sd].x+=dx/l*.002*sc;P['fore.'+sd].z+=dz/l*.002*sc;mv=1;}}}   // an arm left standing up topples outward
+  R.still=mv<1e-7*b.g.scale.x?R.still+dt:0;if(R.still>.6||R.t>7)R.done=true;
   // drive the bones from the particles
   const by=b.sk.S.by;
   const fr=(F,F0,n)=>{_rm.copy(F).multiply(_rm2.copy(F0).transpose());_rq.setFromRotationMatrix(_rm);return _rq.multiply(R.q0[n]);};
@@ -2371,10 +2388,87 @@ function ragTick(b,dt){const R=b.rag,P=R.P,O=R.O,h=1/60,grav=-11*b.g.scale.x/.6;
   const swing=n=>{const d=_rv.copy(P[RAG_SEG[n]]).sub(P[n]).normalize();_rq.setFromUnitVectors(R.d0[n],d);setW(n,_rq.clone().multiply(R.q0[n]));};
   swing('spine');setW('chest',fr(ragFrame(P,'chest','head','arm.L','arm.R',new THREE.Matrix4()),R.F0c,'chest').clone());
   for(const n of ['arm.R','fore.R','arm.L','fore.L','thigh.R','shin.R','thigh.L','shin.L'])swing(n);}
+// (27.4, Chris) LIMB LOSS: an explosive or a heavy gun can take a soldier's arm or leg off (Settings: Blood and dismemberment). The limb is
+// cut from his skinned body as it stands and thrown, bleeding, the bones of the lost limb fold away into the stump, blood pumps from it,
+// and he plays out the wound for 2-4 s before he collapses: an arm gone, he staggers, the other hand clamped on the shoulder, sinks to
+// his knees and topples; a leg gone, he drops to the ground, sits clutching at the thigh and writhes, then falls back. (The SIM has
+// already counted him dead: this is the picture only.)
+const MAIM_K={hmg:.25,autocannon:.35,cas:.35,flak:.3},maimK=w=>EXPLOSIVE.has(w)?.4:MAIM_K[w]||0;
+const MAIM_ROOT={armR:'arm.R',armL:'arm.L',legR:'thigh.R',legL:'thigh.L'};
+const MAIMC_R={
+  arm:{T:3.4,R:[[0,[0,0,0,0,0,0]],[.06,[-.02,.18,-.12,-.15,-.1,.02]],[.2,[-.12,.05,-.05,-.22,-.15,0]],[.38,[-.42,-.08,.06,-.26,-.12,0]],[.7,[-.44,-.12,.1,-.3,-.1,0]],[.84,[-.36,-.45,.45,-.35,-.05,0]],[1,[-.2,-.35,1.45,-.4,0,0]]],
+    k:{'thigh.R':[[0,[0,0,0]],[.2,[0,0,.25]],[.38,[0,0,1.1]],[.84,[0,0,1.0]],[1,[0,0,.55]]],'shin.R':[[0,[0,0,0]],[.2,[0,0,-.4]],[.38,[0,0,-1.9]],[.84,[0,0,-1.8]],[1,[0,0,-1.0]]],
+       'thigh.L':[[0,[0,0,0]],[.2,[0,0,.15]],[.38,[0,0,1.05]],[.84,[0,0,.95]],[1,[0,0,.45]]],'shin.L':[[0,[0,0,0]],[.2,[0,0,-.3]],[.38,[0,0,-1.85]],[.84,[0,0,-1.7]],[1,[0,0,-.8]]],
+       'foot.R':[[0,[0,0,0]],[.38,[0,0,.7]],[1,[0,0,.3]]],'foot.L':[[0,[0,0,0]],[.38,[0,0,.7]],[1,[0,0,.3]]],
+       spine:[[0,[0,0,0]],[.06,[0,0,.22]],[.38,[0,.1,-.3]],[.7,[0,.15,-.42]],[1,[0,.1,-.15]]],chest:[[0,[0,0,0]],[.06,[0,0,.1]],[.38,[0,.1,-.12]],[1,[0,0,-.05]]],
+       head:[[0,[0,0,0]],[.06,[0,0,.45]],[.38,[0,-.35,-.25]],[.7,[0,-.5,-.35]],[1,[.3,-.3,-.15]]]}},
+  leg:{T:3.6,R:[[0,[0,0,0,0,0,0]],[.08,[-.3,.32,-.18,.1,-.2,.1]],[.2,[-.62,.42,-.22,.15,-.32,0]],[.5,[-.63,.32,-.14,.2,-.32,0]],[.62,[-.62,.48,-.3,.26,-.32,0]],[.8,[-.63,.36,-.1,.2,-.32,0]],[1,[-.52,1.48,-.1,.22,-.4,0]]],
+    k:{'thigh.L':[[0,[0,0,0]],[.2,[0,0,1.45]],[.62,[0,0,1.35]],[.8,[0,0,1.55]],[1,[0,0,.45]]],'shin.L':[[0,[0,0,0]],[.2,[0,0,-1.95]],[.62,[0,0,-1.7]],[.8,[0,0,-2.05]],[1,[0,0,-.6]]],'foot.L':[[0,[0,0,0]],[.2,[0,0,.5]],[1,[0,0,.15]]],
+       spine:[[0,[0,0,0]],[.08,[0,0,.25]],[.2,[0,.1,-.5]],[.62,[0,.25,-.62]],[.8,[0,.1,-.55]],[1,[0,0,.05]]],chest:[[0,[0,0,0]],[.2,[0,.1,-.2]],[1,[0,0,0]]],
+       head:[[0,[0,0,0]],[.08,[0,0,.4]],[.2,[0,-.25,-.45]],[.62,[0,-.4,-.5]],[1,[.3,.3,.1]]]}}};
+function maimMirror(c){const sw=n=>n.endsWith('.R')?n.slice(0,-2)+'.L':n.endsWith('.L')?n.slice(0,-2)+'.R':n,k={};
+  for(const n in c.k)k[sw(n)]=c.k[n].map(([t,v])=>[t,n.endsWith('.R')||n.endsWith('.L')?[v[0],v[1],v[2]]:[-v[0],-v[1],v[2]]]);
+  return {T:c.T,R:c.R.map(([t,v])=>[t,[v[0],v[1],-v[2],-v[3],v[4],v[5]]]),k};}
+const MAIMC={armR:MAIMC_R.arm,armL:maimMirror(MAIMC_R.arm),legR:MAIMC_R.leg,legL:maimMirror(MAIMC_R.leg)};
+// where the living arms go: x forward, y up, z out to that arm's own side (as mcSlack). Arm lost: the other hand clamps the shoulder
+// stump; leg lost: both hands grip the thigh
+function maimArms(S,lim){const R=S.rest,T={},V=(x,y,z)=>new THREE.Vector3(x,y,z).normalize(),Q=()=>new THREE.Quaternion(),lostS=lim[lim.length-1];
+  for(const sd of ['R','L']){if(lim==='arm'+sd)continue;const A=R['arm.'+sd],F=R['fore.'+sd],H=R['hand.'+sd];if(!A||!F||!H)continue;const sg=Math.sign(A.z||(sd==='R'?1:-1)),toLost=sd===lostS?1:-1;
+    let a,w;if(lim.startsWith('arm')){a=V(.55,-.3,-sg*.4);w=V(.2,.6,-sg*1.0);}else{a=V(.75,-.45,toLost>0?sg*.08:-sg*.3);w=V(.65,-.55,toLost>0?sg*.05:-sg*.4);}
+    const qA=Q().setFromUnitVectors(F.clone().normalize(),a),WF=Q().setFromUnitVectors(H.clone().normalize(),w);T['arm.'+sd]=qA;T['fore.'+sd]=qA.clone().invert().multiply(WF);T['hand.'+sd]=Q();}
+  return T;}
+// cut one limb (with the rifle, for the right arm) off the posed body as a thrown piece; fold that limb's bones into the stump
+function skinSever(M,grp,bx,bz){const S=M.S,g=M.g;if(!S||!g)return false;g.updateMatrixWorld(true);const parts=S.parts||[S.sm],R=Math.random,v=new THREE.Vector3(),buckets={};
+  for(const q of parts){const geo=q.geometry,P=geo.attributes.position,U=geo.attributes.uv,SI=geo.attributes.skinIndex,SW=geo.attributes.skinWeight,I=geo.index,bones=q.skeleton.bones;
+    const cnt=I?I.count:P.count,mat=skgMat(Array.isArray(q.material)?q.material[0]:q.material);
+    for(let t=0;t<cnt;t+=3){const i0=I?I.getX(t):t;let bi=0,bw=-1;for(let c=0;c<4;c++){const w=SW.array[i0*SW.itemSize+c];if(w>bw){bw=w;bi=SI.array[i0*SI.itemSize+c];}}
+      const bn=bones[bi]&&bones[bi].name;if(!(SKG_GROUP[bn]===grp||(grp==='armR'&&bn==='gun')))continue;
+      const B=buckets[mat.uuid]||(buckets[mat.uuid]={mat,P:[],U:[]});
+      for(let c=0;c<3;c++){const vi=I?I.getX(t+c):t+c;v.fromBufferAttribute(P,vi);q.boneTransform(vi,v);v.applyMatrix4(q.matrixWorld);B.P.push(v.x,v.y,v.z);if(U)B.U.push(U.getX(vi),U.getY(vi));}}}
+  const L=Object.values(buckets);let cx=0,cy=0,cz=0,n=0;for(const B of L)for(let i=0;i<B.P.length;i+=3){cx+=B.P[i];cy+=B.P[i+1];cz+=B.P[i+2];n++;}if(!n)return false;cx/=n;cy/=n;cz/=n;
+  const root=new THREE.Group();root.position.set(cx,cy,cz);root.rotation.order='YXZ';
+  for(const B of L){for(let i=0;i<B.P.length;i+=3){B.P[i]-=cx;B.P[i+1]-=cy;B.P[i+2]-=cz;}const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(B.P,3));if(B.U.length)ge.setAttribute('uv',new THREE.Float32BufferAttribute(B.U,2));ge.computeVertexNormals();
+    const mm=new THREE.Mesh(ge,B.mat);mm.castShadow=true;root.add(mm);}
+  scene.add(root);let dx=M.x-bx,dz=M.z-bz;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;const sp=3.5+R()*4,a=(R()-.5)*1.6,c=Math.cos(a),s2=Math.sin(a);
+  GIBS.push({m:root,vx:(dx*c-dz*s2)*sp,vy:3.5+R()*4,vz:(dx*s2+dz*c)*sp,wx:(R()-.5)*14,wy:(R()-.5)*8,wz:(R()-.5)*14,t:0,lie:false,body:false,trail:0,n:grp,skin:1});
+  while(GIBS.length>90){const q=GIBS.shift();scene.remove(q.m);}
+  const by=S.by,rb=by[MAIM_ROOT[grp]];if(rb)rb.scale.setScalar(.001);if(grp==='armR'&&by.gun)by.gun.scale.setScalar(.001);
+  const y0=groundY(M.x,M.z);bloodSpray(cx,cy,cz,dx,dz,10,1.6);fx(cx,cy,cz,0x6a0c0a,1.0,.5,false);bloodSplat(M.x,M.z,.45);return true;}
+// stump bleeding while he struggles
+// (27.4, Chris: bodies on slopes lay horizontal, rifles stood straight up) a fallen man tilts to the ground under him as he goes down
+// (about his feet: the slope's own plane), and once he is down his rifle lies flat on the ground instead of pointing at the sky
+const _bsQ=new THREE.Quaternion(),_bsQ2=new THREE.Quaternion(),_bsV=new THREE.Vector3(),_bsV2=new THREE.Vector3(),_bsUP=new THREE.Vector3(0,1,0);
+function bodySettle(b){const g=b.g;
+  if(!b.rag){if(!b.al){const x=g.position.x,z=g.position.z,e=1.2,hx=G.heightAt(x+e,z)-G.heightAt(x-e,z),hz=G.heightAt(x,z+e)-G.heightAt(x,z-e);
+      b.al=new THREE.Quaternion().setFromUnitVectors(_bsUP,new THREE.Vector3(-hx/(2*e),1,-hz/(2*e)).normalize());}
+    const T=b.mc?b.mc.C.c.T:b.sk.c?b.sk.c.T:1,w=Math.min(1,b.t*(b.rate||1)/(T*.75));if(!b.q0)b.q0=g.quaternion.clone();
+    g.quaternion.copy(b.q0).premultiply(_bsQ.identity().slerp(b.al,w*w*(3-2*w)));}
+  const by=b.sk.S.by,gun=by.gun;if(!gun||!b.gunAx||gun.scale.x<.01)return;
+  const fin=b.rag?Math.min(1,Math.max(0,(b.rag.t-.35)/.6)):(b.mc?(b.mc.done?1:Math.min(1,b.t/(b.mc.C.c.T*1.1))):b.sk.done?1:Math.max(0,(b.t*(b.rate||1)/(b.sk.c?b.sk.c.T:1)-.6)/.4));if(fin<=0)return;
+  g.updateMatrixWorld(true);gun.getWorldQuaternion(_bsQ);_bsV.copy(b.gunAx).applyQuaternion(_bsQ);_bsV2.set(_bsV.x,0,_bsV.z);if(_bsV2.lengthSq()<1e-4)_bsV2.set(1,0,0);_bsV2.normalize();_bsV2.y=-.08;_bsV2.normalize();
+  if(_bsV.y<-.2)return;   // already pointing at the ground: leave it
+  _bsQ2.setFromUnitVectors(_bsV,_bsV2);_bsQ2.premultiply(_dQ.identity()).normalize();const qW=_bsQ2.multiply(_bsQ);gun.parent.getWorldQuaternion(_bsQ);gun.quaternion.slerp(_bsQ.invert().multiply(qW),Math.min(1,fin*.25));}
+function maimTick(b,dt){const D=b.maim;if(!D||b.t>D.end)return;const bn=b.sk.S.by[MAIM_ROOT[D.lim]];if(!bn||quiet)return;D.acc=(D.acc||0)+dt;
+  if(D.acc>.07){D.acc=0;bn.getWorldPosition(_mv);const pulse=.6+.4*Math.max(0,Math.sin(b.t*7.5)),a=Math.random()*6.283,f=1-b.t/D.end;
+    if(fxNear(_mv.x,_mv.z))fxv(_mv.x,_mv.y,_mv.z,0x6a0806,.09+.05*pulse,.55,false,Math.cos(a)*.9*pulse,(.8+1.4*pulse)*f,Math.sin(a)*.9*pulse,9,.4);
+    if(Math.random()<.18)bloodSplat(_mv.x+(Math.random()-.5)*.4,_mv.z+(Math.random()-.5)*.4,.16+Math.random()*.14);}}
+const _mv=new THREE.Vector3();
+// (27.4) one man down: shredded by a blast (gibs), maimed (limb loss), or a fall (death clip / ragdoll); the bodies' usual order
+function memberDie(u,M,bt,ret){const w=u.killWpn||u.hitWpn,bx=u.killX!=null?u.killX:M.x-Math.cos(M.P.ang),bz=u.killX!=null?u.killZ:M.z-Math.sin(M.P.ang);
+  const can=goreOn()&&fxNear(M.x,M.z)&&SKINT[M.P.type],r=Math.random(),gk=gibK(w)*.5,mk=maimK(w);
+  const force=window.__dawgsTest&&window.__dforce;
+  if(can&&(force==='gib'||(!force&&r<gk))){try{if(skinGib(M,bx,bz))return true;}catch(e){if(window.__dawgsTest)console.warn('skinGib',e&&e.message);}}
+  if(can&&(force==='maim'||(!force&&r<gk+mk))){const L=['armR','armL','legR','legL'],lim=window.__dawgsTest&&window.__dlim||L[Math.floor(Math.random()*4)];if(sqFall(u,M,38,'maim',{lim,bx,bz}))return true;}
+  return sqFall(u,M,38)||layBody(bt,u.f,M.x,M.z,M.P.ang,38,M.P.id,null,fxNear(M.x,M.z));}
+
 function dieTick(b,dt){const D=b.sk,c=D.c,k=Math.min(1,b.t/c.T),O=D.O,by=D.S.by;for(const n in O){O[n][0]=0;O[n][1]=0;O[n][2]=0;}clipAt(c,k,O);
   for(const n in by){const o=O[n];if(o)by[n].rotation.set(o[0],o[1],o[2]);else by[n].rotation.set(0,0,0);}
   const R=dRoot(c.R,k,D.R),g=b.g,sc=g.scale.x;by.hips.position.y=D.S.rest.hips.y+R[0]*SKIN_K;g.rotation.set(R[2],D.yaw+R[3],R[1]);
   const lie=Math.min(1,Math.abs(Math.sin(R[1]))+Math.abs(Math.sin(R[2])));g.position.set(D.x0+D.fx*R[4]*sc,b.y+(.1*lie+R[5])*sc,D.z0+D.fz*R[4]*sc);
+  if(D.maim){if(!D.mt)D.mt=maimArms(D.S,D.maim);const sm=(e0,e1,x)=>{const t=Math.max(0,Math.min(1,(x-e0)/(e1-e0)));return t*t*(3-2*t);},w1=sm(0,.12,k)*(1-sm(.84,1,k));for(const n in D.mt)if(by[n])by[n].quaternion.slerp(D.mt[n],w1);
+    const wl=sm(.86,1,k)*.6;for(const n of ['thigh.R','shin.R','foot.R','thigh.L','shin.L','foot.L'])if(by[n])by[n].quaternion.slerp(_dQ.identity(),wl);
+    if(!D.tg)D.tg=mcSlack(D.S,'limp');const w2=sm(.84,1,k)*.85;for(const n in D.tg)if(by[n]&&!(D.mt[n]&&k<.84))by[n].quaternion.slerp(D.tg[n],w2);
+    if(k>=1)D.done=true;return;}
   if(D.S.parts){const wl=k*k*.9;for(const n of ['thigh.R','shin.R','foot.R','thigh.L','shin.L','foot.L'])if(by[n])by[n].quaternion.slerp(_dQ.identity(),wl);}   // (26.61) the hand-keyed falls end with the legs laid out (they used to finish with the legs in the air)
   if(D.S.parts){if(!D.tg)D.tg=mcSlack(D.S,D.vr);const w=Math.min(1,k*1.3)*.85;for(const n in D.tg)if(by[n])by[n].quaternion.slerp(D.tg[n],w);}   // (26.60) the hand-keyed falls go limp in the arms too (no rigid aim)
   if(k>=1)D.done=true;}
@@ -2487,7 +2581,7 @@ add('spine',0,0,.05*K);}
   if(S.hpV||S.hp||S.hrV||S.hr){const K=140,C=2*Math.sqrt(K)*.32,h=Math.min(dt,.05);S.hp=S.hp||0;S.hr=S.hr||0;   // (v25.61) hit-reaction spring: rocks back/aside and settles
     S.hpV+=(-K*S.hp-C*S.hpV)*h;S.hp+=S.hpV*h;S.hrV=(S.hrV||0)+(-K*S.hr-C*S.hrV)*h;S.hr+=S.hrV*h;
     if(Math.abs(S.hp)+Math.abs(S.hr)+Math.abs(S.hpV)+Math.abs(S.hrV)<.002){S.hp=S.hr=S.hpV=S.hrV=0;}
-    const hp=Math.max(-.45,Math.min(.45,S.hp)),hr=Math.max(-.4,Math.min(.4,S.hr));add('spine',hr*.5,0,hp*.6);add('chest',hr*.35,0,hp*.35);add('head',hr*.4,0,hp*.5);hipY-=Math.abs(hp)*.05;}
+    const ckh=1-.55*Math.max(S.crK||0,S.kn||0),hp=Math.max(-.45,Math.min(.45,S.hp))*ckh,hr=Math.max(-.4,Math.min(.4,S.hr))*ckh;add('spine',hr*.5,0,hp*.6);add('chest',hr*.35,0,hp*.35);add('head',hr*.4,0,hp*.5);hipY-=Math.abs(hp)*.05;}
   S.fl=Math.max(0,S.fl-dt*2.5);if(S.fl>0){const f=Math.sin(Math.min(1,S.fl)*Math.PI/2);add('spine',0,0,-.25*f);add('head',0,0,-.35*f);add('aim',0,0,-.35*f);hipY-=.05*f;}
   // reload: tilt the weapon, left hand to the magazine, pull it, drop it, fetch a fresh one from the vest, seat it, slap, back up
   let magOff=null;if(S.rl>=0){S.rl+=dt/S.rT;const q=S.rl;if(q>=1)S.rl=-1;else{const env=Math.sin(Math.min(1,q*1.15)*Math.PI);add('aim',.45*env,.25*env,-.25*env);add('head',0,.2*env,-.25*env);
@@ -2598,15 +2692,15 @@ function turnClip(S,dt,mvK){if(!isFinite(S.lean))S.lean=0;if(!isFinite(S.trW))S.
 // (v26.43, Keegan: under fire they all reacted the same) captured HIT REACTIONS laid over whatever the man is doing: standing still the
 // whole body takes it, on the move or kneeling only the spine, chest and head do (the legs keep walking); a soldier picks one of the
 // captured reactions for his stance, so a squad under fire flinches several different ways
-const HITC={stand:['hit reaction','hit reaction 2','hit reaction 3','hit reaction 4'],walk:['walking hit reaction','walking hit reaction 2'],prone:['rifle prone hit reaction'],idle:['looking while standing','inspecting rifle standing','check shoe standing idle flavor','rifle idle','looking while standing'],kneel:['crouch look around corner','kneeling pointing']};
+const HITC={kneelHit:['rifle kneel hit to back'],stand:['hit reaction','hit reaction 2','hit reaction 3','hit reaction 4'],walk:['walking hit reaction','walking hit reaction 2'],prone:['rifle prone hit reaction'],idle:['looking while standing','inspecting rifle standing','check shoe standing idle flavor','rifle idle','looking while standing'],kneel:['crouch look around corner','kneeling pointing']};
 function hitStart(S,kind){if(!window.ANIMBANK)return;if(S.hit&&(kind==='idle'||kind==='kneel'||(S.hit.kind!=='idle'&&S.hit.kind!=='kneel'&&S.hit.t<S.hit.C.c.T*.6)))return;const L=HITC[kind]||HITC.stand,nm=L[Math.floor(Math.random()*L.length)],C=abClip(nm);if(C)S.hit={C,t:0,kind,nm};}
 function hitClip(S,dt,mvK){const H=S.hit;if(!H)return 0;H.t+=dt;const C=H.C,T=C.c.T;if(H.t>=T){S.hit=null;return 0;}
   const slow=H.kind==='idle'||H.kind==='kneel',env=Math.min(1,H.t/(slow?.6:.12))*Math.min(1,(T-H.t)/(slow?.7:.35)),n=C.n,f=H.t/T*(n-1),i0=Math.floor(f),i1=Math.min(n-1,i0+1),t=f-i0,B=window.ANIMBANK.bones,Q=C.q;S.cq=S.cq||{};
-  const full=mvK<.2&&(S.kn||0)<.3&&H.kind!=='walk';
+  const crch=Math.max(S.crK||0,S.kn||0),full=mvK<.2&&crch<.3&&H.kind!=='walk'&&H.kind!=='kneelHit';   // (27.4, Chris: a crouched man hit balled up) crouched: the flinch is in the upper body only, and gentler
   for(let k=0;k<B.length;k++){const nm=B[k],up=nm==='spine'||nm==='chest'||nm==='head';if(!up&&!full)continue;
     const o0=(k*n+i0)*4,o1=(k*n+i1)*4;_tq.set(Q[o0]/32767,Q[o0+1]/32767,Q[o0+2]/32767,Q[o0+3]/32767);_tw.set(Q[o1]/32767,Q[o1+1]/32767,Q[o1+2]/32767,Q[o1+3]/32767);_tq.slerp(_tw,t);
     if(nm==='hips'){const o=k*n*4;_tw.set(0,_tq.y,0,_tq.w).normalize().invert();_tq.premultiply(_tw);_tw.set(0,Q[o+1]/32767,0,Q[o+3]/32767).normalize();_tq.premultiply(_tw);}
-    const q=S.cq[nm]||(S.cq[nm]=new THREE.Quaternion());if(!S.cqOn)q.identity();q.slerp(_tq,env*(up&&!full?.7:1));}
+    const q=S.cq[nm]||(S.cq[nm]=new THREE.Quaternion());if(!S.cqOn)q.identity();q.slerp(_tq,env*(up&&!full?(crch>.3?.4:.7):1));}
   S.cqOn=true;return full?(C.hy[i0]*(1-t)+C.hy[i1]*t)/10000*(S.rest.hips.y/SKIN_K)*env:0;}
 function kneelClip(S,K,aim){if(S.knV==null){S.knV=Math.random()<.5?'idle crouching':'rifle kneel idle';S.knPh=Math.random()*9;}   // (26.48) each man has his own resting kneel and his own phase (they bobbed in unison)
   const C=abClip(aim?'idle crouching aiming':S.knV)||abClip('idle crouching');if(!C)return 0;const n=C.n,f=(((performance.now()/1000+S.knPh)/C.c.T)%1)*(n-1),i0=Math.floor(f),i1=Math.min(n-1,i0+1),t=f-i0,B=window.ANIMBANK.bones,Q=C.q;S.cq=S.cq||{};
@@ -3371,7 +3465,7 @@ const TREE_INST=[],HV_PTS=[];const LFX=(map.landforms||[]);
 if(!MOON){
   const pts=[],R=rng(1);
   const AREA=Math.max(1,WORLD_W*WORLD_H/512000);
-  for(let k=0;k<40000*AREA&&pts.length<2800*AREA;k++){
+  for(let k=0;k<40000*AREA&&pts.length<3400*AREA;k++){
     const x=X0+R()*WORLD_W,z=Z0+R()*WORLD_H,h=G.heightAt(x,z);
     if(h<1.1||h>6.5)continue;
     if(snoise(x/18,z/18)<(FORESTS.length?.62-forestAt(x,z)*.75:.55))continue;
@@ -3387,6 +3481,28 @@ if(!MOON){
     if(LFX.some(f=>Math.abs(f.x-x)<f.R*2&&Math.hypot(f.x-x,f.z-z)<f.R*(f.kind==='scarp'?1.9:1.15)))continue;   // (v26.69) no trees on the rock landforms
     pts.push([x,h,z,.8+R()*.7,R()]);
   }
+  // (27.4, Chris: thicker forests) the woods fill in: round every tree standing in thick forest (the forest's own strength, or deep
+  // in a wood by the noise) more trees grow 3-4.5 m apart, under the same rules, so the woods are dense enough to stop vehicles
+  {const treeOK=(x,z,infill)=>{
+    const h=G.heightAt(x,z);
+    if(h<1.1||h>6.5)return false;
+    if(!infill&&snoise(x/18,z/18)<(FORESTS.length?.62-forestAt(x,z)*.75:.55))return false;
+    if(G.zones.some(q=>q.bigWall&&q.wall&&Math.hypot(q.x-x,q.z-z)<q.wall.ap+8))return false;   // (v26.95) nothing inside the great wall or through it
+    if(G.zones.some(q=>Math.hypot(q.x-x,q.z-z)<q.r+G.BUILD.radius+2||q.plots.some(p=>Math.abs(p.x-x)<6&&Math.hypot(p.x-x,p.z-z)<6)))return false;
+    if(G.streets.some(s=>s.pts.some(([px,pz])=>Math.abs(px-x)<4.5&&Math.hypot(px-x,pz-z)<4.5)))return false;
+    if(map.props.some(p=>p.circles.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+3)))return false;
+    if(nearTransit(x,z)||roadEdgeD(x,z)<2.4)return false;   // (v27.0) clear of the drawn road
+    if(G.trenches&&G.trenches.some(t=>{const dx=t.b[0]-t.a[0],dz=t.b[1]-t.a[1],u=Math.max(0,Math.min(1,((x-t.a[0])*dx+(z-t.a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(t.a[0]+dx*u-x,t.a[1]+dz*u-z)<t.w/2+3;}))return false;   // (26.15) no trees in the trenches
+    if(FLAV.keep.some(t=>Math.abs(t.x-x)<t.r+2&&Math.hypot(t.x-x,t.z-z)<t.r+1.5))return false;
+    if(G.zones.some(o=>{const A=o.air;if(!A)return false;const s=(x-A.cx)*A.ux+(z-A.cz)*A.uz,q=(x-A.cx)*A.nx+(z-A.cz)*A.nz;return Math.abs(s)<A.L/2+14&&q>-12&&q<22;}))return false;
+    if(Math.abs(G.heightAt(x+1.5,z)-h)>1.2||Math.abs(G.heightAt(x,z+1.5)-h)>1.2)return false;
+    if(LFX.some(f=>Math.abs(f.x-x)<f.R*2&&Math.hypot(f.x-x,f.z-z)<f.R*(f.kind==='scarp'?1.9:1.15)))return false;   // (v26.69) no trees on the rock landforms
+    return h;};
+    const HG=new Map(),hk=(x,z)=>Math.floor(x/4)*100003+Math.floor(z/4),near=(x,z,d)=>{for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const L=HG.get((Math.floor(x/4)+a)*100003+Math.floor(z/4)+b);if(L)for(const p of L)if(Math.abs(p[0]-x)<d&&Math.abs(p[2]-z)<d&&Math.hypot(p[0]-x,p[2]-z)<d)return true;}return false;};
+    const addH=p=>{const k=hk(p[0],p[2]);let L=HG.get(k);if(!L)HG.set(k,L=[]);L.push(p);};for(const p of pts)addH(p);
+    const CAPF=pts.length+Math.round((PERF?1400:3200)*AREA),seeds=pts.slice();
+    for(const s of seeds){if(pts.length>=CAPF)break;const dense=(FORESTS.length?forestAt(s[0],s[2])>.35:false)||snoise(s[0]/18,s[2]/18)>.66;if(!dense)continue;
+      for(let t=0;t<3;t++){const a=R()*6.283,d=3+R()*1.5,x=s[0]+Math.cos(a)*d,z=s[2]+Math.sin(a)*d;if(near(x,z,2.8))continue;const h=treeOK(x,z,true);if(h===false)continue;const p=[x,h,z,.8+R()*.7,R()];pts.push(p);addH(p);}}}
   const m=new THREE.Matrix4(),q=new THREE.Quaternion(),c=new THREE.Color(),v=new THREE.Vector3(),ax=new THREE.Vector3(0,1,0);
   // one instanced mesh per plant kind; tint(p,c) sets each instance's colour (geometry colours are multiplied by it)
   const plant=(list,geo,tint,hv,tt)=>{list=list.filter(p=>!cityNear(p[0],p[2],1.4)).filter(p=>!G.horde||!(G.horde.pits.some(q=>Math.hypot(q.x-p[0],q.z-p[2])<8)||Math.hypot(G.horde.star.x-p[0],G.horde.star.z-p[2])<26)).filter(p=>!(G.bridges||[]).some(n=>{const [ax,az]=n.a,[bx,bz]=n.b,dx=bx-ax,dz=bz-az,L2=dx*dx+dz*dz||1;let t=((p[0]-ax)*dx+(p[2]-az)*dz)/L2;t=Math.max(0,Math.min(1,t));return Math.hypot(ax+dx*t-p[0],az+dz*t-p[2])<8;}));if(!list.length)return;const im=new THREE.InstancedMesh(geo,tt?TT.mats(tt,PLANT_WIND):(window.__plantMat||treeMat(PLANT_WIND)),list.length);if(tt)im.customDepthMaterial=TT.depth();
@@ -3474,7 +3590,8 @@ if(!MOON){
   for(const [t,f] of [['desert',vegDesert],['arctic',vegArctic],['earth',vegEarth]])if(has(t))f(pts.filter((p,i)=>BI[i]===t));
 }
 buildTrenches();forestFloor(HV_PTS);G.setTrees(HV_PTS);if(G.setPaved){const PV=new Uint8Array(OVL.length);for(let k=0;k<OVL.length;k++){const o=OVL[k];if(o<-1e8)continue;const h=G.baseHeightAt(X0+k%OVW+.5,Z0+Math.floor(k/OVW)+.5);if(o>h+.005&&o<h+.6)PV[k]=1;}G.setPaved(PV,OVW);}   // (v26.3) the roads as the map was laid out (the same on every screen): the sim digs no craters there   // the sim's harvestable trees (none on moons)
-{const Z0M=new THREE.Matrix4().makeScale(0,0,0);G.on('tree',t=>{const r=TREE_INST[t.id];if(!r)return;treeFall(t,r);r[0].setMatrixAt(r[1],Z0M);r[0].instanceMatrix.needsUpdate=true;});}
+{const Z0M=new THREE.Matrix4().makeScale(0,0,0);G.on('tree',t=>{const r=TREE_INST[t.id];if(!r)return;treeFall(t,r);r[0].setMatrixAt(r[1],Z0M);r[0].instanceMatrix.needsUpdate=true;});
+  for(const t of G.trees||[])if(t.clear){const r=TREE_INST[t.id];if(r){r[0].setMatrixAt(r[1],Z0M);r[0].instanceMatrix.needsUpdate=true;}}}   // (27.4) trees cleared for a track out of a base
 
 // arctic: a wall of glaciers just outside the battlefield edge, plus icebergs and floes drifting in open water (scenery only)
 if(ARCTIC||BIOMES.some(b=>b.type==='arctic')){
@@ -5320,14 +5437,10 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
       // (v25.25) built later on the base infrastructure's own concrete (INF_SURF) and kerb, so the apron and the base pads are one surface
       (window.__apronJobs=window.__apronJobs||[]).push(()=>{const U2=[];for(let q=0;q<P.length;q+=3)U2.push(P[q]/6,P[q+2]/6);g.setAttribute('uv',new THREE.Float32BufferAttribute(U2,2));
         const m=new THREE.Mesh(g,INF_SURF);m.receiveShadow=true;scene.add(m);
-        const KP=[],KC=[],kc=[.42,.43,.42],kt=[.62,.6,.55];const n=P.length/6;
+        const n=P.length/6;   // (v27.5) the kerb pieces go to RKERB, drawn (and opened at driveways) by rkerbRefresh
         for(const sd of [0,1])for(let k=0;k<n-1;k++){const a=(k*2+sd)*3,b=((k+1)*2+sd)*3,o=(k*2+(1-sd))*3,ox=P[a]-P[o],oz=P[a+2]-P[o+2],ol=Math.hypot(ox,oz)||1,ux=ox/ol*.28,uz=oz/ol*.28;
           const mx=(P[a]+P[b])*.5,mz=(P[a+2]+P[b+2])*.5;if(!clear(mx,mz,HWYW*.5+.45,.72))continue;
-          const A=[P[a],P[a+1],P[a+2]],B=[P[b],P[b+1],P[b+2]],A2=[A[0]+ux,A[1],A[2]+uz],B2=[B[0]+ux,B[1],B[2]+uz],h=.13;
-          const quad=(p1,p2,p3,p4,c)=>{KP.push(...p1,...p2,...p3,...p1,...p3,...p4);for(let t=0;t<6;t++)KC.push(...c);};
-          quad([A[0],A[1]+h,A[2]],[B[0],B[1]+h,B[2]],[B2[0],B2[1]+h,B2[2]],[A2[0],A2[1]+h,A2[2]],kt);quad(A,B,[B[0],B[1]+h,B[2]],[A[0],A[1]+h,A[2]],kc);}
-        if(KP.length){const kg=new THREE.BufferGeometry();kg.setAttribute('position',new THREE.Float32BufferAttribute(KP,3));kg.setAttribute('color',new THREE.Float32BufferAttribute(KC,3));kg.computeVertexNormals();
-          const km=new THREE.Mesh(kg,INF_KERB);km.castShadow=km.receiveShadow=true;scene.add(km);}});};
+          const A=[P[a],P[a+1],P[a+2]],B=[P[b],P[b+1],P[b+2]];RKERB.P.push([A,B,[A[0]+ux,A[1],A[2]+uz],[B[0]+ux,B[1],B[2]+uz],mx,mz]);}});};
     // (26.48) THE UNSC HIGHWAY: one kit for every road; solid centre lines (a highway: two, with white lane dashes), stop bars at junctions
     const LINEP=[],LINEI=[],STOPS=[];
     const addLineRun=(seg,off)=>{if(seg.length<2)return;const base=LINEP.length/3,hw=.11;
@@ -5366,7 +5479,8 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
         const xm=new THREE.Mesh(xg,INF_SURF);xm.receiveShadow=true;scene.add(xm);});}
     if(POSTS.length){const pg=merge([part(Cy(.05,.75,6),hexC(0x202122),0,.375,0),part(B(.11,.12,.11),hexC(0xe8e6de),0,.62,0),part(B(.115,.05,.115),hexC(0xd9ad2b),0,.5,0)]);
       const im=new THREE.InstancedMesh(pg,new THREE.MeshLambertMaterial({vertexColors:true}),POSTS.length),m4=new THREE.Matrix4();
-      POSTS.forEach(([x,z,y],i)=>{m4.makeTranslation(x,(y!=null?y+.08:Math.max(G.heightAt(x,z),0))-.03,z);im.setMatrixAt(i,m4);});im.castShadow=true;im.userData.tile=1;scene.add(im);}}
+      POSTS.forEach(([x,z,y],i)=>{m4.makeTranslation(x,(y!=null?y+.08:Math.max(G.heightAt(x,z),0))-.03,z);im.setMatrixAt(i,m4);});im.castShadow=true;im.userData.tile=1;scene.add(im);
+      window.__rkPosts={im,list:POSTS,mats:im.instanceMatrix.array.slice()};}}   // (v27.5) hidden at driveway mouths (rkerbRefresh)
   for(const L of TRANSIT.rails.concat(TRANSIT.loops||[])){const P=[],U=[],I=[],E=[],EI=[],EU=[];let n=0;
     for(let s0=0;;s0=Math.min(L.len,s0+1)){const p=lineAt(L,s0),h=L.profY(s0),nx=-Math.sin(p.ang),nz=Math.cos(p.ang);
       for(const [o,u] of [[-1.3,0],[1.3,1]])P.push(p.x+nx*o,h+.05,p.z+nz*o),U.push(u,s0/2.5);
@@ -6986,7 +7100,7 @@ function mangeGore(u,y){const R=Math.random,ex=EXPLOSIVE.has(u.killWpn),cand=['h
   const Rg=MANGE_RIG[u.type]||MANGE_RIG.husk,body=mangePiece(u.type,u.f,keep);return {geo:body&&body.g,stumps:lost.map(n=>n==='head'?[Rg.sh[0]+.08,Rg.sh[1]+.08,0]:[Rg.sh[0],Rg.sh[1],n==='armL'?.27:-.27])};}
 function dropBody(id){const i=bodies.findIndex(b=>b.id===id);if(i>=0){scene.remove(bodies[i].g);bodies.splice(i,1);}}
 function bodiesTick(dt0){for(let i=bodies.length-1;i>=0;i--){const b=bodies[i],dt=dt0*(b.rate&&b.t<4?b.rate:1);b.t+=dt;
-  if(b.snd&&b.snd.length&&b.t>=b.snd[0][0]){const q=b.snd.shift();sndAt(q[1],b.g.position.x,b.g.position.z,q[2],{rate:q[3],jit:.08});}if(b.mc){if(!b.mc.done)mcDieTick(b);}else if(b.rag){if(!b.rag.done)ragTick(b,dt);if(b.sk&&b.t<3){const S=b.sk.S;if(!b.gunT)b.gunT=mcSlack(S).gun||null;if(b.gunT&&S.by.gun)S.by.gun.quaternion.slerp(b.gunT,Math.min(1,dt*4));}}/* (26.56) a thrown soldier's rifle drops out of the aim too */else if(b.sk&&!b.sk.done)dieTick(b,dt);if(b.A){const k=Math.min(1,b.t/b.A.T);bodyPose(b,b.A,k);if(k>=1)b.A=null;}if(b.t>b.life){const k=(b.t-b.life)/3;b.g.position.y=b.y-k*.9*b.g.scale.x;if(k>=1){bodyDrop(b);bodies.splice(i,1);}}}}
+  if(b.snd&&b.snd.length&&b.t>=b.snd[0][0]){const q=b.snd.shift();sndAt(q[1],b.g.position.x,b.g.position.z,q[2],{rate:q[3],jit:.08});}if(b.mc){if(!b.mc.done)mcDieTick(b);}else if(b.rag){if(!b.rag.done)ragTick(b,dt);if(b.sk&&b.t<3){const S=b.sk.S;if(!b.gunT)b.gunT=mcSlack(S).gun||null;if(b.gunT&&S.by.gun)S.by.gun.quaternion.slerp(b.gunT,Math.min(1,dt*4));}}/* (26.56) a thrown soldier's rifle drops out of the aim too */else if(b.sk&&!b.sk.done){dieTick(b,dt);b.q0=null;}if(b.maim)maimTick(b,dt);if(b.sk)bodySettle(b);if(b.A){const k=Math.min(1,b.t/b.A.T);bodyPose(b,b.A,k);if(k>=1)b.A=null;}if(b.t>b.life){const k=(b.t-b.life)/3;b.g.position.y=b.y-k*.9*b.g.scale.x;if(k>=1){bodyDrop(b);bodies.splice(i,1);}}}}
 
 // selection rings pool
 const selGeo=new THREE.RingGeometry(.85,1.05,28).rotateX(-HALF);
@@ -7173,7 +7287,7 @@ window.__jetTick=jetTick;window.__JETS=JETS;
   window.__fireTick=(dt)=>{for(const F of FIRES.values()){const q=F.q;F.m.position.x=q.x;F.m.position.z=q.z;F.m.material.uniforms.uT.value=performance.now()/1000;F.m.material.uniforms.uK.value=Math.min(1,q.t/1.5);
     if(!quiet&&fxNear(q.x,q.z)&&Math.random()<dt*16){const a=Math.random()*6.28,r=Math.random()*q.r*.8,x=q.x+Math.cos(a)*r,z=q.z+Math.sin(a)*r;fx(x,Math.max(G.heightAt(x,z),0)+.2,z,Math.random()<.5?0xff7a20:0xffc040,.7+Math.random()*.6,.45,true);
       if(Math.random()<.3)fx(x,Math.max(G.heightAt(x,z),0)+.6,z,0x3a3632,.8,1.4,false);}}};
-  G.on('hurt',(t,amt,wpn,sx,sz)=>{{const m0=meshes.get(t.id);if(m0&&m0.userData.sk)m0.userData.sk.fl=1;if(m0&&m0.userData.sq){const Q=m0.userData.sq.mem;if(Q.length){const M=Q[Math.floor(Math.random()*Q.length)];M.S.fl=1;if(M.S.parts)hitStart(M.S,M.prone||M.S.pr>.5?'prone':Math.hypot(M.vx||0,M.vz||0)>.8?'walk':'stand');if(sx!=null&&M.x!=null){   // (v25.61) physics hit reaction: a spring kicked away from the shot, size by weapon
+  G.on('hurt',(t,amt,wpn,sx,sz)=>{{const m0=meshes.get(t.id);if(m0&&m0.userData.sk)m0.userData.sk.fl=1;if(m0&&m0.userData.sq){const Q=m0.userData.sq.mem;if(Q.length){const M=Q[Math.floor(Math.random()*Q.length)];M.S.fl=1;if(M.S.parts)hitStart(M.S,M.prone||M.S.pr>.5?'prone':(M.S.crK||0)>.4||(M.S.kn||0)>.4?'kneelHit':Math.hypot(M.vx||0,M.vz||0)>.8?'walk':'stand');if(sx!=null&&M.x!=null){   // (v25.61) physics hit reaction: a spring kicked away from the shot, size by weapon
         const rel=Math.atan2(sz-M.z,sx-M.x)-(M.P.ang||0),k=(EXPLOSIVE.has(wpn)?2.2:wpn==='shotgun'||wpn==='hmg'?1.5:1)*(.8+Math.random()*.4);M.S.hpV=(M.S.hpV||0)+Math.cos(rel)*5.5*k;M.S.hrV=(M.S.hrV||0)-Math.sin(rel)*4.5*k;}}}}   // (v25.14) flinch
 if(quiet||!goreOn()||!fxNear(t.x,t.z)||!(t.f===ME||G.visibleToPlayer(t.x,t.z)))return;   // v23.90: blood off every real hit
     if(t.def.mange&&Math.random()<.35)fxv(t.x,G.unitY(t)+.7,t.z,0x7ff5e2,.12,.4,true,(Math.random()-.5)*3,2+Math.random()*2,(Math.random()-.5)*3,9,.6);
@@ -7525,7 +7639,7 @@ function drawUIcons(){const L=[];
       octx.fillStyle='rgba(0,0,0,.72)';octx.fillRect(p.x-w/2-1,by-1,w+2,bh+2);octx.fillStyle=G.hostile(u.f,ME)?'#ff3b2e':k>.6?'#5fe08a':k>.3?'#ffb22e':'#ff4b3a';octx.fillRect(p.x-w/2,by,w*k,bh);}}}
 
 // ---------- visibility ----------
-function shown(u){if(u.ferry)return false;return G.allied(u.f,ME)||G.visibleToPlayer(u.x,u.z);}
+function shown(u){if(u.ferry)return false;return G.allied(u.f,ME)||G.visibleToPlayer(u.x,u.z)&&!(G.hiddenInForest&&G.hiddenInForest(u,ME));}
 
 // ---------- selection & orders ----------
 // the selection card for one unit: soft attack, hard attack, armour and pierce as icon tiles, then range, speed and fire rate
@@ -9291,7 +9405,24 @@ function rushLines(){const R=G.rush;if(!R)return;if(RUSH_VIS.g){scene.remove(RUS
 // kerbs, drums are stacked by the buildings and machines work the forecourt and every building site. Laid out on a 1 m grid in
 // each base's own frame (lined up with its gate) by marching squares, so every corner is square or 45 degrees, and rebuilt (a
 // base at a time) whenever a building is placed, finished or lost, the ground is levelled or the base changes hands.
-const INF={lift:.06,rimH:.16,z:{},dirty:new Set(),t:0,last:0,rail:null,mk:{}};
+const INF={lift:.06,rimH:.16,z:{},dirty:new Set(),t:0,last:0,rail:null,mk:{},roadM:-.15,gaps:{}};
+// (v27.5) the roads' kerbs: every 1.5 m piece (inner edge A-B, outer edge A2-B2) is kept so the kerb can open where a base's
+// driveway meets the road (INF.gaps: each base's open edges along a road, in world metres); its reflector posts hide there too
+const RKERB={P:[],mesh:null,sig:null};
+function rkerbRefresh(){const K=RKERB;if(!K.P.length)return;
+  const GS=[];for(const id in INF.gaps)for(const run of INF.gaps[id])for(let k=1;k<run.length;k++){const [ax,az]=run[k-1],[bx,bz]=run[k];GS.push([ax,az,bx,bz,Math.min(ax,bx),Math.max(ax,bx),Math.min(az,bz),Math.max(az,bz)]);}
+  const sig=GS.map(g=>g[0].toFixed(1)+','+g[1].toFixed(1)+','+g[2].toFixed(1)+','+g[3].toFixed(1)).join(';');if(K.mesh&&sig===K.sig)return;K.sig=sig;
+  const dist=(x,z,m)=>{let best=1e9;for(const g of GS){if(x<g[4]-m||x>g[5]+m||z<g[6]-m||z>g[7]+m)continue;const dx=g[2]-g[0],dz=g[3]-g[1];let t=((x-g[0])*dx+(z-g[1])*dz)/(dx*dx+dz*dz||1);t=t<0?0:t>1?1:t;const d=Math.hypot(g[0]+dx*t-x,g[1]+dz*t-z);if(d<best)best=d;}return best;};
+  const KP=[],KC=[],kc=[.42,.43,.42],kt=[.62,.6,.55],h=.13,lp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+  const quad=(p1,p2,p3,p4,c)=>{KP.push(...p1,...p2,...p3,...p1,...p3,...p4);for(let t=0;t<6;t++)KC.push(...c);};
+  const piece=(A,B,A2,B2)=>{quad([A[0],A[1]+h,A[2]],[B[0],B[1]+h,B[2]],[B2[0],B2[1]+h,B2[2]],[A2[0],A2[1]+h,A2[2]],kt);quad(A,B,[B[0],B[1]+h,B[2]],[A[0],A[1]+h,A[2]],kc);};
+  const NS=6,ok=new Array(NS+1);
+  for(const [A,B,A2,B2,mx,mz] of K.P){if(!GS.length||dist(mx,mz,1.6)>1.6){piece(A,B,A2,B2);continue;}
+    for(let k=0;k<=NS;k++){const p=lp(A,B,k/NS);ok[k]=dist(p[0],p[2],.6)>.45;}   // the kerb stops at the driveway's edges
+    let t0=-1;for(let k=1;k<=NS+1;k++){const keep=k<=NS&&ok[k-1]&&ok[k];if(keep&&t0<0)t0=k-1;if(!keep&&t0>=0){const a=t0/NS,b=(k-1)/NS;piece(lp(A,B,a),lp(A,B,b),lp(A2,B2,a),lp(A2,B2,b));t0=-1;}}}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(KP,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(KC,3));geo.computeVertexNormals();
+  if(!K.mesh){K.mesh=new THREE.Mesh(geo,INF_KERB);K.mesh.castShadow=K.mesh.receiveShadow=true;scene.add(K.mesh);}else{K.mesh.geometry.dispose();K.mesh.geometry=geo;}
+  const PS=window.__rkPosts;if(PS){const arr=PS.im.instanceMatrix.array;arr.set(PS.mats);if(GS.length)PS.list.forEach(([x,z],i)=>{if(dist(x,z,1)<.95)for(let q=0;q<16;q++)arr[i*16+q]=q===15?1:0;});PS.im.instanceMatrix.needsUpdate=true;}}   // roadM: (v27.5) pads and driveways stop this far onto a road's edge
 const INF_ASPH=canvasTex(256,256,(c,w,h)=>{const r=rng(17);c.fillStyle='#3e403d';c.fillRect(0,0,w,h);
   for(let k=0;k<9;k++){c.fillStyle=`rgba(${r()<.5?20:70},${r()<.5?22:72},20,${.05+r()*.06})`;c.beginPath();c.ellipse(r()*w,r()*h,14+r()*40,8+r()*22,r()*3,0,6.3);c.fill();}
   for(let k=0;k<3200;k++){const v=36+Math.floor(r()*48);c.fillStyle=`rgba(${v},${v+2},${v},${.25+r()*.35})`;c.fillRect(r()*w,r()*h,1+r()*1.6,1+r()*1.6);}
@@ -9313,7 +9444,7 @@ INF_KERB.onBeforeCompile=sh=>{sh.uniforms.kDet={value:window.__kerbTex};
   sh.vertexShader='varying vec3 vKW;varying vec3 vKN;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvKW=(modelMatrix*vec4(transformed,1.)).xyz;vKN=normalize(mat3(modelMatrix)*objectNormal);');
   sh.fragmentShader='uniform sampler2D kDet;varying vec3 vKW;varying vec3 vKN;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n{vec3 w=abs(vKN);w/=w.x+w.y+w.z;vec3 d=texture2D(kDet,vKW.zy*.35).rgb*w.x+texture2D(kDet,vKW.xz*.35).rgb*w.y+texture2D(kDet,vKW.xy*.35).rgb*w.z;diffuseColor.rgb*=mix(vec3(1.),d*2.,.8);}');};
 const INF_MARK=new THREE.MeshLambertMaterial({map:INF_ATLAS,transparent:true,alphaTest:.35,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-6});
-for(const f of window.__apronJobs||[])f();window.__apronJobs=[];   // (v25.25) the gate aprons, on the base pad surface
+for(const f of window.__apronJobs||[])f();window.__apronJobs=[];rkerbRefresh();   // (v25.25) the gate aprons, on the base pad surface
 const INF_LENS=new THREE.MeshBasicMaterial({color:0xd8ecff});
 const INF_CELL={white:[8,8,16,16],yellow:[40,8,16,16],chev:[64,0,128,64],zebra:[192,0,128,64],ladder:[320,0,128,64]};
 for(let d=0;d<10;d++)INF_CELL['d'+d]=[d*48,128,48,72];
@@ -9341,6 +9472,7 @@ function infRailMask(){const M=new Uint8Array(GW*GH),mark=(x,zz,r)=>{for(let j=M
 const INF_YA=new THREE.Vector3(0,1,0),INF_ONE=new THREE.Vector3(1,1,1);
 function infBuild(z){
   const old=INF.z[z.id];if(old){scene.remove(old.g);old.g.traverse(o=>{if(o.userData.own&&o.geometry)o.geometry.dispose();});delete INF.z[z.id];}
+  if(INF.gaps[z.id]){delete INF.gaps[z.id];if(!z.wall)rkerbRefresh();}   // (v27.5)
   if(!z||!z.wall)return;if(!INF.rail)INF.rail=infRailMask();
   const W=z.wall,g0=z.gate||0,cg=Math.cos(g0),sg=Math.sin(g0),lift=INF.lift+(z.id%4)*.004,F=G.BUILD.foot;
   const toW=(a,b)=>[z.x+a*cg-b*sg,z.z+a*sg+b*cg],toL=(x,zz)=>{const dx=x-z.x,dz=zz-z.z;return [dx*cg+dz*sg,-dx*sg+dz*cg];};
@@ -9365,7 +9497,7 @@ function infBuild(z){
     for(const P of [[[q.pa,q.pb],[q.pa+da-dg[0],q.pb+db-dg[1]],T],[[q.pa,q.pb],[q.pa+dg[0],q.pb+dg[1]],T]]){let sc=0;
       for(let l=1;l<P.length;l++){const [a0,b0]=P[l-1],[a1,b1]=P[l],L=Math.hypot(a1-a0,b1-b0);
         for(let t=0;t<=L;t+=1){const a=a0+(a1-a0)*t/(L||1),b=b0+(b1-b0)*t/(L||1),i=Math.round(a+R),j=Math.round(b+R);if(i<1||j<1||i>=N||j>=N){sc+=5;continue;}if(MK[j*V+i])sc+=3;
-          const [x,zz]=toW(a,b);for(const o of plots)if(o!==q&&footIn(x,zz,o.p,.6))sc+=2;}}
+          const [x,zz]=toW(a,b);for(const o of plots)if(o!==q&&footIn(x,zz,o.p,.6))sc+=2;if(roadEdgeL(x,zz)<.5)sc+=1;}}   // (v27.5) cross a road the short way
       if(sc<bs){bs=sc;best=P.filter((p,ix)=>ix===0||Math.hypot(p[0]-P[ix-1][0],p[1]-P[ix-1][1])>.05);}}
     roads.push({q,pts:best});}
   // what's paved, on the grid's corners
@@ -9374,6 +9506,7 @@ function infBuild(z){
   const SH=[],oct=(a,b,h,c)=>SH.push({o:1,a,b,h,c,a0:a-h,a1:a+h,b0:b-h,b1:b+h}),leg=(A,B2,r)=>SH.push({o:0,A,B:B2,r,a0:Math.min(A[0],B2[0])-r,a1:Math.max(A[0],B2[0])+r,b0:Math.min(A[1],B2[1])-r,b1:Math.max(A[1],B2[1])+r});
   for(const o of plots)oct(o.pa,o.pb,4.7,2.2);
   for(const r of roads)for(let l=1;l<r.pts.length;l++)leg(r.pts[l-1],r.pts[l],1.7);
+  for(const s of SH)s.cut=1;   // (v27.5) pads and driveways stop at a map road (see RD below); the base's own ground and city blocks don't
   if(cityB.length){const two=(P,T)=>{const da=T[0]-P[0],db=T[1]-P[1],m=Math.min(Math.abs(da),Math.abs(db)),M=[P[0]+da-Math.sign(da)*m,P[1]+db-Math.sign(db)*m];leg(P,M,1.8);leg(M,T,1.8);};
     for(const c of cityB){oct(c.a,c.b,c.h,c.h*.45);
       let best=null,bd=1e9;for(const o of cityB){if(o===c||o.r>=c.r-2)continue;const d=Math.hypot(o.a-c.a,o.b-c.b);if(d<bd){bd=d;best=o;}}   // to the nearest block nearer the walls
@@ -9382,23 +9515,33 @@ function infBuild(z){
       let nb=null,nd=1e9;for(const o of cityB){if(o===c||Math.abs(o.r-c.r)>3)continue;const d=Math.hypot(o.a-c.a,o.b-c.b);if(d<nd&&Math.atan2(o.b,o.a)>Math.atan2(c.b,c.a)){nd=d;nb=o;}}   // and round its ring
       if(nb&&nd<15)two([c.a,c.b],[nb.a,nb.b]);}}
   const rows=[];for(let j=0;j<=N;j++)rows.push([]);for(const q of SH)for(let j=Math.max(1,Math.floor(q.b0+R));j<=Math.min(N-1,Math.ceil(q.b1+R));j++)rows[j].push(q);
+  // (v27.5, Andrew: "the road rails do not cross on top of the road and instead there are driveways, one from the base to the road
+  // and then one from the road to the building ... clear the rail between the driveway and road") a pad or driveway corner on a map
+  // road stays unpaved and is marked RD: the slab's edge there follows the road's edge and carries no kerb (see the open segments)
+  const RD=new Uint8Array(V*V),RV=new Float32Array(V*V).fill(NaN),rv=(i,j)=>{const k=j*V+i;let d=RV[k];if(d!==d){const [x,zz]=toW(i-R,j-R);d=RV[k]=roadEdgeL(x,zz);}return d;};let nRD=0,nOpen=0;
   for(let j=1;j<N;j++){const RS=rows[j];for(let i=1;i<N;i++){const k=j*V+i,mk=MK[k];if(mk===1)continue;const a=i-R,b=j-R;
     if(core(a,b)){if(!(mk>=2&&mk-2<z.id))IN[k]=1;continue;}if(mk>=2||!RS.length)continue;
-    for(const q of RS){if(a<q.a0||a>q.a1)continue;
-      if(q.o){const da=Math.abs(a-q.a),db=Math.abs(b-q.b);if(da<=q.h&&db<=q.h&&da+db<=2*q.h-q.c){IN[k]=1;break;}}
-      else if(segIn(a,b,q.A,q.B,q.r)){IN[k]=1;break;}}}}
+    for(const q of RS){if(a<q.a0||a>q.a1)continue;let hit;
+      if(q.o){const da=Math.abs(a-q.a),db=Math.abs(b-q.b);hit=da<=q.h&&db<=q.h&&da+db<=2*q.h-q.c;}
+      else hit=segIn(a,b,q.A,q.B,q.r);
+      if(!hit)continue;if(q.cut&&rv(i,j)<INF.roadM){if(!RD[k]){RD[k]=1;nRD++;}continue;}IN[k]=1;break;}}}
   // the slab: marching squares, cut on the cell edges' midpoints (square and 45-degree edges); the kerb runs round every outline
   const HV=new Float32Array(V*V).fill(NaN),hv=(i,j)=>{const k=j*V+i;let h=HV[k];if(h!==h){const [x,zz]=toW(i-R,j-R);h=HV[k]=surfH(x,zz);}return h;};
   const SP=[],SU=[],segs=[];
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const c=[IN[j*V+i],IN[j*V+i+1],IN[(j+1)*V+i+1],IN[(j+1)*V+i]],s0=c[0]|c[1]<<1|c[2]<<2|c[3]<<3;if(!s0)continue;
     const ci=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]],poly=[];
     for(let e=0;e<4;e++){const e2=(e+1)%4;if(c[e])poly.push([ci[e][0]-R,ci[e][1]-R,hv(ci[e][0],ci[e][1]),0]);
-      if(c[e]!==c[e2]){const [i0,j0]=ci[e],[i1,j1]=ci[e2];poly.push([(i0+i1)/2-R,(j0+j1)/2-R,(hv(i0,j0)+hv(i1,j1))/2,1]);}}
+      if(c[e]!==c[e2]){const [i0,j0]=ci[e],[i1,j1]=ci[e2],ro=RD[c[e]?j1*V+i1:j0*V+i0];let t=.5;   // (v27.5) on road ground: cut where the road's edge runs
+        if(ro){const dI=c[e]?rv(i0,j0):rv(i1,j1),dO=c[e]?rv(i1,j1):rv(i0,j0);let f=(dI-INF.roadM)/((dI-dO)||1);f=f<.04?.04:f>.96?.96:f;t=c[e]?f:1-f;}
+        poly.push([i0+(i1-i0)*t-R,j0+(j1-j0)*t-R,hv(i0,j0)*(1-t)+hv(i1,j1)*t,1,(i0+i1)/2-R,(j0+j1)/2-R,ro]);}}
     for(let t=1;t<poly.length-1;t++)for(const q of [poly[0],poly[t+1],poly[t]]){const [x,zz]=toW(q[0],q[1]);SP.push(x,q[2]+lift,zz);SU.push(q[0]/6,q[1]/6);}
-    if(s0!==15)for(let t=0;t<poly.length;t++){const A=poly[t],B2=poly[(t+1)%poly.length];if(A[3]&&B2[3])segs.push([A,B2]);}}
-  const key=p=>Math.round((p[0]+R)*2)*65536+Math.round((p[1]+R)*2),byStart=new Map();segs.forEach((g,ix)=>byStart.set(key(g[0]),ix));
+    if(s0!==15)for(let t=0;t<poly.length;t++){const A=poly[t],B2=poly[(t+1)%poly.length];if(A[3]&&B2[3]){const sg=[A,B2];sg.op=A[6]&&B2[6]?1:0;segs.push(sg);}}}   // op: along a road (no kerb)
+  const key=p=>Math.round((p[4]+R)*2)*65536+Math.round((p[5]+R)*2),byStart=new Map();segs.forEach((g,ix)=>byStart.set(key(g[0]),ix));
   const used=new Uint8Array(segs.length),loops=[];
-  for(let s1=0;s1<segs.length;s1++){if(used[s1])continue;const L=[];let ix=s1;while(ix!=null&&!used[ix]){used[ix]=1;L.push(segs[ix][0]);ix=byStart.get(key(segs[ix][1]));}if(L.length>2)loops.push(L);}
+  for(let s1=0;s1<segs.length;s1++){if(used[s1])continue;const L=[],O=[];let ix=s1;while(ix!=null&&!used[ix]){used[ix]=1;L.push(segs[ix][0]);O.push(segs[ix].op);ix=byStart.get(key(segs[ix][1]));}if(L.length>2){L.op=O;loops.push(L);}}
+  {const GP=[];for(const L of loops){const n=L.length,op=L.op;let s0=op.indexOf(0);if(s0<0){if(op.length)GP.push(L.concat([L[0]]).map(p=>toW(p[0],p[1])));continue;}   // (v27.5) the open edges, for the road's kerb
+    let cur=null;for(let c=1;c<=n;c++){const t=(s0+c)%n;if(op[t]){if(!cur)cur=[L[t]];cur.push(L[(t+1)%n]);}else if(cur){GP.push(cur.map(p=>toW(p[0],p[1])));cur=null;}}}
+    if(GP.length)INF.gaps[z.id]=GP;rkerbRefresh();}
   const g=new THREE.Group(),anim=[],CP=[],CC=[],MP=[],MU=[],LT=[],PR=[];
   const cIn=hexC(0x6c6a62),cTop=hexC(0xa29f96),cSl=hexC(0x7b7971);
   const quad=(p0,p1,p2,p3,col)=>{for(const q of [p0,p1,p2,p0,p2,p3]){const [x,zz]=toW(q[0],q[1]);CP.push(x,q[2],zz);CC.push(col.r,col.g,col.b);}};
@@ -9408,21 +9551,23 @@ function infBuild(z){
       const P=[[t0,-wid/2,uu0,v0],[t1,-wid/2,uu1,v0],[t1,wid/2,uu1,v1],[t0,wid/2,uu0,v1]].map(([t,w,u,v])=>{const [x,zz]=toW(a+ua*t+na*w,b+ub*t+nb*w);return [x,surfH(x,zz)+lift+.014,zz,u,v];});
       for(const q of [P[0],P[2],P[1],P[0],P[3],P[2]]){MP.push(q[0],q[1],q[2]);MU.push(q[3],q[4]);}}};
   const lightM=new THREE.Matrix4(),lightQ=new THREE.Quaternion(),lightP=new THREE.Vector3();
-  for(const L of loops){const n=L.length,nr=[];let per=0;
+  for(const L of loops){const n=L.length,nr=[],op=L.op;let per=0;
     for(let t=0;t<n;t++){const A=L[t],B2=L[(t+1)%n],da=B2[0]-A[0],db=B2[1]-A[1],l=Math.hypot(da,db)||1;nr.push([db/l,-da/l,l]);per+=l;}
     const prof=[],off=[];
-    for(let t=0;t<n;t++){const n1=nr[(t-1+n)%n],n2=nr[t];let vx=n1[0]+n2[0],vy=n1[1]+n2[1];const vl=Math.hypot(vx,vy)||1;vx/=vl;vy/=vl;const sc=1/Math.max(.55,vx*n2[0]+vy*n2[1]);
+    for(let t=0;t<n;t++){const pO=op[(t-1+n)%n],cO=op[t],n1=pO&&!cO?nr[t]:nr[(t-1+n)%n],n2=cO&&!pO?nr[(t-1+n)%n]:nr[t];let vx=n1[0]+n2[0],vy=n1[1]+n2[1];const vl=Math.hypot(vx,vy)||1;vx/=vl;vy/=vl;const sc=1/Math.max(.55,vx*n2[0]+vy*n2[1]);
       const A=L[t],h=A[2],at=(o,dh)=>[A[0]+vx*o*sc,A[1]+vy*o*sc,h+dh];off.push(at);
       prof.push([at(-.34,lift),at(-.34,lift+INF.rimH),at(0,lift+INF.rimH),at(.42,-.16)]);}
-    for(let t=0;t<n;t++){const P0=prof[t],P1=prof[(t+1)%n];quad(P0[0],P1[0],P1[1],P0[1],cIn);quad(P0[1],P1[1],P1[2],P0[2],cTop);quad(P0[2],P1[2],P1[3],P0[3],cSl);}
-    if(per>14){for(let t=0;t<n;t++){const A=off[t](-.85,0),B2=off[(t+1)%n](-.85,0),la=B2[0]-A[0],lb=B2[1]-A[1],l=Math.hypot(la,lb);if(l>.05)mark((A[0]+B2[0])/2,(A[1]+B2[1])/2,la/l,lb/l,l+.05,.1,'white');}
-      let acc=2.7;for(let t=0;t<n;t++){acc+=nr[t][2];if(acc<5.5)continue;acc=0;const p=off[t](-.17,0),[x,zz]=toW(p[0],p[1]),[x2,z2]=toW(L[(t+1)%n][0],L[(t+1)%n][1]),[x1,z1]=toW(L[t][0],L[t][1]);
+    for(let t=0;t<n;t++){if(op[t]){nOpen++;continue;}const P0=prof[t],P1=prof[(t+1)%n];quad(P0[0],P1[0],P1[1],P0[1],cIn);quad(P0[1],P1[1],P1[2],P0[2],cTop);quad(P0[2],P1[2],P1[3],P0[3],cSl);
+      if(op[(t-1+n)%n])quad(P0[0],P0[1],P0[2],P0[3],cSl);if(op[(t+1)%n])quad(P1[0],P1[1],P1[2],P1[3],cSl);}   // (v27.5) the kerb's ends at a road
+    if(per>14){for(let t=0;t<n;t++){if(op[t])continue;const A=off[t](-.85,0),B2=off[(t+1)%n](-.85,0),la=B2[0]-A[0],lb=B2[1]-A[1],l=Math.hypot(la,lb);if(l>.05)mark((A[0]+B2[0])/2,(A[1]+B2[1])/2,la/l,lb/l,l+.05,.1,'white');}
+      let acc=2.7;for(let t=0;t<n;t++){if(op[t])continue;acc+=nr[t][2];if(acc<5.5)continue;acc=0;const p=off[t](-.17,0),[x,zz]=toW(p[0],p[1]),[x2,z2]=toW(L[(t+1)%n][0],L[(t+1)%n][1]),[x1,z1]=toW(L[t][0],L[t][1]);
         LT.push([x,surfH(x,zz)+lift+INF.rimH,zz,-Math.atan2(z2-z1,x2-x1)]);}}}
   // markings on the roads: chevrons into the base, zebra hatching and the building's number by its pad
+  const clr=(a,b)=>{const [x,zz]=toW(a,b);return roadEdgeL(x,zz)>1.8;};   // (v27.5) not on a road
   for(const r of roads){const P=r.pts,n=P.length,[a1,b1]=P[n-1],[a0,b0]=P[n-2],Ll=Math.hypot(a1-a0,b1-b0);
-    if(Ll>4.5){const ua=(a1-a0)/Ll,ub=(b1-b0)/Ll;mark(a1-ua*3.4,b1-ub*3.4,ua,ub,1.5,2.1,'chev');}
-    const [c0,d0]=P[0],[c1,d1]=P[1],Lf=Math.hypot(c1-c0,d1-d0);if(Lf>7.2){const ua=(c1-c0)/Lf,ub=(d1-d0)/Lf;mark(c0+ua*5.9,d0+ub*5.9,ua,ub,1.0,2.9,'zebra');
-      if(Lf>10){const num=(r.q.p.i%99)+1,ds=[Math.floor(num/10),num%10];ds.forEach((dg,k)=>mark(c0+ua*7.9+ub*(k?-.48:.48),d0+ub*7.9-ua*(k?-.48:.48),-ub,ua,.9,1.3,'d'+dg));}}}
+    if(Ll>4.5){const ua=(a1-a0)/Ll,ub=(b1-b0)/Ll;if(clr(a1-ua*3.4,b1-ub*3.4))mark(a1-ua*3.4,b1-ub*3.4,ua,ub,1.5,2.1,'chev');}
+    const [c0,d0]=P[0],[c1,d1]=P[1],Lf=Math.hypot(c1-c0,d1-d0);if(Lf>7.2){const ua=(c1-c0)/Lf,ub=(d1-d0)/Lf;if(clr(c0+ua*5.9,d0+ub*5.9))mark(c0+ua*5.9,d0+ub*5.9,ua,ub,1.0,2.9,'zebra');
+      if(Lf>10&&clr(c0+ua*7.9,d0+ub*7.9)){const num=(r.q.p.i%99)+1,ds=[Math.floor(num/10),num%10];ds.forEach((dg,k)=>mark(c0+ua*7.9+ub*(k?-.48:.48),d0+ub*7.9-ua*(k?-.48:.48),-ub,ua,.9,1.3,'d'+dg));}}}
   // the forecourt: a ladder each side, chevrons into the gate, the base's number
   {const gA0=(W.front!=null?W.front:W.ap)+W.thick-1,gH=W.gateHalf;
     for(const sd of [-1,1])mark(gA0+7.2,sd*(gH+1.5),1,0,2.6,.9,'ladder');
@@ -9454,7 +9599,7 @@ function infBuild(z){
   if(PR.length){const m=new THREE.Mesh(merge(PR),INF_MAT);m.castShadow=m.receiveShadow=true;m.userData.own=1;g.add(m);}
   if(LT.length){const h=new THREE.InstancedMesh(INF_G('bgLight'),INF_MAT,LT.length),l=new THREE.InstancedMesh(INF_G('bgLens'),INF_LENS,LT.length);
     LT.forEach(([x,y,zz,yw],k)=>{lightM.compose(lightP.set(x,y,zz),lightQ.setFromAxisAngle(INF_YA,yw),INF_ONE);h.setMatrixAt(k,lightM);l.setMatrixAt(k,lightM);});g.add(h,l);}
-  scene.add(g);INF.z[z.id]={g,anim};}
+  scene.add(g);INF.z[z.id]={g,anim,stat:{rd:nRD,open:nOpen}};}
 function infraAll(){for(const z of G.zones)infBuild(z);}
 function infraDirty(z){if(z)INF.dirty.add(z.id);}
 function infraTick(dt){INF.t+=dt||0;
@@ -10989,7 +11134,7 @@ return {destroy,
   resuming(){return !!(RESUME&&!RESUME.done);},
   resumeProgress(){return RESUME?(RESUME.done?1:Math.min(1,nowTick()/Math.max(1,RESUME.end))):1;},
   hordeGo(){return !!(act({k:'hordeGo'})||{}).ok;},
-  ...(window.__dawgsTest?{_act:act,_cam:()=>cam,_camTo:(x,z,d)=>{camGoal=null;cam.x=x;cam.z=z;if(d)cam.d=d;},_G:()=>G,_traffic:()=>TRAFFIC,_fall:()=>FALL,_crater:(x,z,r)=>crater(x,z,r),_crrec:()=>CRREC,_issueAt:(sx,sy,f,sh)=>issueAt(sx,sy,f,sh),_sel:ids=>{selected=new Set(ids);},_A:()=>A,_transit:()=>TRANSIT}:{}),   // (v26.35) test hooks (tools/quick-test.js)
+  ...(window.__dawgsTest?{_act:act,_cam:()=>cam,_camTo:(x,z,d)=>{camGoal=null;cam.x=x;cam.z=z;if(d)cam.d=d;},_G:()=>G,_traffic:()=>TRAFFIC,_fall:()=>FALL,_crater:(x,z,r)=>crater(x,z,r),_sqLose:(id,n)=>{const u=G.units.find(q=>q.id===id),m=meshes.get(id);if(u&&m)sqLose(u,m,n||1);},_bodies:()=>bodies,_bodiesTick:dt=>{bodiesTick(dt);if(typeof gibTick==="function")gibTick();},_crrec:()=>CRREC,_issueAt:(sx,sy,f,sh)=>issueAt(sx,sy,f,sh),_sel:ids=>{selected=new Set(ids);},_A:()=>A,_transit:()=>TRANSIT,_inf:()=>INF,_roadL:(x,z)=>roadEdgeL(x,z)}:{}),   // (v26.35) test hooks (tools/quick-test.js)
   votes(){const v=G.factions.filter(q=>q.player&&!q.out);return {mine:!!G.factions[ME].surrender,yes:v.filter(q=>q.surrender).length,n:v.length,out:!!G.factions[ME].out,over:!!G.over};},
   netPause(){return NET?NET.paused():null;},setNetPause(on){if(NET)NET.pause(on);},
   setPaused(on){modalOpen=on;$('#rushTag').hidden=on||!G.rush||!!G.over;{const ht=$('#hordeTag');if(ht&&on)ht.hidden=true;}if(on){toggleBigMap(false);toggleEmpire(false);toggleScore(false);keys.clear();drag=null;rdrag=null;panDrag=null;}},get G(){return G;}};

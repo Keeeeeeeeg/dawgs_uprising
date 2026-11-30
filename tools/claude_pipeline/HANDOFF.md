@@ -16,7 +16,7 @@ Written by Claude at the end of a long session with Andrew. Read this first, the
   files (and any new upload-store files into `web/live/_blob/`) into Andrew's clone, update `web/live/VERSION` and the "Current copy"
   line in `web/live/README.md`; Andrew commits "<version> <name>" and tags v<version>. web/live = the artifact as published plus
   `_blob/` (the asset store), served with `python -m http.server` from web/live. First copy: 26.93 (2026-11-29, 629 files, ~200 MB).
-  Current copy: 27.4. Antigravity edits web/live locally while it playtests: before overwriting a file there, diff it against the
+  Current copy: 27.6. Antigravity edits web/live locally while it playtests: before overwriting a file there, diff it against the
   last published copy and keep any unpublished edits (26.96: its city-kit line went to patches/citykit_wip_reapply.py; its
   models.js changes were left in place). Antigravity's patch scripts are written against the version it pulled: rebase them onto
   live (26.96: roads_patch.py -> roads2_patch.py).
@@ -102,6 +102,16 @@ see-through holes fixed · 26.79 Construction Rover rebuilt · 26.80 Medium AA (
   `git merge-file` (base = 27.0, ours = live 27.3, theirs = Antigravity's files); it called itself 27.1, renumbered 27.4):
   Sniper/Rocketeer/tank/infantry/heavy-heli numbers, AI mobile-AA cap and late-game reserves, Carrier Battle on the main menu,
   Carrier HUD and menu/tutorial text fixes. Conflicts were only the changelog head and index.html ?v= fingerprints (restamped).
+· 27.5 Deep Woods (Chris): forests block vehicles (cleared by artillery/bombs/nukes), infantry concealment in woods, thicker forests,
+  lost limbs and better-lying bodies.
+· 27.6 Driveways (driveway_patch.py, rebased onto Chris's 27.5): in infBuild, building pads and driveways are no longer paved on a
+  map road (roadEdgeL = bilinear ROADE < INF.roadM -.15); a driveway that crosses a road is cut into base-to-road and road-to-building
+  pieces whose edge along the road is interpolated onto the road edge and carries no kerb, white line or kerb lights ("open" segments,
+  kerb ends capped). The road's own kerb and reflector posts open there too: road kerb pieces live in RKERB and rkerbRefresh() redraws
+  them clipped .45 m clear of every base's open edges (INF.gaps) whenever those change. Route prefers the L-shape crossing less road;
+  chevrons/zebra/number stay off the asphalt. Core ground (walls, courtyard, forecourt) and city blocks unchanged. Test hooks
+  game._inf() (INF.z[id].stat = {rd, open}), game._roadL(x,z). Tests: tests/driveshot.js (finds every building whose line to its
+  base crosses a road and shoots it; env CAMD, PITCH, ONLY, OFF).
 
 ## Open items / ideas
 - Crossway's great wall has one gate; offered more gates. Rover boom reads greyish in snowy light (texture is sand).

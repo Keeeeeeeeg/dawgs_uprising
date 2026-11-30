@@ -341,7 +341,7 @@ const BALANCE={
   // (v26.4) TREES FALL: an explosion knocks down every standing tree within its radius (m per weapon, or splash*splashK if bigger);
   // a felled tree's wood is lost. Standing trees shelter infantry: within a few metres of one they take coverInf of the damage, and
   // in woods (forestN trees around) they're only picked out as a new target within seen of the shooter's range
-  treeFall:{wpn:{shell:2, apshell:1.6, rocket:1.8, hrocket:2.2, artillery:4.5, bomb:7, missile:14, mac:9, shipgun:3, charge:3}, splashK:.5, coverInf:.85, forestN:3, seen:.6,
+  treeFall:{wpn:{shell:2, apshell:1.6, rocket:1.8, hrocket:2.2, artillery:4.5, bomb:7, missile:14, mac:9, shipgun:3, charge:3}, splashK:.5, coverInf:.85, forestN:3, seen:.6, seenSniper:.35, slowInf:.78, vehR:2.3, keepR:3.4,
     shredR:6, shredIn:.4, snapIn:.55},   // how a tree goes: shredded (blasts of shredR+ within shredIn of the centre), snapped (within snapIn), else toppled
   // (v26.6) OUTPOSTS: small sets of frontier-colony buildings spread over the countryside (never near a base: zoneGap), placed from
   // the map seed. perArea sets on a standard 630x360 map (scaled by area), at least spacing m apart. Each piece blocks movement,
@@ -2241,13 +2241,21 @@ function createGame(opts){
   // ---- vehicle terrain limits: each vehicle class reads its own grid, the army's grid minus cells too steep for it (and, for tanks,
   // cells too close to rocks and wrecks for the hull to fit). Built on first use; kept in step with every change to the army grids.
   const VSL=BALANCE.movement.slope,DER=[];let VMASK=null;
+  // (27.4, Chris) TREES STOP VEHICLES: every standing tree closes the cells within TF.vehR of its trunk to vehicles (infantry walk
+  // through); blasts that fell the trees open the way again. VMB keeps each class's mask without trees.
+  let treeBlk=null,VMB=null;
+  function treeVeh(t,d){if(!treeBlk)return;const R=TF.vehR;for(let j=Math.max(0,Math.floor((t.z-R-Z0)/CELL));j<=Math.min(GH-1,Math.floor((t.z+R-Z0)/CELL));j++)for(let i=Math.max(0,Math.floor((t.x-R-X0)/CELL));i<=Math.min(GW-1,Math.floor((t.x+R-X0)/CELL));i++){
+      if(Math.hypot(X0+(i+.5)*CELL-t.x,Z0+(j+.5)*CELL-t.z)>R)continue;const k=j*GW+i;treeBlk[k]=Math.max(0,treeBlk[k]+d);
+      if(VMASK){const op=!treeBlk[k];let ch=false;for(const c in VMASK){const v=op?VMB[c][k]:0;if(VMASK[c][k]!==v){VMASK[c][k]=v;ch=true;}}if(ch)syncDer(k);}}}
   function vmasks(){if(VMASK)return VMASK;const n=GW*GH,rg=new Float32Array(n),pp=new Uint8Array(n);
     for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const a=hv[j*VW+i],b=hv[j*VW+i+1],c=hv[(j+1)*VW+i],d=hv[(j+1)*VW+i+1];rg[j*GW+i]=deckCell&&deckCell[j*GW+i]||tnCell&&tnCell[j*GW+i]||ovWet&&ovWet[j*GW+i]?0:Math.max(a,b,c,d)-Math.min(a,b,c,d);}
     for(const p of map.props||[])for(const c of p.circles){const R=c.r+VSL.propPad;
       for(let j=Math.max(0,Math.floor((c.z-R-Z0)/CELL));j<=Math.min(GH-1,Math.floor((c.z+R-Z0)/CELL));j++)for(let i=Math.max(0,Math.floor((c.x-R-X0)/CELL));i<=Math.min(GW-1,Math.floor((c.x+R-X0)/CELL));i++)
         if(Math.hypot(X0+(i+.5)*CELL-c.x,Z0+(j+.5)*CELL-c.z)<=R)pp[j*GW+i]=1;}
     const mk=(lim,pad)=>{const a=new Uint8Array(n);for(let k=0;k<n;k++)a[k]=rg[k]<lim&&!(pad&&pp[k])?1:0;return a;};
-    return VMASK={light:mk(VSL.light,false),tank:mk(VSL.tank,true),heavy:mk(VSL.heavy,true)};}
+    VMASK={light:mk(VSL.light,false),tank:mk(VSL.tank,true),heavy:mk(VSL.heavy,true)};VMB={};for(const c in VMASK)VMB[c]=VMASK[c].slice();
+    if(treeBlk)for(let k=0;k<n;k++)if(treeBlk[k])for(const c in VMASK)VMASK[c][k]=0;
+    return VMASK;}
   function vclass(u){const d=u.def;if(d.armor==='inf'||d.air||d.naval||d.static)return null;if(d.armor==='hvy')return 'heavy';
     if(u.type==='mtank'||u.type==='spg'||u.type==='how'||u.type==='sam')return 'tank';return 'light';}
   function derived(src,cls){for(const D of DER)if(D.src===src&&D.cls===cls)return D.arr;const ok=vmasks()[cls],arr=new Uint8Array(src.length);
@@ -2724,10 +2732,34 @@ function createGame(opts){
   // ---- trees: Construction Rovers cut them down for money (the renderer hands over where its trees stand, the same on every screen) ----
   const HV=BALANCE.harvest,TF=BALANCE.treeFall;G.trees=[];G.treesCut=[];var treeCnt=null,treeIn=null;
   function setTrees(list){if(G.trees.length||!Array.isArray(list))return;for(const p of list)if(isFinite(p[0])&&isFinite(p[1]))G.trees.push({id:G.trees.length,x:+p[0],z:+p[1],wood:HV.pool,max:HV.pool});
-    treeCnt=new Uint8Array(GW*GH);treeIn=new Array(GW*GH);for(const t of G.trees){const k=treeCell(t.x,t.z);if(k<0)continue;if(treeCnt[k]<255)treeCnt[k]++;(treeIn[k]||(treeIn[k]=[])).push(t.id);}}
+    treeCnt=new Uint8Array(GW*GH);treeIn=new Array(GW*GH);for(const t of G.trees){const k=treeCell(t.x,t.z);if(k<0)continue;if(treeCnt[k]<255)treeCnt[k]++;(treeIn[k]||(treeIn[k]=[])).push(t.id);}
+    // vehicles: the woods close; but no base may lose its way out for vehicles: where the trees would cut bases apart (by the
+    // tank grid), a track is cleared through them (the trees along it are felled before the battle: t.clear)
+    const before=vehLabels(null);treeBlk=new Uint8Array(GW*GH);if(VMASK)for(const c in VMASK)VMASK[c].set(VMB[c]);for(const t of G.trees)treeVeh(t,1);
+    for(let guard=0;guard<12;guard++){const after=vehLabels(treeBlk),zl=G.zones.map(z=>after[zoneCellV(z)]),zb=G.zones.map(z=>before[zoneCellV(z)]);let cut=-1,to=-1;
+      for(let a=0;a<G.zones.length&&cut<0;a++)for(let b=0;b<G.zones.length;b++)if(a!==b&&zb[a]&&zb[a]===zb[b]&&zl[a]!==zl[b]){cut=a;to=b;break;}
+      if(cut<0)break;treeTrack(G.zones[cut],after,zl[to]);}
+    if(VMASK)for(let k=0;k<GW*GH;k++)syncDer(k);}
+  function zoneCellV(z){const i=Math.max(0,Math.min(GW-1,Math.floor((z.x-X0)/CELL))),j=Math.max(0,Math.min(GH-1,Math.floor((z.z-Z0)/CELL)));return j*GW+i;}
+  // connected areas of ground a tank can cross (bases' own cells count as open), with or without the trees
+  function vehLabels(tb){const ok=vmasksBare().tank,lab=new Int32Array(GW*GH);let n=0;const st=[];
+    const open=k=>(map.pass0?map.pass0[k]:pass[k])&&ok[k]&&!(tb&&tb[k]);
+    for(const z of G.zones){const c=zoneCellV(z);if(lab[c])continue;n++;lab[c]=n;st.push(c);
+      while(st.length){const k=st.pop(),i=k%GW,j=(k-i)/GW;for(const m of [i>0?k-1:-1,i<GW-1?k+1:-1,j>0?k-GW:-1,j<GH-1?k+GW:-1])if(m>=0&&!lab[m]&&(open(m)||cellZone&&cellZone[m])){lab[m]=n;st.push(m);}}}
+    return lab;}
+  function vmasksBare(){vmasks();return VMB;}
+  // the cheapest way out of base z to ground labelled L, crossing as few trees as it can; fell the trees along it
+  function treeTrack(z,lab,L){const ok=VMB.tank,N=GW*GH,g=new Float32Array(N).fill(Infinity),from=new Int32Array(N).fill(-1),s=zoneCellV(z),H=[[0,s]];g[s]=0;let end=-1;
+    const pop=()=>{let bi=0;for(let i=1;i<H.length;i++)if(H[i][0]<H[bi][0])bi=i;const r=H[bi];H[bi]=H[H.length-1];H.pop();return r;};
+    for(let it=0;H.length&&it<N*2;it++){const [c,k]=pop();if(c>g[k])continue;if(lab[k]===L){end=k;break;}const i=k%GW,j=(k-i)/GW;
+      for(const m of [i>0?k-1:-1,i<GW-1?k+1:-1,j>0?k-GW:-1,j<GH-1?k+GW:-1]){if(m<0||!((map.pass0?map.pass0[m]:pass[m])&&ok[m]||cellZone&&cellZone[m]))continue;const nc=c+(treeBlk[m]?8:1);if(nc<g[m]){g[m]=nc;from[m]=k;H.push([nc,m]);}}}
+    if(end<0)return;const R=TF.keepR;
+    for(let k=end;k>=0&&k!==s;k=from[k]){const cx=X0+(k%GW+.5)*CELL,cz=Z0+(Math.floor(k/GW)+.5)*CELL;
+      for(let j=Math.floor((cz-R-Z0)/CELL);j<=Math.floor((cz+R-Z0)/CELL);j++)for(let i=Math.floor((cx-R-X0)/CELL);i<=Math.floor((cx+R-X0)/CELL);i++){if(i<0||j<0||i>=GW||j>=GH)continue;const q=treeIn[j*GW+i];if(!q)continue;
+        for(const id of q){const t=G.trees[id];if(t.down||Math.hypot(t.x-cx,t.z-cz)>R)continue;t.wood=0;t.clear=1;treeDown(t);}}}}
   // (v26.4) where the trees stand (a 2.5 m grid of standing-tree counts): cover and concealment for infantry, blasts knock them down
   function treeCell(x,z){const i=Math.floor((x-X0)/CELL),j=Math.floor((z-Z0)/CELL);return i<0||j<0||i>=GW||j>=GH?-1:j*GW+i;}
-  function treeDown(t){if(t.down)return;t.down=true;const k=treeCell(t.x,t.z);if(k>=0&&treeCnt[k])treeCnt[k]--;}
+  function treeDown(t){if(t.down)return;t.down=true;const k=treeCell(t.x,t.z);if(k>=0&&treeCnt[k])treeCnt[k]--;treeVeh(t,-1);}
   function treesNear(x,z){if(!treeCnt)return 0;const i=Math.floor((x-X0)/CELL),j=Math.floor((z-Z0)/CELL);let n=0;
     for(let b=j-1;b<=j+1;b++)for(let a=i-1;a<=i+1;a++)if(a>=0&&b>=0&&a<GW&&b<GH)n+=treeCnt[b*GW+a];return n;}
   G.treesNear=treesNear;G.treeBlast=(x,z,r)=>treeBlast(x,z,r);
@@ -4389,7 +4421,7 @@ function createGame(opts){
       if(!hostile(o.f,u.f)||o.landed||o.onDeck||o.inTower||o.tun||u.tun||!canHurt(u.def,o)||d2<minR2||(typeof u.zone==='function'&&!u.zone(o)))return;
       if(u.def.melee&&(o.man&&o.man.my>0||o.mountY!=null))return;   // claws cannot reach the firing step or a turret on its tower
       if(o.ghK>.5&&o!==u.target&&d2>(r*SQB.ghillie.seen)**2)return;   // (v25.28) an adapted ghillie is only picked out up close
-      if(treeCnt&&o!==u.target&&o.def.armor==='inf'&&d2>(r*TF.seen)**2&&treesNear(o.x,o.z)>=TF.forestN)return;   // (v26.4) infantry in the woods too
+      if(treeCnt&&o!==u.target&&o.def.armor==='inf'&&d2>(r*(o.type==='sniper'?TF.seenSniper:TF.seen))**2&&treesNear(o.x,o.z)>=TF.forestN)return;   // (v26.4) infantry in the woods too
       let s=d2;
       if(antiVeh)s*=isVeh(o)?TG.antiVehOnVeh:TG.antiVehOnInf; else s*=isVeh(o)?TG.gunOnVeh:1;
       if(o===u.target)s*=TG.stickiness;
@@ -4715,7 +4747,7 @@ function createGame(opts){
     if(M.strafe&&u.target&&u.target.alive)face=Math.atan2(u.target.z-u.z,u.target.x-u.x);
     const turn=M.turn*dt,dA=angDf(face,u.ang);u.ang+=Math.max(-turn,Math.min(turn,dA));
     // speed: accelerate toward the top speed (lower in reverse, while still turning, and when braking to arrive)
-    const top=(u.capV?Math.min(u.def.speed,u.capV):u.def.speed)*(rdK&&!u.def.air&&!u.def.naval?edRoadK(u):1)*(rev?M.rev:1)*(u.walk&&M.walkK?M.walkK:1)*(u.sub?BALANCE.swim.speedK:1)*(crLive&&!u.def.air&&!u.def.naval?1-(1-(u.def.armor==='inf'?CRB.slowInf:CRB.slowVeh))*crIn(u.x,u.z):1);   // (v26.3) slower through a crater
+    const top=(u.capV?Math.min(u.def.speed,u.capV):u.def.speed)*(rdK&&!u.def.air&&!u.def.naval?edRoadK(u):1)*(rev?M.rev:1)*(u.walk&&M.walkK?M.walkK:1)*(u.sub?BALANCE.swim.speedK:1)*(treeCnt&&u.def.armor==='inf'&&!u.def.air&&treesNear(u.x,u.z)>=TF.forestN?TF.slowInf:1)*(crLive&&!u.def.air&&!u.def.naval?1-(1-(u.def.armor==='inf'?CRB.slowInf:CRB.slowVeh))*crIn(u.x,u.z):1);   // (v26.3) slower through a crater
     const facing=M.align&&!M.strafe?Math.max(0,1-M.align*(1-Math.cos(Math.min(Math.PI,Math.abs(angDf(face,u.ang)))))):1;
     const brake=Math.sqrt(2*M.dec*Math.max(0,dist-arrive*.5))+.4;
     const goal=Math.min(top*facing*slowK,brake);u.v=u.v==null?0:u.v;
@@ -6246,6 +6278,11 @@ function createGame(opts){
   const knowsPlot=(f,p)=>!FOG||!!((p.seen||0)&(1<<f));
   // what an army believes defends a base: live if it can see it, else the last sighting, else a full garrison
   function knownDefence(f,z){if(z.owner===null)return 0;if(sees(f,z.x,z.z))return z.garN+z.defN;const k=z.intel&&z.intel[f];return k?k.gar+k.def:garrisonCap(z);}
+  const FHC=new Map();
+  function hiddenInForest(o,f){if(!FOG||!treeCnt||!o.def||o.def.armor!=='inf'||o.def.static||allied(o.f,f))return false;const c=FHC.get(o.id);if(c&&G.time-c.t<.4)return c.v;
+    let v=false;if(treesNear(o.x,o.z)>=TF.forestN){const k=o.type==='sniper'?TF.seenSniper:TF.seen;v=true;for(const u of G.units){if(!u.alive||!allied(u.f,f))continue;const r=u.def.vision*(u.visK||1)*k;if(Math.abs(u.x-o.x)<r&&Math.abs(u.z-o.z)<r&&(u.x-o.x)**2+(u.z-o.z)**2<r*r){v=false;break;}}}
+    FHC.set(o.id,{t:G.time,v});return v;}
+  G.hiddenInForest=hiddenInForest;
   function visibleToPlayer(x,z){if(!FOG)return true;const i=Math.floor((x-X0)/VC),j=Math.floor((z-Z0)/VC);if(i<0||j<0||i>=VGW||j>=VGH)return false;return G.vis[j*VGW+i]===1;}
 
   // ---- win / lose ----

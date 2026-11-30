@@ -2,10 +2,20 @@
 (function(){
 'use strict';
 // Game version shown on the main menu. Bump it with every update.
-const GAME_VERSION={number:'27.4',name:'Sharp Front',date:'2026-11-29'};
+const GAME_VERSION={number:'27.6',name:'Driveways',date:'2026-11-29'};
 // CHANGELOG: every editor (person or AI) adds an entry here for each update, newest first, and bumps GAME_VERSION.
 // Put the name of the person who asked for the change in `by` (shown next to the version). Older entries whose author wasn't recorded say 'Unrecorded'.
 const CHANGELOG=[
+  {v:'27.6',by:'Andrew',name:'Driveways',date:'2026-11-29',changes:[
+    'Buildings across a road from their base get proper driveways: the base\'s paving and kerbs no longer run over the road. One driveway runs from the base to the edge of the road and another from the road on to the building, open to the road with no kerb between them, and the painted chevrons and building numbers stay off the asphalt.',
+  ]},
+  {v:'27.5',by:'Chris',name:'Deep Woods',date:'2026-11-29',changes:[
+    'Forests stop vehicles: tanks, trucks and every other ground vehicle can no longer drive through trees and path around woods instead. Infantry still walk through. Artillery, bombing runs and nukes that fell the trees open the ground up again, so you can blast a road through a forest. If a map\'s woods would cut a base off completely, a narrow track through them is cleared at the start.',
+    'Infantry in forests: the enemy now has to come much closer to see them at all, not just to shoot them, and snipers are the hardest to find (about a third of normal sight range, other infantry about 60%). They still take less damage from the cover of the trees, and every infantry unit now moves more slowly through the woods. All of it works anywhere in the forest, with no cover point to snap to.',
+    'Thicker forests: woods are filled in with more trees between the old ones.',
+    'Lost limbs: explosives and heavy guns (heavy machine guns, autocannons, aircraft guns and flak) can blow off an arm or a leg; rifles and pistols never do. The limb flies off with blood, and the soldier grabs at the wound (the other hand clamped on the shoulder, or both hands on the thigh), staggers or sits and struggles for 2 to 4 seconds, bleeding, before collapsing. Follows the Blood and dismemberment setting.',
+    'Bodies lie better: soldiers who die on a slope lie along it instead of flat in the air, rifles drop flat on the ground instead of pointing up, arms no longer stay raised, and fallen bodies keep a human shape instead of folding into a ball. A soldier hit while crouched or kneeling flinches in place instead of balling up.',
+  ]},
   {v:'27.4',by:'Andrew',name:'Sharp Front',date:'2026-11-29',changes:[
     'Combat balance pass: Snipers ($45 → $65, damage 70 → 52, reload 3.4 → 4.0 s) and Rocketeers ($45 → $58, damage 70 → 56, reload 3.0 → 3.5 s) no longer steamroll equal-cost opposition. Medium Tanks reload faster (2.6 → 2.2 s, burst refill 7.4 → 6.2 s) and Heavy Tanks are trimmed slightly (1100 → 950 HP, armour 20 → 16) so 4 Mediums vs 2 Heavies is a dead-even fight. Infantry skirmishes move faster (Riflemen 50 HP / 5.0 dmg, Machine Gunners 4.8 dmg). Heavy Helicopters gain durability (340 → 440 HP) and mobile AA helicopter multipliers are toned down so AA still wins equal-cost fights cleanly without shutting helicopters out.',
     'AI improvements: mobile AA production is now capped by existing AA count and army share instead of flooding dozens of AA trucks whenever enemy aircraft appear. AI armies now commit idle reserves and safe rear-area garrisons into late-game pushes, keep ground waves ground-capable, and focus-fire hostile walled gates in Skirmish (not just Rush).',
