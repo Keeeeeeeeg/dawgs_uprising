@@ -6,7 +6,7 @@ laid out exactly as published: `index.html`, `js/`, `data/`, `tex/`, `env/`, `md
 paths like `sfx/w_rifle1.mp3` to `/_blob/<id>`).
 Images, audio, `_blob/` and the big generated data files (`data/*.js`, `tex/**/*.js`, `mdl/**/*.json` ...) are stored in Git LFS.
 
-**Current copy: 27.15 "Clean Junctions"** (artifact version 1796049832-fb65, updated 2026-11-30): 510 published files + 171 store
+**Current copy: 27.17 "Fog and Steel"** (artifact version 1796062112-6ef7, updated 2026-11-30): 511 published files + 171 store
 files, about 200 MB. `VERSION` holds the version number.
 
 ## Run it locally

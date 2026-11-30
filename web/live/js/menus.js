@@ -2,10 +2,19 @@
 (function(){
 'use strict';
 // Game version shown on the main menu. Bump it with every update.
-const GAME_VERSION={number:'27.15',name:'Clean Junctions',date:'2026-11-30'};
+const GAME_VERSION={number:'27.17',name:'Fog and Steel',date:'2026-11-30'};
 // CHANGELOG: every editor (person or AI) adds an entry here for each update, newest first, and bumps GAME_VERSION.
 // Put the name of the person who asked for the change in `by` (shown next to the version). Older entries whose author wasn't recorded say 'Unrecorded'.
 const CHANGELOG=[
+  {v:'27.17',by:'Andrew',name:'Fog and Steel',date:'2026-11-30',changes:[
+    'Fixed the fog of war showing bright patches that changed as you zoomed: crop fields, roads, rail beds, rocks and everything else lying on the ground no longer poke through it. The dark veil now lies just above them.',
+    'New main menu title in the style of the game\'s logo: DAWGS in brushed-steel stencil letters, UPRISING in glowing green.',
+  ]},
+  {v:'27.16',by:'Andrew',name:'Homestead',date:'2026-11-30',changes:[
+    'Farmsteads rebuilt in Blender: a tall weathered farmhouse with a steep gable, stacked four-pane windows, a sagging rust-red shingle roof, clapboard siding, a covered porch with a corrugated awning and a teal screen door, a crooked stovepipe chimney, a barrel, a wagon wheel and a cellar door, set firmly into slopes; and a four-legged steel lattice windmill with five spinning slate-blue blades.',
+    'Roads: hairpin U-turn loops between neighbouring junctions are gone, sharp V-shaped kinks are smoothed out (short links into junctions too), and a junction where just two roads meet at an angle now curves smoothly lane by lane (Brackwater\'s south gate).',
+    'Railways: the gravel ballast is solid and meets the gravel beside it edge to edge (no see-through fade), the embankment top sits flush with the ballast and its foot is planted in the ground.',
+  ]},
   {v:'27.15',by:'Andrew',name:'Clean Junctions',date:'2026-11-30',changes:[
     'Road junctions cleaned up: no more redundant cut-corner slip roads, triangular islands where two roads already meet, or short roads that lead nowhere (on Great Clench: Rimewatch\'s east gate, south of Fort Sleet, north-east of Hollin).',
     'Crossroads no longer twist into bowties or lose their paving: each junction is rebuilt around the roads that actually meet there, in order round it, loose road ends join a junction within 7.5 m, and the curved corners stay smooth. Checked on 2, 4, 6 and 8-player Great Clench.',

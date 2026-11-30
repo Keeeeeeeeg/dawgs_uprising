@@ -170,6 +170,25 @@ see-through holes fixed · 26.79 Construction Rover rebuilt · 26.80 Medium AA (
   recentred on their arm centroid, arms sorted by CCW polar angle with a CCW vertex-order guard per arm; strictly monotonic polar
   angles on the Bezier corner fillets. ANDREW: KEEP THESE INTERSECTION GUARDS INTACT IN FUTURE BUILDS (merge around them).
   Checks: quick test PASS, retainers.js 1 live scene after 3 battles, Great Clench with 8 armies builds with no errors.
+· 27.16 Homestead (ag2716_build.py): GitHub commit 9262f37 "more" as it is (battle.js blob eb81823f, index.html blob fc86e3b1,
+  data/farmstead-data.js LFS sha256 0ae43e57), only menus.js (version, changelog) and the stamps added. The Blender farmhouse and
+  lattice windmill (FARMSTEAD data replaces RUSTIC_GEO, MILL_GEO, FAN_GEO, hub), road fixes (cleanRoad() after the wall push,
+  adaptive local smoothing in smoothRun(), tangents for 2-3 point hub connectors, adjacent-hub U-turn loops dropped in emitSeg(),
+  per-lane quadratic Bezier loft for bent 2-arm hubs: Brackwater south gate) and solid railway ballast (bedTex without the alpha
+  fade, opaque bed with depthWrite, embankment top ey=h+.05, toe gy=surfH-.08). ANDREW: KEEP THESE FIXES (and 27.15's) INTACT.
+  Checks: quick test PASS, retainers.js 1 live scene after 3 battles, Great Clench with 8 armies builds with no errors.
+  The artifact is now at 511 published files, the most a version holds: ANY new file must go to the upload store
+  (Artifact publish with asset: true, then a DAWGS_ASSETS entry in js/assets.js), or an unused published file must be removed.
+· 27.17 Fog and Steel (fog_logo_2717.py). (1) Andrew: "Zooming in and out changes random areas in the fog of war as visible".
+  The fog veil is a copy of the terrain mesh drawn transparent with the depth test, and it sat only .05 m over the ground, so every
+  ground layer drawn with depth (crop fields, roads and shoulders, rail beds, ground patches, sunk rocks, rubble) came out above it and
+  showed bright through the fog; where they lay within a few cm of it, their polygon offsets against the veil's decided which won, and
+  that changes with camera distance. Not new: 27.13 shows the same holes. tests/fogdiag.js (veil painted magenta, then raised) and
+  tests/fogshot.js (same view at several zooms): with the veil FOG_LIFT = .6 m over the ground (also in the crater re-cut) every hole
+  is covered and roads/rails in fog are darkened like the ground. Objects taller than .6 m (trees, buildings) still stand out of
+  the veil as before. (2) Main menu title in the logo's style: DAWGS in Saira Stencil One widened (scaleX 1.25) with a brushed-
+  steel gradient clipped to the text, UPRISING in Saira 800 at 125% width, #8ce44d with a green glow; fonts in their own Google
+  Fonts <link> (fallback Chakra Petch). tests/menushot.js screenshots the menu at desktop and phone size.
 
 ## Open items / ideas
 - Crossway's great wall has one gate; offered more gates. Rover boom reads greyish in snowy light (texture is sand).
