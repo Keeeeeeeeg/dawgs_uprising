@@ -608,6 +608,10 @@ if(!MOON){
         const ga=zn.gate||0,da=Math.abs(Math.atan2(Math.sin(Math.atan2(dz,dx)-ga),Math.cos(Math.atan2(dz,dx)-ga)));
         if(da>.38){x=zn.x+dx/d*minR;z=zn.z+dz/d*minR;}}
       pts[i]=[x,z];}
+    for(let pass=0;pass<4;pass++){const o=[pts[0]];for(let i=1;i<pts.length-1;i++){const p0=o[o.length-1],p1=pts[i],p2=pts[i+1],ax0=p1[0]-p0[0],az0=p1[1]-p0[1],bx0=p2[0]-p1[0],bz0=p2[1]-p1[1];
+      const la=Math.hypot(ax0,az0),lb=Math.hypot(bx0,bz0);if(la<.35)continue;
+      const dot=lb>.01?(ax0*bx0+az0*bz0)/(la*lb):1;
+      if(dot<.25)continue;o.push(p1);}o.push(pts[pts.length-1]);pts=o;}
     return pts;};
   for(const [a,b] of (G.edMap?[]:plan(G.zones,true))){const A=gateWay(a),Bw=gateWay(b),pa=A[A.length-1],pb=Bw[Bw.length-1];
     let pts=route(pa[0],pa[1],pb[0],pb[1],3,true);
@@ -625,7 +629,7 @@ if(!MOON){
     const qA=near(pA,-1),qB=near(pB,1);if(!qA||!qB)continue;
     const r1=Math.hypot(qA[0]-pA[0],qA[1]-pA[1])<6?[qA,pA]:route(qA[0],qA[1],pA[0],pA[1],3,true),r2=Math.hypot(qB[0]-pB[0],qB[1]-pB[1])<6?[pB,qB]:route(pB[0],pB[1],qB[0],qB[1],3,true);if(!r1||!r2)continue;
     const mid=[],n=Math.ceil((tB-tA)/3);for(let q=1;q<n;q++){const t=tA+(tB-tA)*q/n;mid.push([B.ax+B.ux*t,B.az+B.uz*t]);}
-    const L=finish(r1.concat(mid,r2),2.6);TRANSIT.roads.push(L);markShared(L);}
+    const L=finish(cleanRoad(r1.concat(mid,r2)),2.6);TRANSIT.roads.push(L);markShared(L);}
   // shipping lanes: Ports on the same sea are linked (spanning tree plus a few short extras), routed through open water
   {const W=map.wpass,ld=new Float32Array(N).fill(1e9),q=[];
     for(let k=0;k<N;k++)if(!W[k]){ld[k]=0;q.push(k);}
@@ -1558,9 +1562,11 @@ const hexFix=o=>{const r={};for(const k in o)r[k]=typeof o[k]==='number'?hexC(o[
 const propMat=new THREE.MeshLambertMaterial({vertexColors:true}),MILL_FANS=[];   // windmill wheels, turned in spinDishes
 const BARN_GEO=packGeo('barn',hexFix({RED:0xa0261e,REDDK:0x801c16,WHITE:0xeeece6,ROOF:0x969ca0,ROOFDK:0x787e82,GLASS:0x323c46,DARK:0x1e1e1e,LAMP:0x465a3c,STONE:0x827e76}));
 const RUSTIC={WOOD:0xb07040,WOODDK:0x784828,TRIM:0xe8dec4,ROOF:0x603a28,ROOFDK:0x46281c,GLASS:0x2e3a46,DARK:0x1e1e1e,BRICK:0x964632,STONE:0x827c72};
-const RUSTIC_GEO=packGeo('house',hexFix(RUSTIC));
+const RUSTIC_GEO=DAWGS_DATA.FARMSTEAD?t2Geo('house',1,DAWGS_DATA.FARMSTEAD):packGeo('house',hexFix(RUSTIC));
 const FLAV_S=(()=>{RUSTIC_GEO.computeBoundingBox();const b=RUSTIC_GEO.boundingBox;return Math.max(b.max.x-b.min.x,b.max.z-b.min.z)/8.4;})();   // (26.73) a farmstead home's size against the rustic house's
-const MILL_FIX=hexFix({STEEL:0x7c8084,DARK:0x323436,BLADE:0xaaaeb0,TAIL:0xb43c28}),MILL_GEO=packGeo('mill',MILL_FIX),FAN_GEO=packGeo('fan',MILL_FIX);
+const MILL_FIX=hexFix({STEEL:0x7c8084,DARK:0x323436,BLADE:0xaaaeb0,TAIL:0xb43c28});
+const MILL_GEO=DAWGS_DATA.FARMSTEAD?t2Geo('mill',1,DAWGS_DATA.FARMSTEAD):packGeo('mill',MILL_FIX);
+const FAN_GEO=DAWGS_DATA.FARMSTEAD?t2Geo('fan',1,DAWGS_DATA.FARMSTEAD):packGeo('fan',MILL_FIX);
 // tanks: one modern main battle tank modelled in Blender (angular hull and turret, six road wheels under side skirts,
 // long gun with a muzzle brake, sights and smoke dischargers). Light, medium and heavy are scaled variants of it.
 // armoured freight train, modelled in Blender: an angular armoured locomotive with a raked prow, a narrow blue windscreen
@@ -5561,30 +5567,20 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
       c.fillStyle=`rgb(${Math.min(255,base[0]*k)|0},${Math.min(255,base[1]*k*.98)|0},${Math.min(255,base[2]*k*.95)|0})`;c.beginPath();c.ellipse(x,y,rx,ry,ang,0,6.3);c.fill();}
     for(let i=0;i<700;i++){c.fillStyle=`rgba(235,230,220,${.08+r()*.12})`;c.beginPath();c.arc(r()*w,r()*h,.6+r()*1.1,0,6.3);c.fill();}},[1,1]);
   const bedTex=canvasTex(256,256,(c,w,h)=>{const r=rng(10);
-    const dirt=DESERT?[154,128,96]:ARCTIC?[122,126,128]:[92,78,58];
-    const rock=DESERT?[128,114,94]:ARCTIC?[124,126,128]:[88,84,78];
-    // outer packed earth/dirt verge + inner crushed ballast rock bed
-    c.fillStyle=`rgb(${dirt})`;c.fillRect(0,0,w,h);
-    const bg=c.createLinearGradient(0,0,w,0);
-    bg.addColorStop(0,`rgb(${dirt})`);bg.addColorStop(.18,`rgb(${dirt})`);bg.addColorStop(.26,`rgb(${rock})`);
-    bg.addColorStop(.74,`rgb(${rock})`);bg.addColorStop(.82,`rgb(${dirt})`);bg.addColorStop(1,`rgb(${dirt})`);
-    c.fillStyle=bg;c.fillRect(0,0,w,h);
-    // earth grit along shoulders
-    for(let i=0;i<1600;i++){const x=r()<.5?r()*w*.24:w*.76+r()*w*.24,y=r()*h,k=.65+r()*.55;
-      c.fillStyle=`rgba(${dirt[0]*k|0},${dirt[1]*k|0},${dirt[2]*k|0},.65)`;c.fillRect(x,y,1.5+r()*2.5,1.5+r()*2.5);}
-    // chunky crushed granite ballast stones across the track bed
-    for(let i=0;i<4200;i++){const u=.14+r()*.72,x=u*w,y=r()*h,rx=1.2+r()*2.5,ry=rx*(.55+r()*.42),ang=r()*3.14;
-      const edge=Math.min((u-.14)/.12,(.86-u)/.12);if(edge<1&&r()>edge)continue;
-      const k=.46+r()*.82,cr=rock[0]*k|0,cg=rock[1]*k*.98|0,cb=rock[2]*k*.95|0;
-      c.fillStyle='rgba(12,10,8,.4)';c.beginPath();c.ellipse(x+.8,y+.8,rx,ry,ang,0,6.3);c.fill();
+    const rock=DESERT?[138,116,88]:ARCTIC?[132,134,132]:[94,86,74];
+    // solid opaque crushed-granite ballast matching gravelTex edge-to-edge (zero transparent gap between bed and embankment!)
+    c.fillStyle=`rgb(${rock})`;c.fillRect(0,0,w,h);
+    for(let i=0;i<60;i++){const d=r()<.5?-16:12;c.fillStyle=`rgba(${rock[0]+d},${rock[1]+d},${rock[2]+d},.26)`;c.beginPath();c.ellipse(r()*w,r()*h,10+r()*22,8+r()*18,r()*3,0,6.3);c.fill();}
+    // chunky crushed granite ballast stones across the full width (0..1) so bed and embankment join seamlessly
+    for(let i=0;i<4800;i++){const x=r()*w,y=r()*h,rx=1.2+r()*2.5,ry=rx*(.55+r()*.42),ang=r()*3.14;
+      const k=.46+r()*.82,cr=Math.min(255,rock[0]*k)|0,cg=Math.min(255,rock[1]*k*.98)|0,cb=Math.min(255,rock[2]*k*.95)|0;
+      c.fillStyle='rgba(12,10,8,.38)';c.beginPath();c.ellipse(x+.8,y+.8,rx,ry,ang,0,6.3);c.fill();
       c.fillStyle=`rgb(${cr},${cg},${cb})`;c.beginPath();c.ellipse(x,y,rx,ry,ang,0,6.3);c.fill();}
+    for(let i=0;i<700;i++){c.fillStyle=`rgba(235,230,220,${.08+r()*.12})`;c.beginPath();c.arc(r()*w,r()*h,.6+r()*1.1,0,6.3);c.fill();}
     // weathered oiled-rust grime strip down the centre between the rails
-    const cg=c.createLinearGradient(w*.32,0,w*.68,0);
-    cg.addColorStop(0,'rgba(24,18,12,0)');cg.addColorStop(.5,'rgba(26,18,12,.38)');cg.addColorStop(1,'rgba(24,18,12,0)');
-    c.fillStyle=cg;c.fillRect(w*.32,0,w*.36,h);
-    // soft organic verge fade at outer edges
-    const img=c.getImageData(0,0,w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const e=Math.min(x,w-1-x)/(w*.13),a=Math.max(0,Math.min(1,e+(r()-.5)*.38));img.data[(y*w+x)*4+3]=a*255|0;}
-    c.putImageData(img,0,0);},[1,1]);
+    const cg=c.createLinearGradient(w*.28,0,w*.72,0);
+    cg.addColorStop(0,'rgba(24,18,12,0)');cg.addColorStop(.5,'rgba(26,18,12,.42)');cg.addColorStop(1,'rgba(24,18,12,0)');
+    c.fillStyle=cg;c.fillRect(w*.28,0,w*.44,h);},[1,1]);
   for(const t of [roadTex,bedTex,gravelTex]){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;}
   const ribbonMesh=(pts,w,tex,lift,rep,ord,yf)=>{yf=yf||surfH;const P=[],U=[],I=[];let n=0,acc=0;   // pts: [{x,z,ang}] along the line
     for(let k=0;k<pts.length;k++){const p=pts[k];if(k)acc+=Math.hypot(p.x-pts[k-1].x,p.z-pts[k-1].z);const nx=-Math.sin(p.ang),nz=Math.cos(p.ang);
@@ -5643,9 +5639,10 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
       const w=rw(L.rt),dup=pts.map(q=>{if(onBridge(q))return true;const h=nearOther(q.x,q.z,rid,w*.62,true);return !!(h&&Math.abs(Math.cos(q.ang-h.ang))>.64);});
       let run=[],rStart=false;
       const flush=rEnd=>{if(run.length>=2&&(rStart||rEnd||run.length>=8)){
-        if(!rStart&&!rEnd&&run.length<42){const a0=run[0],a1=run[run.length-1],mx=(a0.x+a1.x)*.5,mz=(a0.z+a1.z)*.5;
+        if(!rStart&&!rEnd&&run.length<75){const a0=run[0],a1=run[run.length-1],mx=(a0.x+a1.x)*.5,mz=(a0.z+a1.z)*.5;
+          const chord=Math.hypot(a1.x-a0.x,a1.z-a0.z);
           const h0=nearOther(a0.x,a0.z,rid,w*1.4,true),h1=nearOther(a1.x,a1.z,rid,w*1.4,true);
-          if(h0&&h1&&roadsMeetNear(h0.rid,h1.rid,mx,mz,38,w*1.5)){run=[];rStart=false;return;}}
+          if(h0&&h1&&(chord<26||run.length<42)&&roadsMeetNear(h0.rid,h1.rid,mx,mz,42,w*1.5)){run=[];rStart=false;return;}}
         RUNS.push({run,rid,rt:L.rt,w});for(let k=1;k<run.length;k++)addSegToGrid({ax:run[k-1].x,az:run[k-1].z,bx:run[k].x,bz:run[k].z,ang:run[k-1].ang,rid,w});}run=[];rStart=false;};
       for(let k=0;k<pts.length;k++){if(onBridge(pts[k])){flush(true);continue;}
         if(dup[k]){if(run.length){if(!onBridge(pts[k]))run.push(pts[k]);flush(k===pts.length-1);}
@@ -5674,12 +5671,22 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
     const hubAt=(x,z)=>{let best=null,bd=1e9;for(const c of XINGS){const d=Math.hypot(c.x-x,c.z-z);if(d<c.r&&d<bd){bd=d;best=c;}}return best;};
     const nearHub=(x,z,extra)=>{let best=null,bd=1e9;for(const c of XINGS){const d=Math.hypot(c.x-x,c.z-z);if(d<c.r+extra&&d<bd){bd=d;best=c;}}return best;};
     const inXing=(x,z,k)=>XINGS.some(c=>Math.hypot(c.x-x,c.z-z)<c.w*k);
-    // smooth sharp polyline bends (8-pass Gaussian) so wide roads sweep smoothly without V-pinch jack-knifes
-    const smoothRun=pts=>{if(pts.length<4)return pts;
+    // smooth sharp polyline bends (8-pass base Gaussian + adaptive local smoothing on tight hairpins so wide roads never jack-knife)
+    const smoothRun=pts=>{if(pts.length<2)return pts;
       let cur=pts.map(p=>({x:p.x,z:p.z,y:p.y,ang:p.ang}));
-      for(let pass=0;pass<8;pass++){const nxt=cur.map(p=>Object.assign({},p));
-        for(let k=1;k<cur.length-1;k++){nxt[k].x=cur[k-1].x*.24+cur[k].x*.52+cur[k+1].x*.24;nxt[k].z=cur[k-1].z*.24+cur[k].z*.52+cur[k+1].z*.24;}
-        cur=nxt;}
+      if(cur.length>=4){
+        for(let pass=0;pass<8;pass++){const nxt=cur.map(p=>Object.assign({},p));
+          for(let k=1;k<cur.length-1;k++){nxt[k].x=cur[k-1].x*.24+cur[k].x*.52+cur[k+1].x*.24;nxt[k].z=cur[k-1].z*.24+cur[k].z*.52+cur[k+1].z*.24;}
+          cur=nxt;}
+        // adaptive local smoothing around any remaining sharp bend (keeps endpoints pinned for exact hub welding)
+        const n=cur.length,sp=Math.min(3,Math.floor((n-1)/2));
+        if(sp>=1){for(let pass=0;pass<36;pass++){const hot=new Uint8Array(n);let any=false;
+          for(let k=sp;k<n-sp;k++){const a=cur[k-sp],b=cur[k],c=cur[k+sp],ax=b.x-a.x,az=b.z-a.z,bx=c.x-b.x,bz=c.z-b.z,la=Math.hypot(ax,az),lb=Math.hypot(bx,bz);
+            if(la>.1&&lb>.1&&(ax*bx+az*bz)/(la*lb)<.72){any=true;for(let j=Math.max(1,k-9);j<=Math.min(n-2,k+9);j++)hot[j]=1;}}
+          if(!any)break;
+          const nxt=cur.map(p=>Object.assign({},p));
+          for(let k=1;k<n-1;k++)if(hot[k]){nxt[k].x=cur[k-1].x*.25+cur[k].x*.5+cur[k+1].x*.25;nxt[k].z=cur[k-1].z*.25+cur[k].z*.5+cur[k+1].z*.25;}
+          cur=nxt;}}}
       for(let k=0;k<cur.length;k++){const a=cur[Math.max(0,k-1)],b=cur[Math.min(cur.length-1,k+1)];cur[k].ang=Math.atan2(b.z-a.z,b.x-a.x);}
       return cur;};
     // Option 3: soft feathered crushed-gravel road shoulder (Blender-baked seamless RGBA + normal map, biome-tinted)
@@ -5808,8 +5815,10 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
       if(!endHub&&!nearGatePt(seg[seg.length-1].x,seg[seg.length-1].z)&&!onBridge(seg[seg.length-1])){
         const nh=nearHub(seg[seg.length-1].x,seg[seg.length-1].z,7.5);
         if(nh&&nh!==startHub){const bp=bndPt(seg[seg.length-1],nh,nh);if(Math.hypot(bp.x-seg[seg.length-1].x,bp.z-seg[seg.length-1].z)>.35)seg=seg.concat([bp]);else seg[seg.length-1]=bp;endHub=nh;}}
-      // drop tiny self-loop blips where a road pokes out of a hub and immediately re-enters the exact same hub
-      if(startHub&&startHub===endHub&&seg.length<18)return;
+      // drop self-loops (startHub === endHub) and redundant U-turn detour loops between two adjacent hubs
+      if(startHub&&endHub){let arc=0;for(let k=1;k<seg.length;k++)arc+=Math.hypot(seg[k].x-seg[k-1].x,seg[k].z-seg[k-1].z);
+        const hd=Math.hypot(startHub.x-endHub.x,startHub.z-endHub.z);
+        if((startHub===endHub&&arc<75)||(startHub!==endHub&&hd<startHub.r+endHub.r+10&&arc>Math.max(18,hd*1.75)&&arc<85))return;}
       // drop short dead-end orphan stubs sticking out of a hub that don't actually connect to a base gate or bridge
       if(!G.edMap&&!!startHub!==!!endHub){const H=startHub||endHub,free=startHub?seg[seg.length-1]:seg[0];
         const segLen=Math.hypot(seg[seg.length-1].x-seg[0].x,seg[seg.length-1].z-seg[0].z);
@@ -5837,6 +5846,50 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
       const ccwA=(x,z,cx,cz)=>Math.atan2(-(z-cz),x-cx);
       const dCcw=(a0,a1)=>{let d=a1-a0;while(d<=-Math.PI)d+=Math.PI*2;while(d>Math.PI)d-=Math.PI*2;return d;};
       for(const c of XINGS){if(c.arms.length<2)continue;
+        // 2-arm hubs: convex per-lane quadratic Bézier loft (mathematically impossible to pinch, fold, or bowtie at any bend angle!)
+        if(c.arms.length===2){
+          const A=c.arms[0],N=c.arms[1];
+          // exact 2D segment intersection test guarantees non-crossing pairing between A.pts[0..4] and Np[0..4]
+          const ccw3=(p,q,r)=>(q[0]-p[0])*(r[2]-p[2])-(q[2]-p[2])*(r[0]-p[0]);
+          const segX=(a,b,c0,d)=>(ccw3(a,b,c0)*ccw3(a,b,d)<0)&&(ccw3(c0,d,a)*ccw3(c0,d,b)<0);
+          const swap=segX(A.pts[0],N.pts[0],A.pts[4],N.pts[4]);
+          const Np=swap?N.pts.slice().reverse():N.pts.slice();
+          const Nout0=swap?N.leftOut:N.rightOut,Nout4=swap?N.rightOut:N.leftOut;
+          // per-edge quadratic Bézier control point: inward tangent intersection if clean, else safe midpoint chord
+          const edgeCtrl=(P0,P2)=>{const d1x=-A.ux,d1z=-A.uz,d2x=-N.ux,d2z=-N.uz,den=d1x*d2z-d1z*d2x;
+            if(Math.abs(den)>.12){const ex=P2[0]-P0[0],ez=P2[2]-P0[2],t=(ex*d2z-ez*d2x)/den,s=(ex*d1z-ez*d1x)/den;
+              if(t>.25&&s>.25&&t<c.r*1.8&&s<c.r*1.8)return [P0[0]+d1x*t,P0[2]+d1z*t];}
+            return [(P0[0]+P2[0])*.5,(P0[2]+P2[2])*.5];};
+          const C0=edgeCtrl(A.pts[0],Np[0]),C4=edgeCtrl(A.pts[4],Np[4]);
+          const rows=[],SEG=6;
+          for(let f=0;f<=SEG;f++){if(f===0){rows.push(A.pts);continue;}if(f===SEG){rows.push(Np);continue;}
+            const t=f/SEG,mt=1-t,row=[];
+            for(let si=0;si<5;si++){const u=si*.25,cx=C0[0]+(C4[0]-C0[0])*u,cz=C0[1]+(C4[1]-C0[1])*u;
+              const p0=A.pts[si],p2=Np[si],x=mt*mt*p0[0]+2*mt*t*cx+t*t*p2[0],z=mt*mt*p0[2]+2*mt*t*cz+t*t*p2[2];
+              row.push([x,roadY(x,z),z]);}
+            rows.push(row);}
+          const base=JP.length/3;
+          for(let f=0;f<=SEG;f++)for(let si=0;si<5;si++){const p=rows[f][si];JP.push(p[0],p[1],p[2]);JU.push(p[0]/6,p[2]/6);}
+          for(let f=0;f<SEG;f++)for(let si=0;si<4;si++){const a0=base+f*5+si,a1=a0+1,b0=base+(f+1)*5+si,b1=b0+1;
+            const pA=rows[f][si],pB=rows[f][si+1],pC=rows[f+1][si];
+            const cr=(pB[0]-pA[0])*(pC[2]-pA[2])-(pB[2]-pA[2])*(pC[0]-pA[0]);
+            if(cr<0)JI.push(a0,a1,b0,a1,b1,b0);else JI.push(a0,b0,a1,a1,b0,b1);}
+          // welded gravel shoulders & curved off-white edge lines along both outer sides (si=0 and si=4)
+          for(const [si,o0,o1] of [[0,A.rightOut,Nout0],[4,A.leftOut,Nout4]]){
+            const aIn=[],aOut=[],aV=[],eb=JEP.length/3;let vacc=0;
+            for(let f=0;f<=SEG;f++){const p=rows[f][si],pOpp=rows[f][4-si];
+              if(f)vacc+=Math.hypot(p[0]-rows[f-1][si][0],p[2]-rows[f-1][si][2]);
+              const ox0=p[0]-pOpp[0],oz0=p[2]-pOpp[2],ol=Math.hypot(ox0,oz0)||1,ox=ox0/ol,oz=oz0/ol;
+              const yTop=p[1],y0=yTop-.008;aIn.push([p[0],y0,p[2]]);
+              if(f===0&&o0)aOut.push(o0);else if(f===SEG&&o1)aOut.push(o1);
+              else{const sw=Math.min(1.85,1.05+Math.max(0,y0-surfH(p[0]+ox*1.05,p[2]+oz*1.05))*1.1),ax=p[0]+ox*sw,az=p[2]+oz*sw;aOut.push([ax,Math.min(y0-.02,surfH(ax,az)+.02),az]);}
+              aV.push(vacc/3.4);
+              const tf=f/SEG,ew=A.w+(N.w-A.w)*tf,inOff=ew*.052,ehw=ew*.011;
+              const x1=p[0]-ox*(inOff-ehw),z1=p[2]-oz*(inOff-ehw),x2=p[0]-ox*(inOff+ehw),z2=p[2]-oz*(inOff+ehw);
+              JEP.push(x1,Math.max(yTop,roadY(x1,z1))+.024,z1,x2,Math.max(yTop,roadY(x2,z2))+.024,z2);
+              if(f){const k0=eb+(f-1)*2;JEI.push(k0,k0+1,k0+2,k0+1,k0+3,k0+2);}}
+            for(let f=0;f<SEG;f++){const kA=aIn[f],kB=aIn[f+1],kA2=aOut[f],kB2=aOut[f+1];RKERB.P.push([kA,kB,kA2,kB2,(kA[0]+kB[0])*.5,(kA[2]+kB[2])*.5,aV[f],aV[f+1]]);}}
+          continue;}
         // recenter hub to exact centroid of its arm portals and sort strictly by polar CCW angle (prevents bowtie twists!)
         let cx0=0,cz0=0;for(const a of c.arms){cx0+=a.x;cz0+=a.z;}cx0/=c.arms.length;cz0/=c.arms.length;
         c.x=cx0;c.z=cz0;
@@ -5972,8 +6025,8 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
         const on1=low&&railOnRoad(ex,ez,.03),on2=low&&railOnRoad(gx,gz,.03);eIn[si]=on1&&on2;
         if(on1)[ex,ez]=clampOffRoad(ex,ez,.06);
         if(on2)[gx,gz]=clampOffRoad(gx,gz,.06);
-        const ey=h+.02;
-        const gy=lf>.2?ey:surfH(gx,gz)+.02;
+        const ey=h+.05;
+        const gy=lf>.2?ey:surfH(gx,gz)-.08;
         E.push(ex,ey,ez,gx,gy,gz);EU.push(0,s0/3,Math.hypot(gx-ex,gz-ez,ey-gy)/3+.05,s0/3);}
       inE.push(eIn);
       if(n){const a=(n-1)*2;if(!(inB[n]&&inB[n-1]))I.push(a,a+1,a+2,a+1,a+3,a+2);
@@ -5982,7 +6035,7 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
         if(!(inE[n][1]&&inE[n-1][1]))EI.push(b+2,b+3,b+6,b+3,b+7,b+6);}
       n++;if(s0>=L.len)break;}
     if(I.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();
-      const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:bedTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2.5,polygonOffsetUnits:-4}));m.receiveShadow=true;m.renderOrder=-5;scene.add(m);}
+      const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:bedTex,polygonOffset:true,polygonOffsetFactor:-2.5,polygonOffsetUnits:-4}));m.receiveShadow=true;scene.add(m);}
     if(EI.length){const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(E,3));ge.setAttribute('uv',new THREE.Float32BufferAttribute(EU,2));ge.setIndex(EI);ge.computeVertexNormals();
       const me=new THREE.Mesh(ge,new THREE.MeshLambertMaterial({map:gravelTex,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));me.receiveShadow=true;scene.add(me);}}
   // (26.86) MAP EDITOR OVERPASSES AND TUNNELS: a deck slab with parapets on round piers down to the ground (the road surface on top
@@ -6690,7 +6743,7 @@ if(!MOON){
     if(tb==='arctic'&&t.kind==='farmhouse'){const ph=new THREE.Object3D();q.add(ph);homeQueue(ph,HOME_D.whome[Math.floor(hq*4)],FLAV_S*1.1);continue;}
     if(t.kind==='farmhouse')prop(RUSTIC_GEO);
     else if(t.kind==='barn')prop(BARN_GEO);
-    else if(t.kind==='windmill'){prop(MILL_GEO);const f=prop(FAN_GEO);f.position.set(MODELS.hub[0],MODELS.hub[1],0);MILL_FANS.push(f);}
+    else if(t.kind==='windmill'){prop(MILL_GEO);const f=prop(FAN_GEO),fh=DAWGS_DATA.FARMSTEAD?DAWGS_DATA.FARMSTEAD.hub:MODELS.hub;f.position.set(fh[0],fh[1],fh[2]||0);MILL_FANS.push(f);}
     else if(t.kind==='silo'){add(q,Cy(.9,4.6,12),M.tank,0,2.3,0);add(q,new THREE.SphereGeometry(.9,12,6,0,6.283,0,1.571),M.metal,0,4.6,0);}
     else if(t.kind==='shed'){add(q,B(3,1.6,2.2),M.corr,0,.8,0);add(q,B(3.3,.15,2.5),M.concDark,0,1.65,0);drums(q,2,-.4,0,2);}
     else if(t.kind==='crane'){

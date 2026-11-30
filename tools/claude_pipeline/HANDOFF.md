@@ -162,6 +162,14 @@ see-through holes fixed · 26.79 Construction Rover rebuilt · 26.80 Medium AA (
   Leak check (tests/retainers.js) found window.__abMesh (the airbase builder, a function made inside the battle) holding the last
   battle: it, __roadShldMat and __asphPadMat are now released in LETGO(); __abCache and __rwyMat stay (shared caches, no closures).
   Great Clench, 4 armies, software GL: builds without errors, heap about the same as 27.13 (812 vs 836 MB).
+· 27.15 Clean Junctions (ag2715_build.py): battle.js exactly as in GitHub commit 52f85c6 "roadstuff" (blob 30ff4fbd, on top of
+  27.14), only menus.js (version, changelog) and the stamps added. Road intersection fixes: roadsMeetNear() in flush() drops short
+  internal branches (!rStart && !rEnd && run.length < 42) when the two trunk roads already meet within 38 m (Rimewatch east gate,
+  Fort Sleet south, Hollin's NE stub on 4p Great Clench); a tighter non-gate/non-bridge orphan-stub guard in emitSeg(); hubs
+  merged iteratively at mw*2.15 with < 2-arm hubs dropped before trimming; free ends snap to a hub within 7.5 m (nearHub); hubs
+  recentred on their arm centroid, arms sorted by CCW polar angle with a CCW vertex-order guard per arm; strictly monotonic polar
+  angles on the Bezier corner fillets. ANDREW: KEEP THESE INTERSECTION GUARDS INTACT IN FUTURE BUILDS (merge around them).
+  Checks: quick test PASS, retainers.js 1 live scene after 3 battles, Great Clench with 8 armies builds with no errors.
 
 ## Open items / ideas
 - Crossway's great wall has one gate; offered more gates. Rover boom reads greyish in snowy light (texture is sand).

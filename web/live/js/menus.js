@@ -2,10 +2,14 @@
 (function(){
 'use strict';
 // Game version shown on the main menu. Bump it with every update.
-const GAME_VERSION={number:'27.14',name:'Crossroads',date:'2026-11-30'};
+const GAME_VERSION={number:'27.15',name:'Clean Junctions',date:'2026-11-30'};
 // CHANGELOG: every editor (person or AI) adds an entry here for each update, newest first, and bumps GAME_VERSION.
 // Put the name of the person who asked for the change in `by` (shown next to the version). Older entries whose author wasn't recorded say 'Unrecorded'.
 const CHANGELOG=[
+  {v:'27.15',by:'Andrew',name:'Clean Junctions',date:'2026-11-30',changes:[
+    'Road junctions cleaned up: no more redundant cut-corner slip roads, triangular islands where two roads already meet, or short roads that lead nowhere (on Great Clench: Rimewatch\'s east gate, south of Fort Sleet, north-east of Hollin).',
+    'Crossroads no longer twist into bowties or lose their paving: each junction is rebuilt around the roads that actually meet there, in order round it, loose road ends join a junction within 7.5 m, and the curved corners stay smooth. Checked on 2, 4, 6 and 8-player Great Clench.',
+  ]},
   {v:'27.14',by:'Andrew',name:'Crossroads',date:'2026-11-30',changes:[
     'Roads and intersections overhaul: Blender-baked weathered asphalt and curb-free feathered gravel shoulders, a 5-vertex cross-section (no ground poking through on hills), 3D vertex-welded intersections with curved outer white edge lines and stop bars on the right lane only, smoothed bends (no jack-knifes or city-wall overlaps), and self-loop and orphan stub cleanup.',
     'Railroad crossings: grounded, with weathered-asphalt sloped approach ramps, solid double-sided ramp walls, right-lane stop bars, flush ballast joins, and height registration so trucks, cars and units drive smoothly up and over crossings instead of clipping through.',
