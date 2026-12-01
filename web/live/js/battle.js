@@ -4945,7 +4945,7 @@ function buildZone(z){
   if(!z.wall&&!z.air){const P=(z.plots||[]).concat(z.spots||[]),rr=Math.max(4,Math.min(RR-2.6,z.r*.85));let best=-1;
     for(let k=0;k<24;k++){const a=k/24*6.2832,qx=Math.cos(a)*rr,qz=Math.sin(a)*rr;let d=1e9;for(const p of P)d=Math.min(d,Math.hypot(p.x-z.x-qx,p.z-z.z-qz));if(d>best){best=d;px=qx;pz=qz;}}
     fy=G.heightAt(z.x+px,z.z+pz)-y;}
-  const fpg=new THREE.Group();g.add(fpg);
+  const fpg=new THREE.Group();if(z.wall&&z.wall.port)fpg.visible=false;g.add(fpg);
   const fh=z.wall?4.5:8;add(fpg,Cy(.1,fh,8),M.metal,px,y+fy+fh/2,pz);add(fpg,new THREE.SphereGeometry(.18,10,8),M.metal,px,y+fy+fh+.05,pz);
   const flag=new THREE.Group();flag.position.set(px,y+fy+fh-.8,pz);fpg.add(flag);beaconMat.side=THREE.DoubleSide;
   const clothMat=new THREE.MeshLambertMaterial({color:NEUTRAL,side:THREE.DoubleSide});

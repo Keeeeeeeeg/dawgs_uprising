@@ -1,34 +1,122 @@
-# Dawgs Uprising: handoff for a new Claude chat (2026-11-28, after 26.93)
+# Dawgs Uprising: handoff for a new Claude chat (started 2026-11-28; updated 2026-11-30, after 27.22)
 
-Written by Claude at the end of a long session with Andrew. Read this first, then work from the live artifact and this folder.
+Written by Claude during long sessions with Andrew. Read this first, then work from the live artifact and this folder.
+The "Recent versions" list below is the history; the sections before it are what a new chat needs to work.
 
 ## Where things are
 - **The live game**: the shared claude.ai artifact https://claude.ai/code/artifact/f19e611d-226f-4d81-b847-d27ca14a589b
   (short link claude.ai/artifact/WqVeoPojxcumQAcHMH8c82). Shared with the org; others (Keegan, Chris, other Claude
-  sessions) also publish to it. Live version at last update: **26.93 "Rally Forward"** (artifact version id 1795924535-5403).
-- **The repo**: `Keeeeeeeeg/dawgs_uprising` (Keegan's), Andrew's clone at `C:\Users\andre\Documents\GitHub\dawgs_uprising`.
-  The game itself is NOT kept in the repo (only snapshots: `web\26.79\` = code of 26.79). Blender sources are in `blender\veh2\`.
-  Andrew commits/pushes with GitHub Desktop (Claude has no git/shell on his PC, only file read/write).
-- **This folder** (`tools\claude_pipeline\`): the helpers the old cloud workspace used (it is gone in a new chat).
+  sessions) also publish to it. Live version at last update: **27.22 "Clear Yards"** (artifact version id 1796071649-c6d3),
+  458 published files + 174 upload-store files.
+- **The repo**: `Keeeeeeeeg/dawgs_uprising` (Keegan's, public), Andrew's clone at `C:\Users\andre\Documents\GitHub\dawgs_uprising`.
+  `web\live\` holds a full copy of the published game (+ `_blob\` = the upload store), kept current after every publish (rule
+  below); older code snapshots like `web\26.79\` are history. Blender sources are in `blender\veh2\`.
+  Andrew commits/pushes with GitHub Desktop. Claude reaches his PC (Windows, "desktop-k6voifl") only through the file bridge:
+  list, stage (copy up), commit (write back, with an mtime guard). There is NO shell there: Claude cannot delete, move or rename
+  files on his PC; name them for Andrew instead. His PC also runs local MCP servers (Blender, Godot, unity-mcp).
+- **GitHub branches** (as of 2026-11-30): `main` (Andrew's pushes: "more stuff" b94a837 is the latest, in 27.19), `howitzer`
+  (Keegan's vehicle branch: ad66626 "howitzer v5", in 27.19), `claude/repo-setup` (PR #8, open), `web-pipeline-docs` (PR #1, open),
+  and the Godot/Unity port branches `sim-phase1`, `sim-phase2`, `skeleton`, `unity-switch` (untouched since 2026-11-01).
+  When Andrew says "pull Keegan's/our changes from GitHub": list the branches, the latest commits on each, and open PRs; compare
+  with what the version history below says is already in. Keegan ships a vehicle as a branch with `web/<key>/v_<key>.json` (the
+  VTEX entry), `tex/` (maps), `preview.html` and `docs/<key>-handoff.md` (how the game should drive it): follow the handoff.
+- **This folder** (`tools\claude_pipeline\`): the helpers the old cloud workspace used (it is gone in a new chat), the build
+  script of every version in `patches\` (`<name><version>_build.py`, `*_patch.py`), and the test scripts in `tests\`.
+- **Antigravity**: Andrew's local coding agent. It edits `web\live\` directly and playtests it (python -m http.server from
+  web\live). See "Working alongside Antigravity" below.
 
 ## Standing rules (from Andrew)
 - **Keep `web/live` current** (from 2026-11-29, for Antigravity's local playtests): after every publish, copy the changed published
   files (and any new upload-store files into `web/live/_blob/`) into Andrew's clone, update `web/live/VERSION` and the "Current copy"
   line in `web/live/README.md`; Andrew commits "<version> <name>" and tags v<version>. web/live = the artifact as published plus
   `_blob/` (the asset store), served with `python -m http.server` from web/live. First copy: 26.93 (2026-11-29, 629 files, ~200 MB).
-  Current copy: 27.10. Antigravity edits web/live locally while it playtests: before overwriting a file there, diff it against the
-  last published copy and keep any unpublished edits (26.96: its city-kit line went to patches/citykit_wip_reapply.py; its
-  models.js changes were left in place). Antigravity's patch scripts are written against the version it pulled: rebase them onto
-  live (26.96: roads_patch.py -> roads2_patch.py).
+  The current copy is in `web/live/VERSION`. Antigravity edits web/live locally while it playtests: never overwrite its unpublished
+  edits; merge (see "Working alongside Antigravity"). Antigravity's patch scripts are written against the version it pulled:
+  rebase them onto live (26.96: roads_patch.py -> roads2_patch.py). Then suggest Andrew's commit message "<version> <name>" + tag.
   Files sent to his PC through the file transfer get a C2PA manifest added to media (images/audio); text files stay exact.
 - You may keep going with the next changes and publish as you go. Every publish:
-  bump GAME_VERSION and add a newest-first CHANGELOG entry (`by:'Andrew'`, today's date) in js/menus.js;
+  bump GAME_VERSION and add a newest-first CHANGELOG entry (today's date) in js/menus.js; `by` is whose session made the change
+  ('Andrew', 'Keegan', 'Chris'; 'Andrew, Keegan' when one build carries both); player-facing text only (no code names);
   run the quick test (`tools/quick-test.js` inside the artifact; publish only on PASS; it can flake on slowness, rerun);
   re-read the live artifact first and build on its current files (others publish too); never pass `capabilities`.
-- Keegan approves designs: never say he approved something. Don't reproduce brand/franchise insignia (e.g. left the eagle
-  emblem off the Light AA). Downloads need Andrew's OK (texture/sound packs are fine). Never handle passwords/keys/tokens.
+- **Testing (Andrew, 2026-11-30): run the quick test after the changes, publish, and Andrew checks the visuals in the live game and
+  says if anything is off.** Don't spend many minutes on screenshot passes in the cloud browser (no GPU, see below); use one only
+  when a change can't be judged any other way. The leak check (tests/retainers.js), the 8-army Great Clench load and the fog view
+  are only needed when the battle's start-up/teardown, memory or fog code changes. Logic checks without drawing (window.__noRender)
+  are cheap and fine.
+- **Keep the published file count down (Andrew, 2026-11-30).** A version holds at most 511 published files (256 MB). New assets
+  go to the upload store (js/assets.js DAWGS_ASSETS); when the count gets tight, remove published files the game no longer loads
+  (27.20 did 53) rather than growing the store. After 27.20: 458 published.
+- **Do not regress** (Andrew asked to keep these intact in every build; merge around them):
+  27.15 intersection guards (roadsMeetNear, orphan-stub guard, hub merge at mw*2.15, nearHub 7.5 m, CCW arm sort, monotonic fillets);
+  27.16 farmhouse/windmill, road fixes (cleanRoad, smoothRun, U-turn loop drop, Bezier loft) and solid railway ballast;
+  27.18 road/crossing polish (polygonOffset order Road -5.5 < Ramps -6.2 < Stripes -7.0 < Deck -8.5 < Hazard/stop bars -9.5 <
+  Rails -10.5, xingRoadTop, skewExtra, stopLineTex, roadSurfMat, edgeLineMat, rkerbRefresh addTri);
+  27.13 leak cleanup (every new window.__* hook a battle sets must be added to LETGO()'s list, or the old battle stays in memory);
+  27.17 fog veil FOG_LIFT .6 m; 27.21/27.22 walled ports (sea wall on the shoreline, inPortYard exclusions, piers on one quay only).
+- Keegan approves designs: never say he approved something. Don't reproduce brand/franchise insignia or names (e.g. left the
+  eagle emblem off the Light AA; Antigravity's port kit carries a "Halo/UNSC" code comment in data/port-data.js: keep such names
+  out of changelogs and anything players see, and mention them to Andrew). Downloads need Andrew's OK (texture/sound packs and the
+  repo's own files for a requested integration are fine). Never handle passwords/keys/tokens.
   Raw Sonniss sound files never go in the public repo. Andrew's email is private.
 - Git commit messages end with Co-Authored-By / Claude-Session lines when Claude writes commits.
+
+## Working alongside Antigravity (lessons from 2026-11-29/30)
+- Antigravity saves web/live files every few seconds while it works. Before writing any file there: stage it, three-way merge
+  (`git merge-file -p ours base theirs`: base = the last GitHub commit or the last published copy of that file, ours = Claude's
+  build, theirs = the staged clone file), `node --check` the result, then commit with `expectedMtimeMs` = the staged mtime.
+  If the commit is refused (the file changed), stage again, merge again and commit straight away; don't keep racing while it is
+  active: wait until it is idle, or leave the change as a patch script in patches\ for it to apply.
+- 2026-11-30: during such a race an older battle.js (merged earlier and refused) ended up on disk and Antigravity's last edits
+  were lost for a while; 27.21 restored them from a staged copy. After writing, stage the file again and check its hash is what
+  you wrote; keep the staged copies of its files until the next publish.
+- After Claude writes into web/live, tell Andrew to have Antigravity reload those files before it continues.
+- Antigravity's runs can stop at a rate limit mid-task. To pick up its work: list web/live recursively, take the files with an
+  mtime newer than the last publish, diff them against the last GitHub commit (its WIP), ask Andrew for the prompt it was given,
+  and finish from there (27.21). The clone's index.html ?v= stamps may not match its WIP files: harmless locally, restamp on publish.
+
+## Cloud session notes (what works, what is slow)
+- The cloud browser renders with SwiftShader (no GPU). Devtest boots in ~2 s and the quick test takes ~40 s, but a rendered
+  battle is very slow: a Devtest screenshot takes 3-5 minutes, a Great Clench skirmish takes 3-5 minutes to build and each
+  screenshot as long again. A tool call stops after ~10 minutes: run long tests with nohup and poll the log. Small viewports help.
+  `window.__noRender = true` (with __dawgsTest) stubs renderer.render only: scene objects, materials and textures are still made,
+  so logic and placement checks run fast without drawing.
+- Quick test: `node tools/quick-test.js <site> --stamp --assets <site>` (Devtest only: it does not build Great Clench or ports).
+- Test hooks with window.__dawgsTest: window.__R = {renderer, scene, meshes, camera}, __setSpeed(v), __proj, __ME(); game._G()
+  (the SIM), game._act({k:'devspawn', type, x, z, n, enemy, attack}), game._cam() (pitch, yaw), game._camTo(x, z, dist).
+  A Great Clench skirmish without fog: click #playBtn, #startGame, then bootWithT(Object.assign(cfg, {map:'isthmus', fog:false})).
+  Top view at yaw 0: screen up = world -z, right = +x; yaw PI flips it.
+- Tests added 2026-11-30 (tests\): portshot.js (a port's numbers + top/sea views; env VIEWS="name:dist:pitch:yaw,...", OX/OZ),
+  portcheck2.js (no drawing: countryside instances and map props inside walled ports), howstate.js (a Devtest howitzer's deploy,
+  gun angle, doors, case). Older: retainers.js, leakprobe.js, failtest.js, memprobe.js (8 armies), fogshot.js, menushot.js.
+- Long chats get summarised more than once and slow down; a fresh chat per build or two (reading this file) is faster. Claude
+  Projects (beta, enabled in the org 2026-11-30) could hold these rules as project instructions with the repo attached: each
+  request then runs as a thread on its own branch with a pull request. A project belongs to one person (not shared); untested
+  whether its threads can publish the artifact.
+
+## Artifact and asset notes
+- Before publishing, read js/menus.js of the live artifact (its version id tells whether someone published since); a publish is
+  refused when someone else published after your last read. `files` takes only the changed files; `{path: null}` removes a
+  published file. After publishing, read the changed paths back and compare their sha256 with the local build.
+- Upload store: Artifact publish with `asset: true` (to the artifact's url), then `"path": "/_blob/<id>"` in DAWGS_ASSETS. The map
+  matches the exact requested path, so it only catches requests without a query: vkTex adds `?v=` only for names in VK_TEXV (a
+  store-mapped vehicle map must have NO VK_TEXV entry); mTex always appends `?v=2670m` (marine maps can't be redirected); script
+  tags written in index.html are not redirected. Put a copy of every new store file in web/live/_blob/<id>.
+- What the loaders really ask for (use this, not a name search, to find unused files; names are built at run time):
+  marines (marMat): near <kit>_{body,helmet,weapon}_c.jpg/_n.jpg/_m.png, far LOD only <kit>_allL_c.jpg/_m.png; vehicles (vkMat):
+  near <tex>_v_c/_n/_m, far LOD only <tex>_vL_c/_m, oneTex vehicles use their _v maps near and far; treads <trkTex||tex>_t_c/_n;
+  ground env/terrain/<f>_c/_n (TEXSET, menu MGND); tex/metal.jpg and tex/cloth.jpg (loadDetail); thumbs tex/thumbs/<type>.webp.
+  patches\clean2720.py shows the method (SKINT/VTEX/locals evaluated in node, the loaders' name rules applied).
+
+## Systems added 2026-11-30 (quick reference)
+- **Walled ports** (27.21/27.22): BALANCE.walls.port (rect, halfL 26 / halfR 54, front 18, coveB 6.5 / coveR 9 / coveHead 3.5 basin,
+  blocks, towers) and per port z.portWall (sim.js layout: `back` from the shoreline sampled across the width, up to 110 m; towers
+  placed from the back wall). Local frame: wallLocal/wallWorld, a = along the gate direction (front +, sea -), b = across (+b = the
+  halfR side, where the basin sits). The sea-gate is at (back, coveB); the Blender sea wall (port_seawall, 65.2 m) spans b -27.6..37.6
+  at fr.x = 5 and a plain section carries it to a wider corner. inPortYard(x, z, m) in battle.js keeps every countryside scatter out
+  of the compound (props dropped via G.dropProps, farms/fields, dune grass, rocks, herds, palms, plant(), no gabions). Piers only on
+  the b > 0 quay. The Great Clench ports: Ashwick, Varrow, Linden and Kestrel Docks.
+- **H-175 Howitzer** (27.19): see the 27.19 entry (rig.gunPivot/cradle/spadePivot/doors/ejectPos/lurch, deploy 1.4 s, howTheta).
 
 ## How a version is made (the old pipeline)
 1. Get the live site locally: read the artifact (page) and its js files with the Artifact tool (paths js/sim.js, js/battle.js,
@@ -36,7 +124,7 @@ Written by Claude at the end of a long session with Andrew. Read this first, the
 2. Change it with a patch script (examples in `patches/`): `dsite.py` (Site: loads index.html + js/*.js, `rep()` replaces an
    anchor that must be unique, `save()`, `stamp()` sets each script tag's ?v= to the file's hash) and `common.py`
    (`bump()` = new version + changelog entry). Pattern: `copy_site(src, dst); S=Site(dst); S.f['js/menus.js'], nv = bump(...); S.rep(old, new); S.save(); S.stamp()`.
-3. Test: `node tools/quick-test.js <site> --assets <site>`; Playwright screenshots in `tests/` (tshot/wshot = Great Isthmus views,
+3. Test: `node tools/quick-test.js <site> --stamp --assets <site>`; Playwright screenshots in `tests/` (tshot/wshot = Great Isthmus views,
    vis*/visr/visa = Devtest close-ups of a unit, wpath = pathing checks, wrun = all-AI battle for errors). Serve with
    `python3 -m http.server 8777 --bind 127.0.0.1` from the folder holding the site.
 4. Publish with the Artifact tool to the artifact URL: file_path = the page, `files` = only the changed files (js/..., tex/...).
