@@ -142,7 +142,7 @@ const BALANCE={
     spg:    {name:'SPG',           hot:'K',cost:150,mp:2,hp:280, speed:7.5, range:31,minR:0, dmg:55, rof:3.2, acc:0.85,splash:2.5,weapon:'shell',     armor:'veh', build:30, deploy:1.0, lob:1.8, front:.9, rear:1.3, arm:5},
     // (v25.7) the Fortress's Artillery Battery: a heavy gun dug into a gun pit (bought per pit, never recruited; drawn as the howitzer)
     fbat:   {name:'Battery Gun',   hot:'',cost:0,mp:0,hp:1100,speed:0,range:74,minR:16,dmg:110,rof:6.0,acc:.68,splash:7,weapon:'artillery',armor:'veh',build:0,noRecruit:true,static:true,arm:6,turret:1.2,lob:1.2},
-    how:    {name:'Howitzer',      hot:'L',cost:170,mp:2,hp:160, speed:3.2, range:104,minR:13,dmg:95, rof:6.5, acc:.65,splash:6.5,weapon:'artillery', armor:'veh', build:40, arm:1},
+    how:    {name:'Howitzer',      hot:'L',cost:170,mp:2,hp:160, speed:3.2, range:104,minR:13,dmg:95, rof:6.5, acc:.65,splash:6.5,weapon:'artillery', armor:'veh', build:40, arm:1, deploy:1.4},   // (v27.19, Keegan's H-175) stops and digs its spades in before it fires, packs up before it drives
     heli:   {name:'Heavy Helicopter',hot:'U',cost:200,mp:2,hp:440, speed:12,  range:20,minR:0, dmg:22, rof:.75, acc:.75,splash:1.5,weapon:'hrocket',   armor:'air', build:40, air:true, arm:3},
     lheli:  {name:'Light Helicopter',hot:'⇧U',cost:110,mp:1,hp:260, speed:17,  range:18,minR:0, dmg:5.5,  rof:0.13, acc:.55,splash:0,  weapon:'hmg',    armor:'air', build:24, air:true, arm:1},
     // v23.76: an Osprey-style tiltrotor ordered at a Helipad. A chin machine gun, and it lands to take on or put down a squad (carry)
@@ -315,7 +315,11 @@ const BALANCE={
       towerH:3.0,towers:[[4.366,8.211,-.4695,-.8829],[4.366,-8.211,-.4695,.8829],[-9.3,0,1,0]]},
     airbase:{shape:'rect',light:true,barrierH:1.35,half:34,front:13.8,back:-13.2,gateHalf:2.4,thick:.9,inner:2.1,gateHp:1100,
       blocks:[[9.4,13.8,3.2,7.8],[9.4,13.8,-7.8,-3.2],[7.6,13.8,9.2,16.0],[7.6,13.8,17.6,24.4],[7.6,13.8,-16.0,-9.2],[7.6,13.8,-24.4,-17.6],[.8,7.2,28,32.4],[-.4,1.8,-31.6,-28]],
-      towerH:3.2,towers:[[12.0,32.4,0,-1],[12.0,-32.4,0,1],[-11.4,32.4,0,-1],[-11.4,-32.4,0,1]]}},
+      towerH:3.2,towers:[[12.0,32.4,0,-1],[12.0,-32.4,0,1],[-11.4,32.4,0,-1],[-11.4,-32.4,0,1]]},
+    port:{shape:'rect',light:true,port:true,barrierH:3.2,half:54,halfL:26,halfR:54,front:18,back:-40,gateHalf:3.0,thick:1.4,inner:1.6,gateHp:1500,
+      coveB:6.5,coveR:9.0,coveHead:3.5,
+      blocks:[[-15,-5,-23,-14],[-1,8,-22,-13],[7.5,14.5,-11.5,-4],[-22,-14,19,29],[-6,2,19,29],[-23,-13,39,48],[-6.5,2.5,39,48]],
+      towerH:4.2,towers:[[18,-4.6,0,-1,1],[18,4.6,0,1,1],[-39,-25,1,1,1],[17,-25,-1,1,1],[17,53,-1,-1,1]]}},   // (towers re-placed per port from its back wall: z.portWall)
   // one town in three is a city (the most central and contested ones, never next to a start); a city earns cityMult x a town's
   // income and manpower and counts as cityMult x as valuable. Towns pay townMult of the old town rate, so the map's total stays about the same.
   edRoad:{dirt:1.04,road:1.12,highway:1.2,infK:.5},   // (26.86) Map Editor roads: top speed on them (infantry get infK of the gain)
@@ -1881,11 +1885,13 @@ function buildMap(seed){
       for(let k=0;k<48;k++){const a=k/48*6.2832;for(let d=r+8;d<r+48;d+=2){if(hvAt(cx+Math.cos(a)*d,cz+Math.sin(a)*d)<-.9){if(!best||d<best.d)best={a,d};break;}}}
       if(!best)return;
       // the bay bites into the land beside the base: try straight out to sea and a little to either side, keep the one that cuts most land
-      const ux=Math.cos(best.a),uz=Math.sin(best.a),R=10.5;let ax=0,az=0,bx=0,bz=0,land=-1e9;
-      // an inlet that runs past the base's flank, its head level with the town square, so the town wraps around the water
-      for(const [lat,ax0] of [[r+8,-3],[-(r+8),-3],[r+8,r*.5],[-(r+8),r*.5],[0,r+7]]){const hx=cx-uz*lat+ux*ax0,hz=cz+ux*lat+uz*ax0;let d=0;
+      const ux=Math.cos(best.a),uz=Math.sin(best.a),isPT=zd[1]==='town';let R=isPT?9.0:10.5,ax=0,az=0,bx=0,bz=0,land=-1e9;
+      if(isPT){const hx=cx-3.5*ux+6.5*uz,hz=cz-3.5*uz-6.5*ux;let d=0;while(d<64&&hvAt(hx+ux*d,hz+uz*d)>-.9)d+=2;
+        if(d<64){land=1;ax=hx;az=hz;bx=hx+ux*Math.max(d+8,42);bz=hz+uz*Math.max(d+8,42);}}
+      // fallback inlet for fortresses / HQs (or if compound cove wasn't matched)
+      if(land<0){R=10.5;for(const [lat,ax0] of [[r+8,-3],[-(r+8),-3],[r+8,r*.5],[-(r+8),r*.5],[0,r+7]]){const hx=cx-uz*lat+ux*ax0,hz=cz+ux*lat+uz*ax0;let d=0;
         while(d<52&&hvAt(hx+ux*d,hz+uz*d)>-.9)d+=2;if(d>=52)continue;
-        let l=0;for(let t=0;t<=d;t+=2)l+=Math.max(0,hvAt(hx+ux*t,hz+uz*t));if(l>land){land=l;ax=hx;az=hz;bx=hx+ux*(d+6);bz=hz+uz*(d+6);}}
+        let l=0;for(let t=0;t<=d;t+=2)l+=Math.max(0,hvAt(hx+ux*t,hz+uz*t));if(l>land){land=l;ax=hx;az=hz;bx=hx+ux*(d+6);bz=hz+uz*(d+6);}}}
       if(land<0)return;
       if(ZONES_DEF.some(o=>o!==zd&&segDist(o[2],o[3],ax,az,bx,bz)<ZTYPES[o[1]].r+R+14))return;
       if(NECKS.concat(SPANS).some(N=>segDist(N.a[0],N.a[1],ax,az,bx,bz)<R+10||segDist(N.b[0],N.b[1],ax,az,bx,bz)<R+10))return;
@@ -2408,7 +2414,7 @@ function createGame(opts){
   // a city's worth and yield vs a plain town's (BALANCE.cities)
   function zoneMult(z){if(z.type!=='town')return 1;const CB=BALANCE.cities;return z.city?CB.cityMult*CB.townMult:CB.townMult;}
   function zoneValue(z){return ZTYPES[z.type].value*(z.type==='town'&&z.city?BALANCE.cities.cityMult:1);}
-  function wallOf(z){return z.type==='town'&&!z.city?BALANCE.walls.townSmall:z.bigWall?BALANCE.walls.townBig:BALANCE.walls[z.type];}
+  function wallOf(z){if(z.portWall)return z.portWall;if(z.port&&z.cove&&z.type==='town'&&!z.city)return BALANCE.walls.port;return z.type==='town'&&!z.city?BALANCE.walls.townSmall:z.bigWall?BALANCE.walls.townBig:BALANCE.walls[z.type];}
   function hostile(a,b){if(a===b||a==null||b==null)return false;return F[a].team!==F[b].team;}
   function allied(a,b){if(a==null||b==null)return false;return F[a].team===F[b].team;}
 
@@ -2594,6 +2600,22 @@ function createGame(opts){
       if(z.cove)coveQuays(z,out,16);
       else if(wa!=null){const q=addStreet(z,wa+.9,16,3,null,[z.x+Math.cos(wa)*(z.r+3),z.z+Math.sin(wa)*(z.r+3)]);if(q)lineStreet(q,out,{tag:'quay'});}
       ringSpots(z,out,[z.r+5,z.r+9.5,z.r+14],11,'ring',a=>angD(a,z.gate)<.38);
+    }else if(T==='town'&&!z.city&&z.cove&&z.coastal){
+      const cu=z.cove.ux,czu=z.cove.uz,PW=BALANCE.walls.port,seaA=Math.atan2(czu,cu);
+      z.gate=Math.atan2(-czu,-cu);
+      let sSum=0,sCnt=0;
+      // (Andrew: the sea-gate at the end of the quay, the walls round to the shoreline) the shore across the whole width, up to 110 m out
+      const pHL=PW.halfL||PW.half,pHR=PW.halfR||PW.half;
+      for(let b=-pHL+3;b<=pHR-3;b+=4){if(Math.abs(b-PW.coveB)<PW.coveR+4)continue;for(let a=10;a>=-110;a-=1){const wp=wallWorld(z,a,b);if(heightAt(wp.x,wp.z)<.05){if(a<-16){sSum+=a;sCnt++;}break;}}}
+      const coveL0=Math.hypot(z.cove.bx-z.cove.ax,z.cove.bz-z.cove.az);
+      const portBack=sCnt?Math.round(Math.max(-100,Math.min(-32,(sSum/sCnt)-1))):-38;
+      z.portWall=Object.assign({},PW,{back:portBack,towers:[[PW.front,-4.6,0,-1,1],[PW.front,4.6,0,1,1],[portBack+1,-pHL+1,1,1,1],[PW.front-1,-pHL+1,-1,1,1],[PW.front-1,pHR-1,-1,-1,1]]});
+      const minOut=Math.max(coveL0,-portBack+18);
+      z.cove.bx=z.x-PW.coveHead*cu+PW.coveB*czu+cu*minOut;z.cove.bz=z.z-PW.coveHead*czu-PW.coveB*cu+czu*minOut;
+      out.push({x:z.x-9.5*cu+PW.coveB*czu,z:z.z-9.5*czu-PW.coveB*cu,ang:seaA,tag:'quay',portSy:true,water:{x:z.x+4.0*cu+PW.coveB*czu,z:z.z+4.0*czu-PW.coveB*cu}});
+      const s=addStreet(z,z.gate,34,3.4,null,[z.x+Math.cos(z.gate)*(PW.front+PW.thick+.5),z.z+Math.sin(z.gate)*(PW.front+PW.thick+.5)]);
+      if(s){s.pts.unshift([z.x+Math.cos(z.gate)*8,z.z+Math.sin(z.gate)*8]);lineStreet(s,out,{start:2});}
+      ringSpots(z,out,[42,48,54],14,'ring');
     }else{
       // Towns and HQs: streets through the gates; Ports add a waterfront street
       const offs=T==='hq'?[0,1.571,3.1416,4.712]:[0,2.513,5.027];
@@ -2617,9 +2639,12 @@ function createGame(opts){
     if(z.coastal&&z.type==='fortress')want.fort+=PORT.fortressFortSlots;   // Port Fortress: coastal defences
     const n=want.mil+want.eco+want.fort;
     z.plots=[];z.budget=n;
-    for(const c of layout(z,n)){if(z.plots.length>=n)break;if(!padFits(c.x,c.z,z,c.ang))continue;
-      const pl={i:z.plots.length,x:c.x,z:c.z,y:0,ang:c.ang,fac:null,tag:c.tag};
-      {const wc=nearestPassCell(cellOf(c.x,c.z),wpass);if(wc>=0){const w=cellCenter(wc);if(Math.hypot(w.x-c.x,w.z-c.z)<(z.coastal?BALANCE.mapMix.portFallbackReach+15+(z.city?45:0):30))pl.water=w;}}
+    for(const c of layout(z,n)){if(z.plots.length>=n)break;if(!c.portSy&&!padFits(c.x,c.z,z,c.ang))continue;
+      if(!c.portSy&&z.portWall){const dg=z.gate||0,cg0=Math.cos(dg),sg0=Math.sin(dg),dx0=c.x-z.x,dz0=c.z-z.z,la0=dx0*cg0+dz0*sg0,lb0=dz0*cg0-dx0*sg0,pW=z.portWall;
+        if(la0>pW.back-4&&la0<pW.front+4&&lb0>-(pW.halfL||pW.half)-4&&lb0<(pW.halfR||pW.half)+4)continue;}   // keep random street/ring plots outside the enclosed Port compound walls
+      const pl={i:z.plots.length,x:c.x,z:c.z,y:0,ang:c.ang,fac:null,tag:c.tag,portSy:!!c.portSy};
+      if(c.water)pl.water=c.water;
+      else{const wc=nearestPassCell(cellOf(c.x,c.z),wpass);if(wc>=0){const w=cellCenter(wc);if(Math.hypot(w.x-c.x,w.z-c.z)<(z.coastal?BALANCE.mapMix.portFallbackReach+15+(z.city?45:0):30))pl.water=w;}}
       z.plots.push(pl);allPlots.push(pl);}
     // plot kinds: defences take the outskirts, spread around the base; economy the plots nearest the centre;
     // military the rest (a Port keeps its military plot nearest the water for the Dockyard)
@@ -2829,8 +2854,8 @@ function createGame(opts){
   const plotOf=(z,pi)=>z?z.plots.find(p=>p.i===pi)||null:null;
   function footH(x,zz){let sm=0,c=0;for(let b=0;b<TAU;b+=1.05){sm+=heightAt(x+Math.cos(b)*2.2,zz+Math.sin(b)*2.2);c++;}return Math.max(.8,sm/c);}
   function waterNear(x,zz){const wc=nearestPassCell(cellOf(x,zz),wpass);if(wc<0)return null;const w=cellCenter(wc);return Math.hypot(w.x-x,w.z-zz)<9.5?w:null;}
-  function newPlot(z,x,zz,ang,type){const D=FACILITIES[type];
-    const p={i:plotSeq++,x,z:zz,y:footH(x,zz),ang,kind:D.slot,fac:null,zone:z.id};
+  function newPlot(z,x,zz,ang,type){const D=FACILITIES[type],isSy=!!(z.portWall&&type==='dockyard'&&z.spots&&z.spots.some(s=>s.portSy&&Math.hypot(s.x-x,s.z-zz)<1));
+    const p={i:plotSeq++,x,z:zz,y:isSy?z.y:footH(x,zz),ang,kind:D.slot,fac:null,zone:z.id,portSy:isSy};
     const w=waterNear(x,zz);if(w)p.water=w;
     z.plots.push(p);return p;}
   function attachBody(z,p){if(!p.fac||p.fac.type==='pillbox'||p.fac.type==='aa'||p.fac.type==='flamer'||(p.body&&p.body.alive))return;const BH=BALANCE.buildingHp;
@@ -3096,7 +3121,7 @@ function createGame(opts){
   // a walled Town has outgrown its walls: workshops lean on the outside of the barrier and houses, sheds, tank stands and
   // container yards spread beyond it. They are map props: troops walk round them, and builders clear one like a rock when
   // a new building goes up on it. Placed from a per-town seed so every player's game gets the same ones.
-  if(BALANCE.walls.types.includes('town'))for(const z of G.zones){if(z.type!=='town')continue;const W=wallOf(z);
+  if(BALANCE.walls.types.includes('town'))for(const z of G.zones){if(z.type!=='town')continue;const W=wallOf(z);if(W.port)continue;
     let sd=(Math.imul(z.id+1,2654435761)+977)>>>0;const r=()=>(sd=(Math.imul(sd,1664525)+1013904223)>>>0)/4294967296;
     const mine=[],R0=W.ap+W.thick+1.5,zy=heightAt(z.x,z.z);
     const put=(ang,rr,w,d,h,kind)=>{const x=z.x+Math.cos(ang)*rr,zz=z.z+Math.sin(ang)*rr,rad=Math.hypot(w,d)/2*.82;
@@ -3122,25 +3147,46 @@ function createGame(opts){
   // Every walled base stands on ground levelled to its own height across its whole wall footprint (plus a margin, then
   // easing back into the land over padFade m): no wall hangs over water or a slope, and no hill pokes through one.
   {const WL=BALANCE.walls,WT=new Set(WL.types),PADM=WL.padMargin,PADF=WL.padFade;
-    for(const z of G.zones){if(!WT.has(z.type))continue;const W=wallOf(z),FO=W.fat?W.fat.out:0,R=Math.hypot(W.half,Math.max(W.front,-W.back))+W.thick+FO+PADM+PADF+2;
+    for(const z of G.zones){if(!WT.has(z.type))continue;const W=wallOf(z),FO=W.fat?W.fat.out:0,hL=W.halfL||W.half,hR=W.halfR||W.half,R=Math.hypot(Math.max(hL,hR),Math.max(W.front,-W.back))+W.thick+FO+PADM+PADF+2;
       const PC=[],PS=[];if(W.shape==='poly')for(let q=0;q<W.n;q++){PC.push(Math.cos(q/W.n*TAU));PS.push(Math.sin(q/W.n*TAU));}
       const out=(a,b)=>{const ab=Math.abs(b);if(W.shape==='oct')return Math.max(Math.abs(a),ab,(Math.abs(a)+ab)*.7071)-W.ap-W.thick;
         if(W.shape==='poly'){let od=-1e9,fk=0;for(let q=0;q<W.n;q++){const v=a*PC[q]+b*PS[q];if(v>od){od=v;fk=q;}}return od-W.ap-W.thick-(W.fat&&W.fat.faces.includes(fk)?W.fat.out:0);}
-        return Math.max(a-W.front-W.thick,W.back-W.thick-a,ab-W.half-W.thick);};
-      const H=Math.max(WL.padMinH,z.y);z.y=H;
-      level(z.x-R,z.z-R,z.x+R,z.z+R,(x,zz)=>{const lb=wallLocal(z,x,zz),e=out(lb[0],lb[1])-PADM;return e<=0?1:e>=PADF?0:1-smooth(0,PADF,e);},H);}
+        return Math.max(a-W.front-W.thick,W.back-W.thick-a,-hL-W.thick-b,b-hR-W.thick);};
+      const H=Math.max(W.port?1.35:WL.padMinH,z.y);z.y=H;
+      if(W.port){
+        level(z.x-R,z.z-R,z.x+R,z.z+R,(x,zz)=>{const lb=wallLocal(z,x,zz),a=lb[0],b=lb[1],e=out(a,b)-PADM,db=Math.abs(b-W.coveB);
+          if((a<W.coveHead+1.5&&db<W.coveR+1.5)||(a<13.8&&db<4.5))return 0;return e<=0?1:e>=PADF?0:1-smooth(0,PADF,e);},H);
+      }else{
+        level(z.x-R,z.z-R,z.x+R,z.z+R,(x,zz)=>{const lb=wallLocal(z,x,zz),e=out(lb[0],lb[1])-PADM;return e<=0?1:e>=PADF?0:1-smooth(0,PADF,e);},H);
+      }}
     // (v25.25) every building plot outside the walls gets a level pad: flat out to padR, easing back into the land over padF
-    {const PR=WL.plotPad||4.6,PF=WL.plotFade||4;for(const p of allPlots){if(cellZone&&false)continue;const h0=heightAt(p.x,p.z);if(h0<.6)continue;let s=0,n=0;
-        for(let b=0;b<TAU;b+=.785){const h=heightAt(p.x+Math.cos(b)*2.5,p.z+Math.sin(b)*2.5);if(h>=.6){s+=h;n++;}}const H=n?(s+h0)/(n+1):h0;
+    {const PR=WL.plotPad||4.6,PF=WL.plotFade||4;for(const p of allPlots){if(p.portSy)continue;const h0=heightAt(p.x,p.z);if(h0<.6)continue;
+        let s=0,n=0;for(let b=0;b<TAU;b+=.785){const h=heightAt(p.x+Math.cos(b)*2.5,p.z+Math.sin(b)*2.5);if(h>=.6){s+=h;n++;}}const H=n?(s+h0)/(n+1):h0;
         level(p.x-PR-PF,p.z-PR-PF,p.x+PR+PF,p.z+PR+PF,(x,zz)=>{const d=Math.hypot(x-p.x,zz-p.z);return d<=PR?1:d>=PR+PF?0:1-smooth(0,PF,d-PR);},H);}}
-    repass();for(const p of allPlots)p.y=heightAt(p.x,p.z);
+    for(const z of G.zones){const W=wallOf(z);if(!W||!W.port)continue;const c=z.cove,hL=W.halfL||W.half,hR=W.halfR||W.half,R=Math.hypot(Math.max(hL,hR),Math.max(W.front,-W.back))+24;
+      for(let j=Math.max(0,Math.floor((z.z-R-Z0)/CELL));j<=Math.min(GH,Math.ceil((z.z+R-Z0)/CELL));j++)
+        for(let i=Math.max(0,Math.floor((z.x-R-X0)/CELL));i<=Math.min(GW,Math.ceil((z.x+R-X0)/CELL));i++){
+          const x=X0+i*CELL,zz=Z0+j*CELL,lb=wallLocal(z,x,zz),a=lb[0],b=lb[1],db=Math.abs(b-W.coveB),k=j*VW+i;
+          if(a<=W.coveHead+1.5&&db<=W.coveR+2.5){
+            const tLat=smooth(W.coveR-1.5,W.coveR+.6,db),tHead=a>W.coveHead-1.8?smooth(W.coveHead-1.8,W.coveHead+.4,a):0,tOut=Math.max(tLat,tHead);
+            if(a>W.back-8){hv[k]=Math.min(hv[k],hv[k]*tOut-2.4*(1-tOut));for(const [da,db0] of [[0,0],[-1,0],[0,-1],[-1,-1]])touched.add((j+db0)*GW+(i+da));}}
+          if(a>=W.coveHead-2&&a<=13.8&&db<=4.4){
+            const tLatS=smooth(2.8,4.3,db),tBackS=a>12.2?smooth(12.2,13.8,a):0,tOutS=Math.max(tLatS,tBackS);
+            hv[k]=Math.min(hv[k],hv[k]*tOutS-2.4*(1-tOutS));for(const [da,db0] of [[0,0],[-1,0],[0,-1],[-1,-1]])touched.add((j+db0)*GW+(i+da));}
+          if(a<W.back-2.0&&a>W.back-16&&b>-hL-4&&b<hR+4&&!G.zones.some(o=>o!==z&&Math.hypot(o.x-x,o.z-zz)<o.r+16)){
+            const tA=a>W.back-8?smooth(W.back-8,W.back-2.0,a):0,tL=b<-hL+1?smooth(-hL+1,-hL-4,b):b>hR-1?smooth(hR-1,hR+4,b):0,tSea=Math.max(tA,tL);
+            hv[k]=Math.min(hv[k],hv[k]*tSea-2.2*(1-tSea));for(const [da,db0] of [[0,0],[-1,0],[0,-1],[-1,-1]])touched.add((j+db0)*GW+(i+da));}
+          if(c){const ds=segDist(x,zz,c.bx,c.bz,z.x-W.back*c.ux+W.coveB*c.uz,z.z-W.back*c.uz-W.coveB*c.ux);
+            if(a<=W.back&&ds<=W.coveR+4){const t2=smooth(W.coveR-1.2,W.coveR+4,ds);hv[k]=Math.min(hv[k],hv[k]*t2-2.4*(1-t2));for(const [da,db0] of [[0,0],[-1,0],[0,-1],[-1,-1]])touched.add((j+db0)*GW+(i+da));}}}}
+    for(const k of touched){if(k<0||k>=GW*GH)continue;const i=k%GW,j=(k-i)/GW;if(i>1&&j>1&&i<GW-2&&j<GH-2){const mx=Math.max(hv[j*VW+i],hv[j*VW+i+1],hv[(j+1)*VW+i],hv[(j+1)*VW+i+1]);wpass[k]=(!MAP.noWater&&mx<-.7)?1:0;}}
+    repass();for(const z of G.zones)for(const p of z.plots)p.y=p.portSy?z.y:heightAt(p.x,p.z);
     for(const c of G.city){let lo=1e9;for(let b=0;b<TAU;b+=.785)lo=Math.min(lo,heightAt(c.x+Math.cos(b)*c.br,c.z+Math.sin(b)*c.br));c.y=lo;}}
   {const WL=BALANCE.walls,WT=new Set(WL.types);
     cellZone=new Int16Array(GW*GH);wallCell=new Uint8Array(GW*GH);
     const NTEAM=F.reduce((m,f)=>Math.max(m,f.team),0)+1;
-    for(const z of G.zones){if(!WT.has(z.type))continue;const W=wallOf(z);
+    for(const z of G.zones){if(!WT.has(z.type))continue;const W=wallOf(z),hL=W.halfL||W.half,hR=W.halfR||W.half;
       Object.assign(z,{wall:W,walled:true,breached:false,breachT:-1e9,gateOpen:0,gateHold:-1e9,gateU:null,wallCells:[],yard:[]});
-      const FO=W.fat?W.fat.out:0,R=Math.hypot(W.half+W.thick+1+FO,Math.max(W.front,-W.back)+W.thick+1+FO),edge=W.thick+.6;
+      const FO=W.fat?W.fat.out:0,R=Math.hypot(Math.max(hL,hR)+W.thick+1+FO,Math.max(W.front,-W.back)+W.thick+1+FO),edge=W.thick+.6;
       const PC=[],PS=[];if(W.shape==='poly')for(let q=0;q<W.n;q++){PC.push(Math.cos(q/W.n*TAU));PS.push(Math.sin(q/W.n*TAU));}
       for(let j=Math.max(0,Math.floor((z.z-R-Z0)/CELL));j<=Math.min(GH-1,Math.floor((z.z+R-Z0)/CELL));j++)
         for(let i=Math.max(0,Math.floor((z.x-R-X0)/CELL));i<=Math.min(GW-1,Math.floor((z.x+R-X0)/CELL));i++){
@@ -3148,28 +3194,32 @@ function createGame(opts){
           const oct=W.shape==='oct',poly=W.shape==='poly';let od=oct?Math.max(Math.abs(a),ab,(Math.abs(a)+ab)*.7071):0,fk=-1;   // octagon: distance in apothems
           if(poly){od=-1e9;for(let q=0;q<W.n;q++){const v=a*PC[q]+b*PS[q];if(v>od){od=v;fk=q;}}}   // n-gon: distance to the face it lies in front of
           const fat=poly&&W.fat&&W.fat.faces.includes(fk);
-          if(oct?od>W.ap+edge:poly?od>W.ap+edge+(fat?W.fat.out:0):(a<W.back-edge||a>W.front+edge||ab>W.half+edge))continue;
-          const inner=oct?od<W.ap-W.inner:poly?od<W.ap-(fat?W.fat.in:W.inner):(a>W.back+W.inner&&a<W.front-W.inner&&ab<W.half-W.inner),lane=ab<W.gateHalf&&a>0;
-          const blocked=(!inner&&!lane)||(inner&&(W.blocks.some(q=>a>q[0]&&a<q[1]&&b>q[2]&&b<q[3])||(W.towers&&W.towers.some(t=>Math.abs(a-t[0])<.9&&Math.abs(b-t[1])<.9))));
+          if(oct?od>W.ap+edge:poly?od>W.ap+edge+(fat?W.fat.out:0):(a<W.back-edge||a>W.front+edge||b<-hL-edge||b>hR+edge))continue;
+          const inBasin=W.port&&((a<W.coveHead+1.2&&Math.abs(b-W.coveB)<W.coveR+1.2)||(a<13.8&&Math.abs(b-W.coveB)<4.5));
+          const inner=oct?od<W.ap-W.inner:poly?od<W.ap-(fat?W.fat.in:W.inner):(a>W.back+W.inner&&a<W.front-W.inner&&b>-hL+W.inner&&b<hR-W.inner),lane=ab<W.gateHalf&&a>0;
+          const blocked=!inBasin&&((!inner&&!lane)||(inner&&(W.blocks.some(q=>a>q[0]&&a<q[1]&&b>q[2]&&b<q[3])||(W.towers&&W.towers.some(t=>Math.abs(a-t[0])<.9&&Math.abs(b-t[1])<.9)))));
           const pitB=inner&&z.type==='fortress'&&FORT_LAYOUT.v2&&FORT_LAYOUT.pits.some(q=>Math.hypot(a-q[0]*FORT_LAYOUT.k,b-q[1]*FORT_LAYOUT.k)<BALANCE.manning.battery.pitR);   // (v25.59, Keegan) the gun pits are solid: troops path round them
           if(blocked||pitB){pass[k]=0;wallCell[k]=1;continue;}
           if(cellZone[k])continue;
-          cellZone[k]=z.id+1;z.wallCells.push(k);if(inner&&!lane&&pass[k]&&!(W.yardR&&Math.hypot(a,b)>W.yardR))z.yard.push(k);}
+          cellZone[k]=z.id+1;z.wallCells.push(k);if(inner&&!lane&&!inBasin&&pass[k]&&!(W.yardR&&Math.hypot(a,b)>W.yardR))z.yard.push(k);}
     }
     teamPass=[];for(let t=0;t<NTEAM;t++)teamPass.push(new Uint8Array(pass));
     for(const z of G.zones)if(z.walled){refreshGate(z);if(z.owner!==null)makeGate(z);}
     teamSea=Array.from({length:NTEAM},()=>({}));cellCove=new Int16Array(GW*GH);
-    for(const z of G.zones){if(!z.port||!z.cove)continue;const c=z.cove,L=Math.hypot(c.bx-c.ax,c.bz-c.az),sGate=Math.max(8,Math.min(L-8,L*.62));
-      const gx=c.ax+c.ux*sGate,gz=c.az+c.uz*sGate,ang=Math.atan2(c.uz,c.ux),px=-c.uz,pz=c.ux;
-      z.seaGate={gx,gz,ang,ux:c.ux,uz:c.uz,px,pz,sGate,halfSpan:c.R+6,gateHalf:7.5,ax:c.ax,az:c.az,bx:c.bx,bz:c.bz,R:c.R};
+    for(const z of G.zones){if(!z.port||!z.cove)continue;const c=z.cove,W=z.wall,isPC=!!(W&&W.port);
+      const headPt=isPC?wallWorld(z,W.coveHead,W.coveB):{x:c.ax,z:c.az};
+      const sgPt=isPC?wallWorld(z,W.back,W.coveB):null;
+      const L=Math.hypot(c.bx-headPt.x,c.bz-headPt.z),sGate=isPC?(W.coveHead-W.back):Math.max(8,Math.min(L-8,L*.62));
+      const gx=sgPt?sgPt.x:(c.ax+c.ux*sGate),gz=sgPt?sgPt.z:(c.az+c.uz*sGate),ang=Math.atan2(c.uz,c.ux),px=-c.uz,pz=c.ux;
+      z.seaGate={gx,gz,ang,ux:c.ux,uz:c.uz,px,pz,sGate,halfSpan:c.R+6,gateHalf:7.5,ax:headPt.x,az:headPt.z,bx:c.bx,bz:c.bz,R:W&&W.port?W.coveR:c.R,portCompound:isPC};
       Object.assign(z,{seaBreached:false,seaBreachT:-1e9,seaGateOpen:0,seaGateHold:-1e9,seaGateU:null,seaTurrets:[null,null],seaGateCells:[],coveCells:[]});
-      const r0=c.R+8,mnX=Math.min(c.ax,c.bx)-r0,mxX=Math.max(c.ax,c.bx)+r0,mnZ=Math.min(c.az,c.bz)-r0,mxZ=Math.max(c.az,c.bz)+r0;
+      const r0=(isPC?Math.max(W.halfL||W.half,W.halfR||W.half,-W.back):c.R)+12,mnX=Math.min(headPt.x,c.bx,z.x)-r0,mxX=Math.max(headPt.x,c.bx,z.x)+r0,mnZ=Math.min(headPt.z,c.bz,z.z)-r0,mxZ=Math.max(headPt.z,c.bz,z.z)+r0;
       for(let j=Math.max(0,Math.floor((mnZ-Z0)/CELL));j<=Math.min(GH-1,Math.ceil((mxZ-Z0)/CELL));j++)
         for(let i=Math.max(0,Math.floor((mnX-X0)/CELL));i<=Math.min(GW-1,Math.ceil((mxX-X0)/CELL));i++){
-          const k=j*GW+i,x=X0+(i+.5)*CELL,z0=Z0+(j+.5)*CELL,along=(x-c.ax)*c.ux+(z0-c.az)*c.uz,lat=Math.abs((x-c.ax)*px+(z0-c.az)*pz);
-          if(lat>c.R+6)continue;
-          if(Math.abs(along-sGate)<=3.8){if(lat>=9.2){wpass[k]=0;continue;}if(wpass[k]){z.seaGateCells.push(k);cellCove[k]=z.id+1;}}
-          else if(along>=-c.R-2&&along<sGate-3.8&&wpass[k]){z.coveCells.push(k);cellCove[k]=z.id+1;}}}
+          const k=j*GW+i,x=X0+(i+.5)*CELL,z0=Z0+(j+.5)*CELL,along=(x-headPt.x)*c.ux+(z0-headPt.z)*c.uz,lat=Math.abs((x-headPt.x)*px+(z0-headPt.z)*pz);
+          if(lat>(isPC?W.half+3:c.R+6))continue;
+          if(Math.abs(along-sGate)<=3.8){if(lat>=(isPC?8.4:9.2)){wpass[k]=0;continue;}if(wpass[k]){z.seaGateCells.push(k);cellCove[k]=z.id+1;}}
+          else if(along>=-c.R-2&&along<sGate-3.8&&lat<=(isPC?W.coveR+3:c.R+6)&&wpass[k]){z.coveCells.push(k);cellCove[k]=z.id+1;}}}
     for(const k in SEA)delete SEA[k];
     for(const z of G.zones)if(z.seaGate){refreshSeaGate(z);if(zHold(z)!==null){makeSeaGate(z);syncSeaTurrets(z);}}
   }
@@ -3184,7 +3234,7 @@ function createGame(opts){
     const facesOf=W=>W.shape==='poly'?Array.from({length:W.n},(_,k)=>k*TAU/W.n):W.shape==='oct'?[0,1,2,3,4,5,6,7].map(k=>k*TAU/8):[0,1,2,3].map(k=>k*TAU/4);
     const faceExt=(W,phi)=>{if(W.shape==='oct')return W.ap+W.thick;
       if(W.shape==='poly'){const k=((Math.round(phi/(TAU/W.n))%W.n)+W.n)%W.n;return W.ap+W.thick+.3+(W.fat&&W.fat.faces.includes(k)?W.fat.out:0);}
-      const c=Math.cos(phi),s=Math.sin(phi);return Math.abs(c)>Math.abs(s)?(c>0?W.front:-W.back)+W.thick:W.half+W.thick;};
+      const c=Math.cos(phi),s=Math.sin(phi);return Math.abs(c)>Math.abs(s)?(c>0?W.front:-W.back)+W.thick:(s>0?(W.halfR||W.half):(W.halfL||W.half))+W.thick;};
     const spotNear=(x,zz,r)=>allPlots.some(p=>Math.abs(p.x-x)<r&&Math.hypot(p.x-x,p.z-zz)<r);
     const propNear=(x,zz,r)=>map.props.some(q=>q.circles.some(c=>Math.abs(c.x-x)<c.r+r&&Math.hypot(c.x-x,c.z-zz)<c.r+r));
     // cost of laying track on each cell (Infinity: never)
@@ -3476,8 +3526,8 @@ function createGame(opts){
   if(ST.airbaseHangar)for(const z of G.zones){if(z.type!=='airbase')continue;const s=z.spots.find(q=>!q.used&&q.kind==='mil'&&!lineErr('hangar',q.x,q.z,q.ang))||z.spots.find(q=>!q.used&&q.kind==='mil');if(!s)continue;s.used=true;const p=newPlot(z,s.x,s.z,s.ang,'hangar');
     p.fac={type:'hangar',level:1,state:'ready',t:0,T:1,prodT:FACILITIES.hangar.time,prodI:0,pstate:'idle',unit:null};blockPlot(p,true);attachBody(z,p);}
   for(const z of G.zones){if(!z.port||z.plots.some(p=>p.fac&&p.fac.type==='dockyard'))continue;
-    const s=z.spots.find(q=>!q.used&&q.kind==='mil'&&q.water&&!lineErr('dockyard',q.x,q.z,q.ang))||z.spots.find(q=>!q.used&&q.kind==='mil'&&q.water)||z.spots.find(q=>!q.used&&q.water);if(!s)continue;
-    s.used=true;const ang=Math.atan2(s.water.z-s.z,s.water.x-s.x),p=newPlot(z,s.x,s.z,ang,'dockyard');p.water=p.water||s.water;
+    const s=z.spots.find(q=>!q.used&&q.portSy)||z.spots.find(q=>!q.used&&q.kind==='mil'&&q.water&&!lineErr('dockyard',q.x,q.z,q.ang))||z.spots.find(q=>!q.used&&q.kind==='mil'&&q.water)||z.spots.find(q=>!q.used&&q.water);if(!s)continue;
+    s.used=true;const ang=Math.atan2(s.water.z-s.z,s.water.x-s.x),p=newPlot(z,s.x,s.z,ang,'dockyard');p.water=s.water;if(s.portSy){p.portSy=true;p.y=z.y;}
     p.fac={type:'dockyard',level:1,state:'ready',t:0,T:1,prodT:ST.facilityFirst,prodI:0,pstate:'idle',unit:null};blockPlot(p,true);attachBody(z,p);}
   // an Airbase's own AA: on its fortification spots, ready at once (a held base gets it now, a neutral one when first secured)
   function airbaseAA(z){if(z.type!=='airbase'||z.owner===null||z.aaGiven)return;z.aaGiven=true;let k=0;
@@ -5421,7 +5471,8 @@ function createGame(opts){
       const c=z.counts;c.fill(0);const waved={};
       // who stands here: troops and vehicles in the ring (inside the walls at a walled base), plus the base's own pillboxes and
       // turrets. Naval units count inside a breached/neutral Port cove alongside land troops.
-      query(z.x,z.z,z.r,u=>{if(u.def.air||u.def.naval||u.def.rail||u.def.static||u.def.struct||u.def.bturret||u.stowed||u.onDeck)return;if(z.walled){const k=cellOf(u.x,u.z);if(k<0||cellZone[k]!==z.id+1)return;}c[u.f]++;if(u.flagW>G.time)waved[F[u.f].team]=1;});
+      const qr=(z.wall&&z.wall.port)?26:z.r;
+      query(z.x,z.z,qr,u=>{if(u.def.air||u.def.naval||u.def.rail||u.def.static||u.def.struct||u.def.bturret||u.stowed||u.onDeck)return;if(z.walled){const k=cellOf(u.x,u.z);if(k<0||cellZone[k]!==z.id+1)return;}c[u.f]++;if(u.flagW>G.time)waved[F[u.f].team]=1;});
       if(z.port&&z.cove&&z.seaGate&&(z.seaBreached||z.owner===null)){const sg=z.seaGate,cv=z.cove,mx=(cv.ax+sg.gx)*.5,mz=(cv.az+sg.gz)*.5,sr=Math.max(z.r+14,sg.sGate+8);
         query(mx,mz,sr,u=>{if(!u.def.naval||u.def.static||u.stowed)return;
           const al=(u.x-cv.ax)*cv.ux+(u.z-cv.az)*cv.uz,la=Math.abs((u.x-cv.ax)*sg.px+(u.z-cv.az)*sg.pz);

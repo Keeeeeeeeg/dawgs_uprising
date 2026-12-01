@@ -198,6 +198,49 @@ see-through holes fixed · 26.79 Construction Rover rebuilt · 26.80 Medium AA (
   Checks: quick test PASS, retainers.js 1 live scene after 3 battles, fog view clean (the .6 m veil covers the crossings too),
   Great Clench with 8 armies builds with no errors.
 
+· 27.19 Sea-Gates (ag2719_build.py): Andrew's GitHub commit b94a837 "more stuff" (index.html, js/battle.js, js/sim.js, new
+  data/port-data.js: the Blender port kit, sea-gates sealing a held Port's cove, boats counting toward capture, Shipyard rename,
+  railway rebuild, read-only cards for others' units) + Keegan's branch `howitzer` ad66626 "howitzer v5" integrated per his
+  docs/howitzer-handoff.md: VTEX.how replaced in tex/veh/vtex2.js; new how_v*/how_vL* maps (how_vL_m.png and the tread strip
+  how_t_c/n.jpg live in the UPLOAD STORE, see js/assets.js); BALANCE how deploy:1.4 (SIM deploy/pack-up); vkMesh rig.gunPivot/cradle
+  (gun group on trunnions), rig.spadePivot spades, rig.doors sliding bustle doors, rig.ejectPos case ejector; vkFrame spade prog
+  from u.deployed/deployT, gun elevation howTheta() 45..62 deg by range (.8 rad/s), doors + case 0.28 s after the shot; the shot:
+  hull lurch (rig.lurch via ud.rkK in groundAlign), muzzle-brake side jets; the shell flies the parabola matching the barrel angle;
+  casing pool (32) in casingsStep(). The new rig has 2 track runs (not 4): the dust picks TR[min(2,len-1)]. Range stays 104.
+  Checked: quick test PASS; a Devtest howitzer deploys spades over 1.4 s, raises the gun, fires, opens the doors, no errors.
+  NOTE: tex/thumbs/how.webp (the recruit card picture) still shows the old howitzer.
+· 27.20 Spring Clean (clean2720.py): 53 unused published files removed (511 -> 458), found from the loaders, not by name search:
+  marMat asks only <kit>_allL_c/_m at the far LOD (no normal map) and <kit>_{body,helmet,weapon}_c/_n/_m near, so every
+  tex/marine/*_allL_n.jpg and rifle_{body,helmet,weapon}L_* went; vkMat's far LOD asks <tex>_vL_c/_m only and oneTex vehicles use
+  their _v maps near and far, so every tex/veh/*_vL_n.jpg and flak/qaa/rover/sam _vL_* went; tex/{grass,rock,sand,snow,soil,dunes}.jpg
+  (every ground now loads env/terrain/<f>_c.jpg; only tex/metal.jpg and tex/cloth.jpg still load from tex/); envtest.html (a test
+  page). The full list is in patches/clean2720_removed.txt. THEY ARE STILL IN web/live: delete them there too, or a whole-folder
+  publish puts them back. Rule from Andrew (2026-11-30): run the quick test, publish, and Andrew checks the visuals in the live game
+  (the cloud browser has no GPU, so screenshot checks take many minutes); keep the file count down rather than grow the store.
+
+· 27.21 Harbour Walls (port2721_build.py + portshore_patch.py): Antigravity's walled-port compound from web/live (its run stopped at a
+  rate limit), finished and published. Its WIP: BALANCE.walls.port (rect, halfL/halfR asymmetric, coveB/coveR/coveHead basin, blocks,
+  towers), z.portWall per coastal non-city town with a cove (layout in sim.js), basin/channel carving and pads in the terrain pass,
+  the sea-gate at wall.back (seaGate.portCompound), port_seawall kit wall + doors, quays/piers/cranes/buildings from data/port-data.js
+  (PORT_KIT), the Shipyard over the water (plot.portSy, shipyard_hull/waterHull, setWaterSy). NOTE: a clone sync race at ~19:47 put
+  back an older battle.js (its last edits lost: halfL/halfR in zoneRingR/zoneEdgePt/wall(), portSy pads, setWaterSy); 27.21 restores
+  them (the copy from 19:47:38). Andrew's request to it: "move the gate to the end of the quay and surround the area up to the
+  shoreline ... walls follow the red lines ... port can be bigger ... still a road to the front gate". Finished here: the shore is
+  sampled across the whole width up to 110 m (no 45 m cap) so wall.back (the sea wall + sea-gate) sits on the shoreline (Ashwick
+  Docks: back -45 -> -51); halfR 36 -> 54 (the red line), the kit sea wall continued by a plain section of the same height to the
+  wider corner, towers re-placed per port from its back wall, extra piers down the longer basin, a second Ops + Garage pair on the
+  new yard (+ sim blocks), no trees or ground cover inside a port compound (main scatter, infill and FOLK). Front gate/road unchanged.
+  Checks: quick test PASS; Great Clench skirmish builds Ashwick Docks with no errors (tests/portshot.js: top and sea views).
+
+· 27.22 Clear Yards (yard2722_build.py + yardclean_patch.py, battle.js only). Andrew: "inside the ports ... outside assets do not spawn
+  in the perimeter such as the grass, farm, farm buildings, rocks" + "remove all the piers on the left side". inPortYard(x,z,m) (the
+  walled port's rectangle + m) is used by: map props in a port dropped via G.dropProps (sim too; Great Clench had a wreck, a bunker
+  and a ruin in its ports), FLAV free() (farms, fields, farm buildings), dune grass (the "grass": ~580 tufts in the four Great Clench
+  ports), the procedural rocks and landform rocks (put()), herds (landOK), palms, plant() (every tree/cactus/shrub), and no gabion
+  fortifications at walled ports. Piers: the b<0 quay (coveB-coveR) has none now; the b>0 quay keeps its two.
+  Checks: quick test PASS; tests/portcheck2.js (Great Clench, no drawing): countryside instances inside the ports 890 -> 271 (what is
+  left: the ports' own kerb lights and supply stacks, units, birds overhead), no map props inside, no errors.
+
 ## Open items / ideas
 - Crossway's great wall has one gate; offered more gates. Rover boom reads greyish in snowy light (texture is sand).
 - Strategy agreed in discussion: keep the web game as the gameplay prototype; keep making vehicles in Blender (they port to Unity);

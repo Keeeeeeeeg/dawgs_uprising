@@ -6,7 +6,7 @@ laid out exactly as published: `index.html`, `js/`, `data/`, `tex/`, `env/`, `md
 paths like `sfx/w_rifle1.mp3` to `/_blob/<id>`).
 Images, audio, `_blob/` and the big generated data files (`data/*.js`, `tex/**/*.js`, `mdl/**/*.json` ...) are stored in Git LFS.
 
-**Current copy: 27.18 "Smooth Asphalt"** (artifact version 1796064171-8383, updated 2026-11-30): 511 published files + 171 store
+**Current copy: 27.22 "Clear Yards"** (artifact version 1796071649-c6d3, updated 2026-11-30): 458 published files + 174 store
 files, about 200 MB. `VERSION` holds the version number.
 
 ## Run it locally

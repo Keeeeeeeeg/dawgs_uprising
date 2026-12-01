@@ -2,10 +2,28 @@
 (function(){
 'use strict';
 // Game version shown on the main menu. Bump it with every update.
-const GAME_VERSION={number:'27.18',name:'Smooth Asphalt',date:'2026-11-30'};
+const GAME_VERSION={number:'27.22',name:'Clear Yards',date:'2026-11-30'};
 // CHANGELOG: every editor (person or AI) adds an entry here for each update, newest first, and bumps GAME_VERSION.
 // Put the name of the person who asked for the change in `by` (shown next to the version). Older entries whose author wasn't recorded say 'Unrecorded'.
 const CHANGELOG=[
+  {v:'27.22',by:'Andrew',name:'Clear Yards',date:'2026-11-30',changes:[
+    'Inside a Port\'s walls the yard stays clear: no more fields, farm buildings, rocks, ruins, beach grass, trees, grazing animals or loose gabion walls inside the compound.',
+    'The Port basin keeps its piers along one quay only, leaving the other side clear.',
+  ]},
+  {v:'27.21',by:'Andrew',name:'Harbour Walls',date:'2026-11-30',changes:[
+    'Walled Ports: a Port is now a walled harbour compound. Its basin, quays, Shipyard and buildings sit inside the walls, and the front gate opens onto the road.',
+    'The walls run down to the shoreline, and the sea-gate stands at the end of the quays, where the basin meets the sea. Hold the Port and its sea-gate keeps enemy boats out; knock the gate down to sail in.',
+    'The Shipyard is built over the water at the head of the basin, with piers, cranes and a command post, ops buildings and garages along the quays.',
+  ]},
+  {v:'27.20',by:'Andrew',name:'Spring Clean',date:'2026-11-30',changes:[
+    'Housekeeping: 53 old files the game no longer loads (unused far-view textures, old ground textures and a test page) are gone from the published game, making room for new content.',
+  ]},
+  {v:'27.19',by:'Andrew, Keegan',name:'Sea-Gates',date:'2026-11-30',changes:[
+    'New Howitzer, built in Blender by Keegan: the H-175 half-track. It now stops and digs its spades in before it fires (1.4 s, and as long to pack up before it drives), raises its gun to the angle for the range, recoils in its cradle and rocks the hull, vents smoke sideways from the muzzle brake, and throws its spent case out of the turret\'s rear doors. The shell flies the arc the barrel points it on.',
+    'Ports rebuilt in Blender: an armoured drydock shipyard, a breakwater sea wall, and a sliding sea-gate with a crane. A held Port\'s sea-gate keeps enemy boats out of its cove, with a turret on each side of it; knock it down to sail in. Boats inside a breached or unclaimed Port\'s cove count toward taking it, alongside troops on land. The Dockyard is now the Shipyard.',
+    'Railways rebuilt: rounded gravel ballast and embankments, continuous welded steel rails with no jagged joints, sleepers that follow the curves and grades, and smooth rails over road crossings.',
+    'Clicking another army\'s unit shows its card (read-only).',
+  ]},
   {v:'27.18',by:'Andrew',name:'Smooth Asphalt',date:'2026-11-30',changes:[
     'Roads blend seamlessly into junctions: roads and junctions share one asphalt surface, the darker wheel tracks fade out smoothly into each junction, and the white edge lines run as one continuous line round every corner.',
     'Gravel shoulders: no more vertical seams or black triangles on tight junction corners.',
