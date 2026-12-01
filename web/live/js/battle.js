@@ -5174,7 +5174,7 @@ function buildZone(z){
   // a soft glow band in the owner's colour lights up round it while the base is selected
   const RR=zoneRingR(z);
   const ringMat=new THREE.MeshBasicMaterial({color:NEUTRAL,transparent:true,opacity:.6,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
-  const ring=new THREE.Mesh(zoneBand(z,RR-.45,RR,0),ringMat);ring.renderOrder=2;g.add(ring);
+  const ring=new THREE.Mesh(zoneBand(z,RR-.45,RR,0),ringMat);ring.renderOrder=2;if(z.farm)ring.visible=false;g.add(ring);
   const glowMat=zoneSelMat(NEUTRAL);   // (26.20) the stylised selection band (brackets, ticks), like the units' rings
   const glow=new THREE.Mesh(zoneBand(z,RR-3.2,RR+2.6,1),glowMat);glow.renderOrder=2;glow.visible=false;g.add(glow);
   const beaconMat=mat(NEUTRAL,20);
@@ -9394,17 +9394,37 @@ function pingBeacon(x,z,col){if(quiet)return;const m=new THREE.Mesh(BEACON_GEO,n
 function updateBeacons(dt){for(let i=beacons.length-1;i>=0;i--){const b=beacons[i];b.t+=dt;const k=b.t/6;
   if(k>=1){scene.remove(b.m);b.m.material.dispose();beacons.splice(i,1);continue;}
   b.m.material.opacity=.55*(1-k)*(.6+.4*Math.sin(b.t*8));const s=1+Math.sin(b.t*4)*.25;b.m.scale.set(s,1,s);}}
-// minimap base icons: star = HQ, shield = Fortress, buildings = Town, runway = Airbase, anchor badge = Port
-function miniIcon(z,x,y,c=mctx){
-  const col=facCss(z.owner);c.save();c.translate(x,y);c.fillStyle=col;c.strokeStyle='#14180e';c.lineWidth=1.4;c.lineJoin='round';c.beginPath();
-  if(z.type==='hq'){for(let k=0;k<10;k++){const r=k%2?3:7,a=-Math.PI/2+k*Math.PI/5;c.lineTo(Math.cos(a)*r,Math.sin(a)*r);}c.closePath();}
-  else if(z.type==='fortress'){c.moveTo(-5,-5);c.lineTo(5,-5);c.lineTo(5,0);c.quadraticCurveTo(5,4,0,6.5);c.quadraticCurveTo(-5,4,-5,0);c.closePath();}
-  else if(z.type==='town'){c.moveTo(-6,5);c.lineTo(-6,-1);c.lineTo(-3,-4);c.lineTo(0,-1);c.lineTo(0,-3);c.lineTo(5,-3);c.lineTo(5,5);c.closePath();}
-  else if(z.type==='airbase'){const a=z.air?z.air.ang:0;c.rotate(a);c.rect(-7,-2,14,4);c.moveTo(-2,2);c.rect(-2,2,6,3);}
-  c.fill();c.stroke();
-  if(z.type==='airbase'){c.strokeStyle='#14180e';c.lineWidth=.8;c.setLineDash([2,2]);c.beginPath();c.moveTo(-6,0);c.lineTo(6,0);c.stroke();c.setLineDash([]);}
+// (27.30) Helldivers 2-style top-layer minimap icons: dark chamfered backing badge + distinct crisp symbol per classification
+function miniIcon(z,x,y,c=mctx,big=false){
+  const col=z.farm&&z.farm.dead?'#5a564c':facCss(z.owner),s=big?1.35:1;
+  c.save();c.translate(x,y);c.scale(s,s);
+  if(z.farm){
+    // Tactical POI: compact diamond badge + crop/ring emblem, visible from start
+    c.fillStyle='#0d100a';c.strokeStyle=col;c.lineWidth=1.5;c.beginPath();
+    c.moveTo(0,-5.5);c.lineTo(5.5,0);c.lineTo(0,5.5);c.lineTo(-5.5,0);c.closePath();c.fill();c.stroke();
+    c.strokeStyle=col;c.lineWidth=1.1;c.beginPath();c.arc(0,0,2.1,0,6.3);c.stroke();
+    c.fillStyle=col;c.fillRect(-.6,-.6,1.2,1.2);
+    c.restore();return;
+  }
+  const badge=(r)=>{c.fillStyle='#0d100a';c.strokeStyle='#1c2216';c.lineWidth=1.2;c.beginPath();c.arc(0,0,r,0,6.3);c.fill();c.stroke();};
+  c.fillStyle=col;c.strokeStyle='#0d100a';c.lineWidth=1.1;c.lineJoin='round';
+  if(z.type==='hq'){
+    badge(8);c.beginPath();for(let k=0;k<10;k++){const r=k%2?2.8:6.4,a=-Math.PI/2+k*Math.PI/5;c.lineTo(Math.cos(a)*r,Math.sin(a)*r);}c.closePath();c.fill();c.stroke();
+  }else if(z.type==='fortress'){
+    badge(7.6);c.beginPath();c.moveTo(-4.8,-4.5);c.lineTo(-2.4,-4.5);c.lineTo(-2.4,-3);c.lineTo(-.8,-3);c.lineTo(-.8,-4.5);c.lineTo(.8,-4.5);c.lineTo(.8,-3);c.lineTo(2.4,-3);c.lineTo(2.4,-4.5);c.lineTo(4.8,-4.5);c.lineTo(4.8,0.5);c.quadraticCurveTo(4.8,4.2,0,6.2);c.quadraticCurveTo(-4.8,4.2,-4.8,0.5);c.closePath();c.fill();c.stroke();
+  }else if(z.type==='town'){
+    badge(6.8);c.beginPath();
+    if(z.city){c.moveTo(-4.6,4.2);c.lineTo(-4.6,-1);c.lineTo(-2.2,-1);c.lineTo(-2.2,-4.8);c.lineTo(0,-6.2);c.lineTo(2.2,-4.8);c.lineTo(2.2,-2);c.lineTo(4.6,-2);c.lineTo(4.6,4.2);}
+    else{c.moveTo(-4.6,4.2);c.lineTo(-4.6,0);c.lineTo(-2.4,-2.5);c.lineTo(0,0);c.lineTo(0,-3.2);c.lineTo(4.6,-3.2);c.lineTo(4.6,4.2);}
+    c.closePath();c.fill();c.stroke();
+  }else if(z.type==='airbase'){
+    const a=z.air?z.air.ang:0;c.rotate(a);
+    c.fillStyle='#0d100a';c.fillRect(-7.5,-3.6,15,7.2);
+    c.fillStyle=col;c.fillRect(-6.4,-1.4,12.8,2.8);
+    c.beginPath();c.moveTo(-1,-4.8);c.lineTo(2.2,0);c.lineTo(-1,4.8);c.lineTo(-.2,0);c.closePath();c.fill();
+  }
   c.restore();
-  if(z.port){c.save();c.translate(x+6,y-6);c.fillStyle='#e9eef2';c.strokeStyle='#14180e';c.lineWidth=1;c.beginPath();c.arc(0,0,3.6,0,6.3);c.fill();c.stroke();
+  if(z.port){c.save();c.translate(x+6.2*s,y-6.2*s);c.scale(s,s);c.fillStyle='#e9eef2';c.strokeStyle='#0d100a';c.lineWidth=1.1;c.beginPath();c.arc(0,0,3.6,0,6.3);c.fill();c.stroke();
     c.strokeStyle='#1d4b5c';c.lineWidth=1;c.beginPath();c.moveTo(0,-2);c.lineTo(0,2.2);c.moveTo(-1.4,-.8);c.lineTo(1.4,-.8);c.moveTo(-2,1);c.quadraticCurveTo(0,3.2,2,1);c.stroke();c.restore();}
 }
 function drawMini(){paintMap(mctx,MW,MH,x=>(x-X0)*MK,z=>(z-Z0)*MK,MK,miniBase,false);}
@@ -9445,9 +9465,9 @@ function paintMap(mctx,W,H,sx,sz,K,base,big){
     mctx.beginPath();for(const [s,w] of [[-.5,-.5],[.43,-.5],[.5,0],[.43,.5],[-.5,.5]]){const [a,b]=P(s,w);mctx.lineTo(a,b);}mctx.closePath();
     mctx.fillStyle=S.alive?'#5d646b':'#2a2826';mctx.fill();mctx.strokeStyle=facCss(S.players[0]);mctx.lineWidth=big?2:1.2;mctx.stroke();
     for(const o of S.systems)if(o.def.struct||o.def.cvsys==='flak'){mctx.fillStyle=!o.alive?'#1b1a19':o===S.reactor?(S.exposed?'#ff5a40':'#ffd25a'):'#c9c4b2';const [a,b]=P(o.cvs.s,o.cvs.w);mctx.fillRect(a-1.5*us,b-1.5*us,3*us,3*us);}}
-  for(const z of G.zones){
+  for(const z of G.zones){if(z.farm)continue;
     mctx.fillStyle=facCss(z.owner);mctx.globalAlpha=.25;mctx.beginPath();mctx.arc(sx(z.x),sz(z.z),z.r*MK*1.6,0,6.3);mctx.fill();
-    mctx.globalAlpha=1;miniIcon(z,sx(z.x),sz(z.z),mctx);
+    mctx.globalAlpha=1;
   }
   for(const u of G.units){if(!u.alive||u.def.struct||u.def.cvsys||u.onDeck||!shown(u))continue;mctx.fillStyle=selected.has(u.id)?'#ffffff':FACTIONS[u.f].css;
     const s=(u.def.armor==='inf'?2:u.def.armor==='ship'?11:3)*us;mctx.fillRect(sx(u.x)-s/2,sz(u.z)-s/2,s,s);}
@@ -9455,6 +9475,8 @@ function paintMap(mctx,W,H,sx,sz,K,base,big){
     mctx.fillStyle='#ff4a36';mctx.beginPath();mctx.moveTo(x+Math.cos(a)*s,y+Math.sin(a)*s);mctx.lineTo(x+Math.cos(a+2.5)*s,y+Math.sin(a+2.5)*s);mctx.lineTo(x+Math.cos(a-2.5)*s,y+Math.sin(a-2.5)*s);mctx.closePath();mctx.fill();}
   if(G.fog){mctx.strokeStyle='rgba(124,201,79,.45)';mctx.setLineDash([3,3]);mctx.lineWidth=1;for(const r of G.radarsOf(ME)){mctx.beginPath();mctx.arc(sx(r.x),sz(r.z),r.r*MK,0,6.3);mctx.stroke();}mctx.setLineDash([]);
     mctx.fillStyle='#ff4a32';for(const b of radarBlips()){mctx.beginPath();mctx.arc(sx(b.x),sz(b.z),2,0,6.3);mctx.fill();}}
+  // Top-layer settlement & POI symbology (drawn above units so icons stay readable)
+  for(const z of G.zones)miniIcon(z,sx(z.x),sz(z.z),mctx,big);
   const now=performance.now();if(!big)pings=pings.filter(p=>now-p.t<2500);
   // alert pings are red; team pings take the colour of the army that pinged and ring twice
   for(const p of pings){const k=(now-p.t)/2500;mctx.globalAlpha=1-k;mctx.strokeStyle=p.css||'#ff4632';mctx.lineWidth=p.team?2:1.5;
@@ -9555,9 +9577,9 @@ function toggleEmpire(on){on=on==null?!emp.on:on;emp.on=on;empEl.hidden=!on;if(o
 $('#empClose').onclick=()=>toggleEmpire(false);
 empEl.addEventListener('click',e=>{const b=e.target.closest('[data-goto]');if(!b)return;const z=G.zones[+b.dataset.goto];camGoal=null;cam.x=z.x+14;cam.z=z.z-8;selZone=z.id;toggleEmpire(false);refreshSel();});
 function drawEmpire(){
-  if(!emp.on)return;const P=G.factions[ME],E=G.BALANCE.economy,mine=G.zones.filter(z=>z.owner===ME);
+  if(!emp.on)return;const P=G.factions[ME],E=G.BALANCE.economy,major=G.zones.filter(z=>!z.farm),mine=major.filter(z=>z.owner===ME);
   const units=G.units.filter(u=>u.alive&&u.f===ME&&!u.def.static),gar=units.filter(u=>u.garrison!=null).length,bld=mine.reduce((a,z)=>a+z.plots.filter(p=>p.fac).length,0);
-  const st=[['Bases',mine.length+' / '+G.zones.length],...(G.sectors&&G.sectors.length?[['Sectors',G.sectors.filter(S=>S.owner===ME).length+' / '+G.sectors.length]]:[]),['Income','$'+((P.income||0)/E.incomeDiv).toFixed(1)+'/s'],['Manpower',Math.floor(P.hr)+' (+'+((P.hrInc||0)/E.manpowerDiv*60).toFixed(0)+'/min)'],
+  const st=[['Bases',mine.length+' / '+major.length],...(G.sectors&&G.sectors.length?[['Sectors',G.sectors.filter(S=>S.owner===ME).length+' / '+G.sectors.length]]:[]),['Income','$'+((P.income||0)/E.incomeDiv).toFixed(1)+'/s'],['Manpower',Math.floor(P.hr)+' (+'+((P.hrInc||0)/E.manpowerDiv*60).toFixed(0)+'/min)'],
     ['Funds','$'+Math.floor(P.money)],['Army',units.length+' units · '+gar+' on garrison'],['Buildings',bld],['Kills / losses',P.kills+' / '+P.losses],['Time',fmtT(G.time)]];
   $('#empStats').innerHTML=st.map(([l,v])=>`<div><span class="lbl">${l}</span><span class="num">${v}</span></div>`).join('');
   const col=FACTIONS[ME].css;
@@ -9732,10 +9754,11 @@ const selHead=$('#selHead'),selBody=$('#selBody'),cardTabs=$('#cardTabList'),car
 function selCtx(){const us=selUnits();if(us.length)return {k:'units',us};
   if(inspectId!=null){const u=G.units.find(o=>o.id===inspectId);if(u&&u.alive&&shown(u)&&(u.f!==ME||u.gateOf!=null||u.seaGateOf!=null||u.farmOf!=null))return {k:'inspect',u};inspectId=null;}
   if(inspectPlot){const z=G.zones[inspectPlot.zid],p=z&&G.plotOf(z,inspectPlot.pi);if(p&&p.fac&&z.owner!==ME&&z.owner!==null)return {k:'inspectB',z,p};inspectPlot=null;}
-  if(selZone!=null&&G.zones[selZone]){const z=G.zones[selZone];return {k:z.owner===ME?'base':'zone',z};}
+  if(selZone!=null&&G.zones[selZone]){const z=G.zones[selZone];return z.farm?{k:'poi',z}:{k:z.owner===ME?'base':'zone',z};}
   return {k:'none'};}
 function tabsFor(c){
   if(c.k==='inspect'||c.k==='inspectB')return [['info','Info']];
+  if(c.k==='poi')return [['poi','Tactical POI']];
   // only Construction Rovers selected: just the Build tab (H still halts them). Rovers mixed with other units: Build, then Orders.
   if(c.k==='units'&&c.us.length===1&&c.us[0].def.bturret&&c.us[0].tzone!=null)return [['turret','Turret']];
   if(c.k==='units'&&c.us.length&&c.us.every(u=>G.isLC(u)))return [['troops','Troops'],['orders','Orders']];   // (26.72) Landing Craft: troops aboard first
@@ -9824,13 +9847,10 @@ function renderSelBox(c){
     body+=sectorHtml(z);
     if(z.farm){const Q=z.farm,M=G.RF[Q.size],hu=Q.hubU,E=div,L2=G.manLayout(z),posts=L2?L2.walls.length:0,man=z.posts?z.posts.filter(v=>v!=null).length:0,LH=z.owner===null&&z.loc&&!z.loc.paid&&z.locAll>0;
       const st=Q.dead?(Q.rb?`rebuilding ${Math.floor(Q.rb.t/Q.rb.T*100)}%`:'in ruins'):hu&&hu.alive?`farm building ${Math.ceil(hu.hp)}/${hu.maxHp}`:'standing';
-      body+=`<div class="bstats">`+tile('Farm',Q.dead?'Rubble':'Intact',st,Q.dead?'bad':hu&&hu.alive&&hu.hp<hu.maxHp*.4?'warn':'')+
-        tile('Income',Q.dead?'none':`+$${(M.income/E.incomeDiv).toFixed(1)}/s`,`+${(M.mp/E.manpowerDiv*60).toFixed(0)} manpower/min while it stands`,'')+
-        (LH?tile('Locals',`${z.locAll} left`,`$${z.loc.bounty} bounty`,z.loc.tier>1?'warn':''):tile('Decks',Q.dead?'—':`${man}/${posts}`,'infantry posts: cover like a fortress',''))+`</div>`;
-      body+=`<p class="hint" style="margin-top:4px">${Q.dead?`Shelled to rubble: it pays nothing and nobody can take it. Park a Construction Rover on the capture pad beside its farm building to rebuild it for your side ($${M.rebuildCost}, ${M.rebuildTime} s, no enemies inside).`
-        :LH?'Held by the Locals. Clear every one of them out, then move in.':z.owner===null?'Walk in to take it: the roads run in through its gates.'
-        :mine?`Infantry can man its ${posts} fighting decks. Its south-west gate opens only for your side. Enemies can shell its farm building to rubble.`
-        :`Held by ${G.factions[z.owner].name}. Take it by clearing it out and moving in, or order an attack on its farm building to shell it to rubble.`}</p>`;
+      body+=`<div class="bstats">`+tile('POI',Q.dead?'Rubble':'Intact',st,Q.dead?'bad':hu&&hu.alive&&hu.hp<hu.maxHp*.4?'warn':'')+
+        tile('Bonus',Q.dead?'none':`+$${(M.income/E.incomeDiv).toFixed(1)}/s`,`+${(M.mp/E.manpowerDiv*60).toFixed(0)} manpower/min while manned`,'')+
+        (LH?tile('Locals',`${z.locAll} left`,`$${z.loc.bounty} bounty`,z.loc.tier>1?'warn':''):tile('Decks',Q.dead?'—':`${man}/${posts}`,'must be manned to hold',''))+`</div>`;
+      body+=`<p class="hint" style="margin-top:4px">${Q.dead?`Shelled to rubble. Park a Construction Rover on the capture pad to rebuild ($${M.rebuildCost}, ${M.rebuildTime} s).`:LH?'Occupied by Insurrectionists. Clear them out and man the ring to claim.':z.owner===null?'Neutral Tactical POI. Move units inside to claim.':'Actively manned. Vacating flips control back to neutral.'}</p>`;
       const sig='z'+z.id+'|'+body;if(sig!==selSig){selSig=sig;selBody.innerHTML=body;}return;}
     if(!mine){
       const LH=z.owner===null&&z.loc&&!z.loc.paid,LN=z.locAll!=null?z.locAll:z.loc.n,LT=LH?G.BALANCE.locals.tiers[z.loc.tier]:'';
@@ -10092,6 +10112,22 @@ function renderCard(c,tabs){
       top=`<span class="lbl">${z.name}</span>`;
       hint='Right-click the ground to set this base\'s rally point. Upgrades improve the base for good; a blue bar shows one going in.';
     }
+  }else if(cardTab==='poi'&&c.z&&c.z.farm){
+    const z=c.z,Q=z.farm,M=G.RF[Q.size],E=G.BALANCE.economy,L2=G.manLayout(z),posts=L2?L2.walls.length:0,man=z.posts?z.posts.filter(v=>v!=null).length:0;
+    const hu=Q.hubU,LH=z.owner===null&&z.loc&&!z.loc.paid&&z.locAll>0;
+    const status=Q.dead?'RUBBLE':LH?'INSURRECTIONISTS':z.owner===null?'NEUTRAL':`MANNED · ${G.factions[z.owner].short.toUpperCase()}`;
+    const inc=`+$${(M.income/E.incomeDiv).toFixed(1)}/s`,mp=`+${(M.mp/E.manpowerDiv*60).toFixed(0)} MP/min`;
+    sig='poi'+z.id+'|'+status+'|'+man+'|'+posts+'|'+(hu&&hu.alive?Math.ceil(hu.hp):0)+'|'+(Q.rb?Math.floor(Q.rb.t):0);
+    if(sig!==cardSig){
+      top=`<b style="color:${facCss(z.owner)}">${Q.size==='landmark'?'Colony Ring Farm':'Small Ring Farm'}</b><span class="lbl">Tactical POI · ${status}</span>`;
+      grid=`<div style="grid-column:1/-1;padding:8px 10px;background:rgba(255,255,255,.03);border:1px solid var(--line);font-size:12.5px;line-height:1.45;color:var(--text)">`+
+        `<div style="color:var(--dim);margin-bottom:6px">Fortified circular agricultural compound built by frontier colonists to keep irrigated crops defensible in contested territory.</div>`+
+        `<div><b>Provides:</b> ${Q.dead?'None while in ruins':`${inc} &amp; ${mp} while manned`} · <b>${posts}</b> fortified fighting decks (fortress-grade cover).</div>`+
+        `<div style="margin-top:4px"><b>Status:</b> ${Q.dead?`Shelled to rubble. Park a Construction Rover on the capture pad to rebuild ($${M.rebuildCost}, ${M.rebuildTime} s).`:`Manned decks ${man}/${posts}${hu&&hu.alive?` · Hub ${Math.ceil(hu.hp)}/${hu.maxHp} HP`:''}.`}</div>`+
+        `<div style="margin-top:4px;color:var(--dim)"><b>Control:</b> Must remain actively manned to hold — vacating flips it back to neutral. Excluded from Zones Held &amp; win conditions.</div>`+
+        `</div>`;
+      hint='Move infantry inside to claim and man its fighting decks; vacating reverts it to neutral.';
+    }
   }
   const full=tabSig+'#'+sig;
   if(full!==cardSig){cardSig=full;
@@ -10294,13 +10330,14 @@ function refreshHUD(){
   const P=G.factions[ME];
   $('#sMoney').innerHTML=G.horde?`$${Math.floor(P.money)}<em>+${G.hordePayOf(P).money} a round</em>`:`$${Math.floor(P.money)}<em>+${(G.carrierMode?G.BALANCE.carrier.income:(P.income||0)/G.BALANCE.economy.incomeDiv).toFixed(1)}/s</em>`;
   $('#sHr').innerHTML=G.horde?`${Math.floor(P.hr)}<em>+${G.hordePayOf(P).mp} a round</em>`:`${Math.floor(P.hr)}<em>+${((P.hrInc||0)/G.BALANCE.economy.manpowerDiv*60).toFixed(0)}/min</em>`;
-  const mine=G.zones.filter(z=>z.owner===ME).length;
+  const majorZones=G.zones.filter(z=>!z.farm);
+  const mine=majorZones.filter(z=>z.owner===ME).length;
   // on a team the counter shows the whole team's zones (your own share after it)
-  const teamZ=G.mode==='teams'&&G.factions.some((f,i)=>i!==ME&&G.allied(i,ME))?G.zones.filter(z=>z.owner!=null&&G.allied(z.owner,ME)).length:null;
+  const teamZ=G.mode==='teams'&&G.factions.some((f,i)=>i!==ME&&G.allied(i,ME))?majorZones.filter(z=>z.owner!=null&&G.allied(z.owner,ME)).length:null;
   $('#sZones').previousElementSibling.textContent=teamZ!=null&&G.winRule!=='hq'?'Team zones':'Zones held';
   if(G.horde){$('#sZones').previousElementSibling.textContent='Bases standing';$('#sZones').innerHTML=`${teamZ!=null?teamZ:mine}<span style="color:var(--dim);font-size:12px"> · hold your HQ</span>`;}
-  else if(teamZ!=null&&G.winRule!=='hq'){$('#sZones').innerHTML=`${teamZ}<span style="color:var(--dim);font-size:12px"> / ${G.zones.length} team · you ${mine}</span>`;}
-  else $('#sZones').innerHTML=G.winRule==='hq'?`${mine}<span style="color:var(--dim);font-size:12px"> · take the enemy fortress</span>`:`${mine}<span style="color:var(--dim);font-size:12px"> / ${G.zones.filter(z=>!(z.farm&&z.farm.dead)).length} to win</span>`;
+  else if(teamZ!=null&&G.winRule!=='hq'){$('#sZones').innerHTML=`${teamZ}<span style="color:var(--dim);font-size:12px"> / ${majorZones.length} team · you ${mine}</span>`;}
+  else $('#sZones').innerHTML=G.winRule==='hq'?`${mine}<span style="color:var(--dim);font-size:12px"> · take the enemy fortress</span>`:`${mine}<span style="color:var(--dim);font-size:12px"> / ${majorZones.length} to win</span>`;
   if(G.carrierMode){const E=(G.ships||[]).find(S=>S.alive&&!G.allied(S.players[0],ME)),b=E?Math.min(100,Math.round(E.breach/G.BALANCE.carrier.breachNeed*100)):100;
     $('#sZones').previousElementSibling.textContent='Enemy breach';$('#sZones').innerHTML=E?`${b}%<span style="color:var(--dim);font-size:12px"> ${E.exposed?'· reactor exposed':'· reactor sealed'}</span>`:'<span style="font-size:13px">enemy carrier destroyed</span>';}
   if(G.rush){const R=G.rush,n=R.sectors.length;$('#sZones').previousElementSibling.textContent='Sectors taken';$('#sZones').innerHTML=`${Math.min(R.sector,n)}<span style="color:var(--dim);font-size:12px"> / ${n} · ${G.allied(ME,R.att)?'attack':'defend'}</span>`;}
@@ -10310,7 +10347,7 @@ function refreshHUD(){
     $('#bRallyG').setAttribute('aria-pressed',String(armed==='rally'));
      {const rb=$('#bRelay');rb.hidden=!(G.relays&&G.relays.length);if(!rb.hidden){const held=G.relayHeld(ME),nx=G.relayNext(ME);$('#rlyT').textContent=!held?'not held':nx>0?fmtT(nx):'ready';rb.classList.toggle('ready',held&&nx<=0);rb.setAttribute('aria-pressed',String(armed==='relay'));}}$('#bRallyGx').disabled=!G.factions[ME].rally;}
   facList.innerHTML=G.factions.filter(f=>!f.locals).map(f=>{
-    const zc=G.zones.filter(z=>z.owner===f.id).length,uc=G.unitCount(f.id);
+    const zc=majorZones.filter(z=>z.owner===f.id).length,uc=G.unitCount(f.id);
     let sub;
     const tag=G.mode==='teams'?`<span class="team">T${f.team}</span>`:'';
     if(f.player)sub=`${tag}<span>${f.kills} kills · ${f.losses} lost</span>`;
@@ -11281,6 +11318,12 @@ function drawOverlay(){
   const ZF=sectorFade();octx.globalAlpha=1-ZF;
   if(ZF<.99)for(const z of G.zones){
     const p=proj(z.x,z.y+8.5,z.z);if(!p.ok||p.x<-90||p.x>VW+90||p.y<-40||p.y>VH+40)continue;
+    if(z.farm){   // (27.30) Tactical POI: no permanent settlement nameplate; only show compact capture progress bar while capturing
+      if(z.cap.p>0){const bw=104,k=Math.min(1,z.cap.p/100);octx.fillStyle='rgba(16,18,13,.86)';octx.fillRect(p.x-bw/2,p.y-7,bw,13);
+        octx.fillStyle=facCss(z.cap.f);octx.fillRect(p.x-bw/2+1,p.y-6,(bw-2)*k,11);
+        octx.font='700 9.5px "Chakra Petch", sans-serif';octx.fillStyle='#fff';octx.fillText(`CAPTURING ${Math.floor(k*100)}%`,p.x,p.y+3);}
+      continue;
+    }
     const col=facCss(z.owner),own=z.owner!==null,cap=z.cap.p>0,BH=cap?33:21;
     octx.font='600 13.5px "Chakra Petch", sans-serif';
     const name=(z.port?'⚓ ':z.type==='airbase'?'✈︎ ':'')+z.name.toUpperCase(),tw=octx.measureText(name).width,w=tw+20+(own?14:0);

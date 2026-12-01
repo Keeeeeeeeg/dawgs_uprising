@@ -5604,6 +5604,7 @@ function createGame(opts){
         if(z.owner!==null&&allied(f,z.owner)){own+=c[f];continue;}
         const t=F[f].team,e=hostTeams.get(t)||{n:0,f:f,bn:0};e.n+=c[f];if(c[f]>e.bn){e.bn=c[f];e.f=f;}hostTeams.set(t,e);}
       const locB=z.owner===null&&(z.locN>0||!!(z.farm&&z.farm.dead));z.locBlock=locB;   // (27.11) the Locals still stand: nobody takes it yet
+      if(z.farm&&!z.farm.dead&&z.owner!==null&&own===0){const old=z.owner;z.owner=null;z.cap={f:null,p:0};const hu=z.farm.hubU;z.farm.hubU=null;if(hu)hu.alive=false;farmGate(z);emit('zone',z,old,null);}   // (27.30) Ring Farms flip neutral when vacated
       z.contested=hostTeams.size>0&&(own>0||hostTeams.size>1||locB);
       if(hostTeams.size)z.threatT=G.time;
       z.capOdds=hostTeams.size===1?[[...hostTeams.values()][0].n,own]:null;
@@ -6597,8 +6598,8 @@ function createGame(opts){
     if(H>1){   // multiplayer: a player whose HQ falls is out; the game ends when one team holds every zone
       for(let h=0;h<H;h++){if(F[h].out)continue;const hq=G.zones[G.homes[h]];if(hq.owner!==h){F[h].out=true;emit('eliminated',h,hq);}}
       const o=G.zones[0].owner;
-      if(o!==null&&G.zones.every(z=>z.farm&&z.farm.dead||z.owner!==null&&allied(z.owner,o))){const team=F[o].team;
-        G.over={team,reason:`${F.filter(f=>f.team===team).map(f=>f.name).join(', ')} ${F.filter(f=>f.team===team).length>1?'hold':'holds'} all ${G.zones.length} zones of ${mapDef.name}.`};emit('end',G.over);}
+      if(o!==null&&G.zones.every(z=>z.farm||z.owner!==null&&allied(z.owner,o))){const team=F[o].team;
+        G.over={team,reason:`${F.filter(f=>f.team===team).map(f=>f.name).join(', ')} ${F.filter(f=>f.team===team).length>1?'hold':'holds'} all ${G.zones.filter(z=>!z.farm).length} zones of ${mapDef.name}.`};emit('end',G.over);}
       return;
     }
     const home=G.zones[G.home];
@@ -6609,8 +6610,8 @@ function createGame(opts){
         {G.over={win:true,reason:`The enemy fortress has fallen. ${mapDef.name} is yours.`};emit('end',G.over);}
       return;
     }
-    if(G.zones.every(z=>z.farm&&z.farm.dead||z.owner!==null&&allied(z.owner,0))){
-      G.over={win:true,reason:mode==='teams'?`Your team holds all ${G.zones.length} zones of ${mapDef.name}.`:`Every one of ${mapDef.name}'s ${G.zones.length} zones flies Militia green.`};emit('end',G.over);}
+    if(G.zones.every(z=>z.farm||z.owner!==null&&allied(z.owner,0))){
+      G.over={win:true,reason:mode==='teams'?`Your team holds all ${G.zones.filter(z=>!z.farm).length} zones of ${mapDef.name}.`:`Every one of ${mapDef.name}'s ${G.zones.filter(z=>!z.farm).length} zones flies Militia green.`};emit('end',G.over);}
   }
 
   if(LF>=0)localsInit();   // (27.12) late in the build: manning the walls needs the movement and wall code ready
