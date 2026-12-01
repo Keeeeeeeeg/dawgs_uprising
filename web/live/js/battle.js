@@ -4493,7 +4493,7 @@ function rigsTick(now,dt){dt=Math.min(.1,dt||.016);
   for(const [key,R] of RIGS){const z=R.z;if(z.air&&R.k<G.apronStands(z))continue;for(const g of [R.fb,R.dock,R.cart])scene.remove(g);RIGS.delete(key);}}
 function zoneDecor(z){const v=zoneVis[z.id];if(!v)return;const L=z.owner===null?1:(z.drill||1),H=z.owner!==null&&z.hosp?(z.hosp===true?1:z.hosp|0):0,SI=z.owner!==null&&!!z.silo,key=L+'|'+H+'|'+SI+'|'+(z.owner!==null&&z.air?G.apronStands(z):0);   // new apron stands get their markings
   v.scaf.visible=false;if(v.lvl===key)return;v.lvl=key;
-  const d=v.decor;while(d.children.length)d.remove(d.children[0]);const y=z.y,R=z.r+.9,gold=mat(0xd9ad2b,90),gate=z.gate||0;v.silo=null;
+  const d=v.decor;while(d.children.length)d.remove(d.children[0]);if(z.type==='farm'||z.farm)return;const y=z.y,R=z.r+.9,gold=mat(0xd9ad2b,90),gate=z.gate||0;v.silo=null;
   if(v.wall&&!v.wall.light){walledDecor(z,v,L,H,SI,d,y);return;}
   if(v.wall&&v.wall.light){lightDecor(z,v,L,H,d,y);return;}
   if(SI){   // ICBM silo: a concrete collar with hazard stripes, two blast doors on hinges, a dark shaft with the missile inside
@@ -4506,10 +4506,7 @@ function zoneDecor(z){const v=zoneVis[z.id];if(!v)return;const L=z.owner===null?
     v.silo={q,doors,ms,anim:null};}
   if(L>=2){
     for(let k=0;k<4;k++){const a=k/4*6.283+.785+gate,x=Math.cos(a)*R,zz=Math.sin(a)*R;
-      add(d,Cy(.07,4.2,6),M.metal,x,y+2.1,zz);add(d,B(.05,1.5,.9),v.beaconMat,x,y+3.3,zz+.45,0,-a,0);
-      const b=a+.39,bx=Math.cos(b)*R,bz=Math.sin(b)*R;add(d,Cy(.1,3.4,6),M.dark,bx,y+1.7,bz);add(d,B(.5,.3,.3),M.metal,bx,y+3.4,bz,0,-b,0);add(d,B(.42,.22,.05),M.glass,bx-Math.cos(b)*.17,y+3.4,bz-Math.sin(b)*.17,0,-b,0);
-      // sandbag breastworks curving round the outside of the ring
-      const a0=a-.28,a1=a+.2,RR=z.r+3.2;sandbagLine(d,Math.cos(a0)*RR,Math.sin(a0)*RR,Math.cos(a1)*RR,Math.sin(a1)*RR,y);}
+      add(d,Cy(.07,4.2,6),M.metal,x,y+2.1,zz);add(d,B(.05,1.5,.9),v.beaconMat,x,y+3.3,zz+.45,0,-a,0);}
     for(const a of [gate+1.9,gate-1.9]){const x=Math.cos(a)*(z.r+4.4),zz=Math.sin(a)*(z.r+4.4);   // two squat bunkers
       add(d,new THREE.CylinderGeometry(1.2,1.5,1.1,8),M.conc,x,y+.55,zz);add(d,new THREE.CylinderGeometry(1.35,1.35,.2,8),M.concDark,x,y+1.2,zz);add(d,B(.9,.18,.12),M.dark,x+Math.cos(a)*1.2,y+.75,zz+Math.sin(a)*1.2,0,-a+HALF,0);}}
   if(L>=3){
@@ -4518,10 +4515,7 @@ function zoneDecor(z){const v=zoneVis[z.id];if(!v)return;const L=z.owner===null?
       add(q,B(.9,.7,4),M.conc,0,3.5,0);add(q,B(.06,.5,1.6),v.beaconMat,.48,3.5,0);}
     for(let k=0;k<4;k++){const a=k/4*6.283+gate+.4,x=Math.cos(a)*(z.r+5.5),zz=Math.sin(a)*(z.r+5.5),q=new THREE.Group();q.position.set(x,y,zz);q.rotation.y=-a;d.add(q);
       add(q,B(2.4,1.8,2.4),M.conc,0,.9,0,0,Math.PI/4,0);add(q,B(2.6,.25,2.6),M.concDark,0,1.9,0,0,Math.PI/4,0);add(q,B(.12,.22,1.3),M.dark,1.7,1.2,0);   // bastion with a gun slit
-      add(q,Cy(.06,2.4,6),M.metal,-.6,3,0);}
-    for(let k=0;k<10;k++){const a=k/10*6.283+gate+.15,x=Math.cos(a)*(z.r+7.4),zz=Math.sin(a)*(z.r+7.4);   // tank-trap hedgehogs
-      if(H&&Math.abs(((a-gate-Math.PI*.5)%6.283+9.425)%6.283-3.1416)<.55)continue;
-      for(const [rx,rz] of [[.6,0],[-.6,.5],[0,-.6]])add(d,B(1.4,.14,.14),M.rust,x,y+.45,zz,rx,k,rz);}}
+      add(q,Cy(.06,2.4,6),M.metal,-.6,3,0);}}
   if(H){const a=gate+Math.PI*.5,x=Math.cos(a)*(z.r+6.2),zz=Math.sin(a)*(z.r+6.2),q=new THREE.Group();q.position.set(x,y,zz);q.rotation.y=-a-HALF;d.add(q);
     hospModel(q,H);}
 }
@@ -5652,7 +5646,7 @@ function fortMods(fam,shape,x,z,th,r){const FB=G.BALANCE.forts,out=[],pick=i=>fa
 {const FB=G.BALANCE.forts;
   const nearRunway=(z,x,zz)=>{const A=z.air;if(!A||!A.a)return false;const L=A.L||0,ux=A.ux||0,uz=A.uz||0,t=Math.max(0,Math.min(L,(x-A.a.x)*ux+(zz-A.a.z)*uz));
     if(Math.hypot(A.a.x+ux*t-x,A.a.z+uz*t-zz)<10)return true;return (A.terms||[]).some(q=>Math.hypot(q.x-x,q.z-zz)<7);};
-  if(FB&&G.fortify)for(const z of G.zones){const want=FB.per[z.type]|0;if(!want||(z.wall&&z.wall.port))continue;   // (27.22) a walled port's walls are its defences: no gabions in its yard
+  if(false&&FB&&G.fortify)for(const z of G.zones){const want=FB.per[z.type]|0;if(!want||(z.wall&&z.wall.port))continue;   // (v27.29, Keegan) decorative blast wall covers & HESCOs around bases removed
     const fam=z.type==='hq'||z.type==='fortress'?'blast':'gab',r=rng(z.id*7919+101),gate=z.gate||0,cands=[],used=[];
     for(let k=0;k<24;k++)cands.push(gate+.13+k/24*Math.PI*2);
     for(let i=cands.length-1;i>0;i--){const j=Math.floor(r()*(i+1)),t=cands[i];cands[i]=cands[j];cands[j]=t;}   // seeded shuffle
@@ -5762,7 +5756,7 @@ const COURT={props:[],drones:[],arms:[],carts:[],crew:[]};
 const SETP={inst:{},lamps:[],gens:[],placed:[]};
 {const BANK={   // (v25.25) twelve richer Blender pieces (kit2.py): fewer, fuller set pieces instead of many small props
     wall:[['k2_flood',5],['k2_gen',4],['k2_fuel',2],['k2_comms',1],['k2_supply',5],['k2_ammo',5],['k2_work',3],['k2_kitchen',1]],
-    outer:[['k2_traps',5],['k2_wreck',2],['k2_flood',2],['k2_fuel',1],['k2_supply',2]]};   // (v25.63) sandbag nests and HESCO lines: replaced by the fortifications
+    outer:[['k2_fuel',1],['k2_supply',2]]};   // (v27.29, Keegan) outer car wrecks, tank traps & floodlights removed
   const PER={hq:[7,3],fortress:[6,4],town:[4,3]},KS=1.1,foot=n=>{const d=MODELS[n].bb;return [d[0]*KS,d[2]*KS,d[3]*KS,d[5]*KS];};
   const draw=(L,r,ban)=>{let tot=0;const C=L.filter(e=>!ban.has(e[0]));for(const e of C)tot+=e[1];let q=r()*tot;for(const e of C){q-=e[1];if(q<=0)return e[0];}return C[0][0];};
   const avoid=[];for(const D of COURT.drones)avoid.push([D.A,D.B]);for(const Cc of COURT.carts)avoid.push([Cc.A,Cc.B]);for(const A of COURT.arms)avoid.push([{x:A.g.position.x,z:A.g.position.z},{x:A.g.position.x,z:A.g.position.z}]);
@@ -7504,10 +7498,8 @@ G.on('crush',(c,u)=>{const m=CRUSH[c.k];if(m)crushPose(m,c,true);if(!quiet&&fxNe
 //  - a leaf-litter decal (Poly Haven forest_floor scan) under every tree, soft-edged, tilted to the slope: woods read as
 //    their own ground instead of the open-field grass, and overlapping decals join into one forest floor
 //  - a dark contact patch at the foot of each trunk (baked-AO look): the trunk meets the ground instead of floating on it
-// (26.15) ENTRENCHMENTS (placeholder kit; the round-4 concept pieces are the target): each trench run is a scanned-dirt floor strip
-// between two sandbag parapets (scanned hessian, two courses, staggered) with timber revetment posts on the inner faces.
-// The sim decides the cover (G.inTrench), this only draws it
-function buildTrenches(){const TR=G.trenches||[];if(!TR.length||MOON)return;const TL=new THREE.TextureLoader();
+// (26.15) ENTRENCHMENTS: disabled pending Blender/Unity redesign per roadmap
+function buildTrenches(){return;const TR=G.trenches||[];if(!TR.length||MOON)return;const TL=new THREE.TextureLoader();
   const bagT=TL.load('env/trench/bag_c.jpg'),flT=TL.load('env/trench/floor_c.jpg');for(const t of [bagT,flT]){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=ANISO;}
   const bagM=new THREE.MeshLambertMaterial({map:bagT,color:DESERT?0xfff0d8:ARCTIC?0xf0f0ea:0xf2e6cc}),postM=new THREE.MeshLambertMaterial({color:0x3a2c1e});
   const flM=new THREE.MeshLambertMaterial({map:flT,color:0x6a5a4a,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
@@ -7553,39 +7545,20 @@ function forestFloor(list){if(!list||!list.length||MOON)return;
     const a=1.1+((i*104729)%100)/100*.7,asp=.65+((i*7727)%100)/100*.7;P.set(x+(((i*31)%7)-3)*.08,y+.07,z+(((i*17)%7)-3)*.08);S.set(a*asp,1,a/asp);m4.compose(P,q,S);aoM.setMatrixAt(i,m4);});
   for(const M of [litM,aoM]){M.receiveShadow=true;M.frustumCulled=false;M.renderOrder=-1.2;scene.add(M);}
   const Z=new THREE.Matrix4().makeScale(0,0,0);G.on('tree',t=>{if(t.id<n&&n===list.length){aoM.setMatrixAt(t.id,Z);aoM.instanceMatrix.needsUpdate=true;}});}   // a felled tree takes its contact patch with it
-// ---------- terrain features: rock outcrops, ruins, wrecks, bunkers ----------
+// ---------- terrain features: natural rocks & town blocks only (legacy flavor junk removed) ----------
 {
   const propRoot=new THREE.Group();scene.add(propRoot);
   for(const p of map.props){
+    if(p.type!=='rocks'&&p.type!=='boulders'&&p.type!=='leanto'&&p.type!=='block'&&p.type!=='tanks'&&p.type!=='yard')continue;
     const g=new THREE.Group();g.position.set(p.x,0,p.z);g.rotation.y=-p.rot;propRoot.add(g);PROP_MESH.set(p,g);const y=p.h-.3,k=Math.floor(p.v*100);
-    if(p.type==='story'){storyProp(g,p,y+.3);continue;}
-    if(p.type==='site'){siteBuild(g,p,y+.3);continue;}
     if(p.type==='rocks'||p.type==='boulders'){
       const n=p.type==='rocks'?6:3;
       for(let i=0;i<n;i++){const r=(p.type==='rocks'?1.4:2.3)+vnoise(i,k)*1.6,a=i*2.1+p.v*3,d=i===0?0:1.6+vnoise(k,i)*2.2;
-        if(ENVRK.ok()){const L=ENVRK.names(),o=new THREE.Mesh(ENVRK.geo(L[(k+i*3)%L.length]),ENVRK.mat());o.position.set(Math.cos(a)*d,y-r*.25,Math.sin(a)*d);o.rotation.set((vnoise(i,k)-.5)*.3,i*2.1+k,(vnoise(k,i)-.5)*.3);o.scale.set(r*2.1,r*(1.5+vnoise(i,i)*.7),r*2.1);g.add(o);continue;}   // (v25.70) scanned rocks
+        if(ENVRK.ok()){const L=ENVRK.names(),o=new THREE.Mesh(ENVRK.geo(L[(k+i*3)%L.length]),ENVRK.mat());o.position.set(Math.cos(a)*d,y-r*.25,Math.sin(a)*d);o.rotation.set((vnoise(i,k)-.5)*.3,i*2.1+k,(vnoise(k,i)-.5)*.3);o.scale.set(r*2.1,r*(1.5+vnoise(i,i)*.7),r*2.1);g.add(o);continue;}
         add(g,new THREE.DodecahedronGeometry(r,0),i%2?M.rockDk:M.rock,Math.cos(a)*d,y+r*.45,Math.sin(a)*d,i,i*2,i*.5).scale.set(1,.7+vnoise(i,i)*.4,1);}
-    }else if(p.type==='ruin'){if(ruinFill(g,p))continue;   // (v25.92) the Blender ruins, once loaded
-      addBox(g,M.house,7,3.2,.5,0,-2.8,y);addBox(g,M.house,.5,4.2,5.5,-3.3,0,y);addBox(g,M.house,3,1.6,.5,1.8,2.8,y);
-      addBox(g,M.concDark,.5,1.2,2,3.4,1.2,y);
-      for(let i=0;i<7;i++)add(g,B(.9+vnoise(i,k),.5,.7),M.house,-1+vnoise(k,i)*4,y+.25,-1+vnoise(i*3,k)*3,0,i,0);
-      add(g,B(3,.2,2.2),M.burnt,.4,y+.35,0,.1,.3,.05);
-    }else if(p.type==='wreck'&&wreckVeh(g,p,y+.3)){   // (26.23, Keegan: anything dead on the map is a real in-game model) a burnt-out vehicle of ours
-    }else if(p.type==='wreck'){
-      add(g,B(4.2,1,2.2),M.burnt,0,y+.75,0,0,0,.06);add(g,B(4.4,.8,.7),M.burnt,0,y+.4,1.3);add(g,B(4.4,.8,.7),M.burnt,0,y+.4,-1.3);
-      add(g,new THREE.CylinderGeometry(.9,1.1,.7,10),M.burnt,-.3,y+1.6,.2,.15,0,.1);add(g,Cy(.12,2.6,6),M.burnt,1.2,y+1.3,.6,0,.5,HALF+.3);
-      add(g,B(.8,.6,.8),M.rust,-2.8,y+.3,1.8,0,.7,0);
-    }else if(p.type==='leanto'||p.type==='block'||p.type==='tanks'||p.type==='yard'){townProp(g,p,y+.3);
-    }else{ // abandoned concrete bunker
-      add(g,new THREE.CylinderGeometry(3,3.6,2.2,8),M.conc,0,y+1.1,0);add(g,new THREE.CylinderGeometry(3.2,3.2,.4,8),M.concDark,0,y+2.4,0);
-      addBox(g,M.dark,2.2,.35,.3,0,3.3,y+1.3);
-      {const c=Math.cos(p.rot),sn=Math.sin(p.rot);for(let k=0;k<6;k++){const lx=-1.5+k*.6,wx=p.x+lx*c+4.6*sn,wz=p.z+lx*sn-4.6*c;ftPut(g,'gab',lx,G.heightAt(wx,wz)-.03,-4.6,0);}}   // (v25.63) a gabion line in front (solid in the sim)
-    }
+    }else if(p.type==='leanto'||p.type==='block'||p.type==='tanks'||p.type==='yard'){townProp(g,p,y+.3);}
   }
-  for(const g of propRoot.children.slice())bakeGroup(g);   // baked one by one, so a prop cleared for a building can be removed
-  for(const p of map.props)if(p.type==='site'){const g=PROP_MESH.get(p);if(g){SITE.list.push({p,g,st:0,rig:g.userData.rig||null});g.userData.rig=null;}}
-  try{crushInit();}catch(e){console.error('[Dawgs] crushables',e);}
-  try{wiresInit();}catch(e){console.error('[Dawgs] wires',e);}
+  for(const g of propRoot.children.slice())bakeGroup(g);
 }
 function facColor(f){return f===null||f===undefined?NEUTRAL:FACTIONS[f].color;}
 function facCss(f){return f===null||f===undefined?'#e9e4d6':FACTIONS[f].css;}
@@ -8311,6 +8284,7 @@ function marker(x,z,col,size){
 function updateMarkers(dt){for(let i=markers.length-1;i>=0;i--){const k=markers[i];k.t+=dt;const s=(k.s0||1)*(1+k.t*2.5);k.m.scale.set(s,s,s);k.m.material.opacity=1-k.t/.6;
   if(k.t>.6){scene.remove(k.m);k.m.geometry.dispose();k.m.material.dispose();markers.splice(i,1);}}}
 const wrecks=[];
+function pushWreck(w){if(!w)return;if(wrecks.length>=6||Math.random()>0.35){scene.remove(w);return;}wrecks.push({m:w,t:0});}
 // (v25.3) the dead lie where they fell, as themselves: the fallen unit's own model at its own size, toppled over. A soldier falls on
 // his back, his face or his side; a Mange creature slumps on its side. They sink away after a while (or when a Mite raises them).
 const bodies=[],BODY_MAX=170;
@@ -8611,7 +8585,7 @@ if(quiet||!goreOn()||!fxNear(t.x,t.z)||!(t.f===ME||G.visibleToPlayer(t.x,t.z)))r
       for(let k=0;k<5;k++){const a=Math.random()*6.283,r=.6+Math.random()*1.6;fx(u.x+Math.cos(a)*r,y+.6+Math.random()*1.5,u.z+Math.sin(a)*r,k%2?0x4a463e:0x2e2c28,1.6+Math.random()*1.4,2.4+Math.random()*1.6,false);}
       scorch(u.x,u.z,3.2);chunks(u.x,y+.8,u.z,u.def.armor==='hvy'?12:8,1.6,true);groundFire(u.x,y+.4,u.z,9+Math.random()*5,1.3);afterFire(u.x,y,u.z,u.def.armor==='hvy'?2.4:1.8,true);
       for(let i=0;i<10;i++)fxv(u.x,y+1.2,u.z,0xffd890,.22,.7+Math.random()*.5,true,(Math.random()-.5)*16,6+Math.random()*10,(Math.random()-.5)*16,18,.4);
-      const w=VKX[u.type]?vkWreck(vkKeyOf(u),u.f):new THREE.Mesh(UGEO[u.type][u.f],wreckMat);w.position.set(u.x,y-(VKX[u.type]?.02:.15),u.z);w.rotation.y=-u.ang+(VKX[u.type]?.05:.3);w.rotation.z=VKX[u.type]?.03:.08;w.castShadow=true;w.scale.multiplyScalar(UNIT_SCALE);scene.add(w);wrecks.push({m:w,t:0});
+      const w=VKX[u.type]?vkWreck(vkKeyOf(u),u.f):new THREE.Mesh(UGEO[u.type][u.f],wreckMat);w.position.set(u.x,y-(VKX[u.type]?.02:.15),u.z);w.rotation.y=-u.ang+(VKX[u.type]?.05:.3);w.rotation.z=VKX[u.type]?.03:.08;w.castShadow=true;w.scale.multiplyScalar(UNIT_SCALE);scene.add(w);pushWreck(w);
     }else{fx(u.x,y+.3,u.z,0x7a6e5c,.7,.9,false);   // a soldier drops: a scuff of dust
       if(u.def.armor==='inf'&&goreOn()&&y>.1){if(EXPLOSIVE.has(u.killWpn)&&fxNear(u.x,u.z))gibBurst(u);else bloodSplat(u.x,u.z,.45+Math.random()*.2);}
       if(u.def.armor==='inf'&&!u._sqLaid&&!G.horde&&y>.05&&!(EXPLOSIVE.has(u.killWpn)&&goreOn())&&UGEO[u.type])layBody(u.type,u.f,u.x,u.z,u.ang,38,u.id,null,fxNear(u.x,u.z));}   // v23.90: a pool of blood; caught in a blast, a light dismemberment
@@ -12179,7 +12153,7 @@ function syncScene(dt){CITY_SIGNS.tick(dt);fbPulseTick(dt);radarGhosts();
   runFalls(dt);runScaffolds();if(CVSHIPS.length)cvFrame(dt);
   // wrecks fade
   bodiesTick(dt);
-  for(let i=wrecks.length-1;i>=0;i--){const w=wrecks[i];w.t+=dt;if(w.t>40){scene.remove(w.m);wrecks.splice(i,1);}else if(Math.random()<dt*1.5&&w.t<12)fx(w.m.position.x,w.m.position.y+1.5,w.m.position.z,0x3a3a36,1.2,2,false);}
+  for(let i=wrecks.length-1;i>=0;i--){const w=wrecks[i];w.t+=dt;if(w.t>15){scene.remove(w.m);wrecks.splice(i,1);}else if(Math.random()<dt*1.5&&w.t<8)fx(w.m.position.x,w.m.position.y+1.5,w.m.position.z,0x3a3a36,1.2,2,false);}
   // capture pulse
   for(const z of G.zones){const v=zoneVis[z.id];if(v.rf)rfTick(z,v.rf,dt,now);
     if(z.cap.p>0){v.capMat.color.setHex(facColor(z.cap.f));v.capMat.opacity=.06+.1*(z.cap.p/100)+.04*Math.sin(now*6);}else v.capMat.opacity=0;

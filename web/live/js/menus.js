@@ -2,10 +2,15 @@
 (function(){
 'use strict';
 // Game version shown on the main menu. Bump it with every update.
-const GAME_VERSION={number:'27.28',name:'Shipyard Walkways',date:'2026-12-01'};
+const GAME_VERSION={number:'27.29',name:'Clean Perimeters',date:'2026-12-01'};
 // CHANGELOG: every editor (person or AI) adds an entry here for each update, newest first, and bumps GAME_VERSION.
 // Put the name of the person who asked for the change in `by` (shown next to the version). Older entries whose author wasn't recorded say 'Unrecorded'.
 const CHANGELOG=[
+  {v:'27.29',by:'Keegan',name:'Clean Perimeters',date:'2026-12-01',changes:[
+    'Cleared legacy map clutter and placeholder props: removed extra perimeter junk around Ring Farms, pre-placed countryside wrecks, ruins, crashed ships, checkpoints, old octagonal bunkers and sandbag trenches (trenches will be redesigned later). Open-map tactical flavor is now focused on Colony Ring Farms and the upcoming Watchtower.',
+    'Cleaned up base perimeters: removed decorative blast wall covers, HESCOs, sandbags, car wrecks, random tank traps and outer floodlights around bases. Base interiors and build-site platforms stay as they are.',
+    'Reduced transient combat vehicle wrecks on the battlefield (capped at 6 active, lower drop rate, faster fade).',
+  ]},
   {v:'27.28',by:'Andrew',name:'Shipyard Walkways',date:'2026-12-01',changes:[
     'The Shipyard is wider: its side walls stand further out, so there is a concrete walkway inside along both sides of the slip; the roof, the cradle arms and the crane reach out to the new walls.',
     'Walled Ports: the front gate is further along the front wall, toward the corner on the harbour side, and the road from the countryside now runs to it.',
