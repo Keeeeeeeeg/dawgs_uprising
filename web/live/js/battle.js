@@ -9394,38 +9394,41 @@ function pingBeacon(x,z,col){if(quiet)return;const m=new THREE.Mesh(BEACON_GEO,n
 function updateBeacons(dt){for(let i=beacons.length-1;i>=0;i--){const b=beacons[i];b.t+=dt;const k=b.t/6;
   if(k>=1){scene.remove(b.m);b.m.material.dispose();beacons.splice(i,1);continue;}
   b.m.material.opacity=.55*(1-k)*(.6+.4*Math.sin(b.t*8));const s=1+Math.sin(b.t*4)*.25;b.m.scale.set(s,1,s);}}
-// (27.30) Helldivers 2-style top-layer minimap icons: dark chamfered backing badge + distinct crisp symbol per classification
+// (27.31) Helldivers 2-style top-layer minimap icons: crisp dark halo + bright faction-colored glyph per classification
 function miniIcon(z,x,y,c=mctx,big=false){
-  const col=z.farm&&z.farm.dead?'#5a564c':facCss(z.owner),s=big?1.35:1;
+  const col=z.farm&&z.farm.dead?'#6a665c':(z.owner===null?'#e8e6dc':facCss(z.owner)),s=big?1.45:1;
   c.save();c.translate(x,y);c.scale(s,s);
   if(z.farm){
-    // Tactical POI: compact diamond badge + crop/ring emblem, visible from start
-    c.fillStyle='#0d100a';c.strokeStyle=col;c.lineWidth=1.5;c.beginPath();
-    c.moveTo(0,-5.5);c.lineTo(5.5,0);c.lineTo(0,5.5);c.lineTo(-5.5,0);c.closePath();c.fill();c.stroke();
-    c.strokeStyle=col;c.lineWidth=1.1;c.beginPath();c.arc(0,0,2.1,0,6.3);c.stroke();
-    c.fillStyle=col;c.fillRect(-.6,-.6,1.2,1.2);
+    // Tactical POI: compact diamond badge + circular ring/hub emblem, visible from start
+    c.fillStyle='rgba(13,16,10,.9)';c.strokeStyle=col;c.lineWidth=1.4;c.beginPath();
+    c.moveTo(0,-5.2);c.lineTo(5.2,0);c.lineTo(0,5.2);c.lineTo(-5.2,0);c.closePath();c.fill();c.stroke();
+    c.strokeStyle=col;c.lineWidth=1.2;c.beginPath();c.arc(0,0,2.2,0,6.3);c.stroke();
+    c.fillStyle=col;c.beginPath();c.arc(0,0,.9,0,6.3);c.fill();
     c.restore();return;
   }
-  const badge=(r)=>{c.fillStyle='#0d100a';c.strokeStyle='#1c2216';c.lineWidth=1.2;c.beginPath();c.arc(0,0,r,0,6.3);c.fill();c.stroke();};
-  c.fillStyle=col;c.strokeStyle='#0d100a';c.lineWidth=1.1;c.lineJoin='round';
+  const drawOut=(lw=3)=>{c.lineJoin='round';c.strokeStyle='#0d100a';c.lineWidth=lw;c.stroke();c.fillStyle=col;c.fill();};
   if(z.type==='hq'){
-    badge(8);c.beginPath();for(let k=0;k<10;k++){const r=k%2?2.8:6.4,a=-Math.PI/2+k*Math.PI/5;c.lineTo(Math.cos(a)*r,Math.sin(a)*r);}c.closePath();c.fill();c.stroke();
+    c.fillStyle='rgba(13,16,10,.92)';c.beginPath();c.arc(0,0,7.6,0,6.3);c.fill();
+    c.beginPath();for(let k=0;k<10;k++){const r=k%2?2.8:6.6,a=-Math.PI/2+k*Math.PI/5;c.lineTo(Math.cos(a)*r,Math.sin(a)*r);}c.closePath();
+    drawOut(1.4);
+    c.fillStyle='#ffffff';c.beginPath();c.arc(0,0,1.1,0,6.3);c.fill();
   }else if(z.type==='fortress'){
-    badge(7.6);c.beginPath();c.moveTo(-4.8,-4.5);c.lineTo(-2.4,-4.5);c.lineTo(-2.4,-3);c.lineTo(-.8,-3);c.lineTo(-.8,-4.5);c.lineTo(.8,-4.5);c.lineTo(.8,-3);c.lineTo(2.4,-3);c.lineTo(2.4,-4.5);c.lineTo(4.8,-4.5);c.lineTo(4.8,0.5);c.quadraticCurveTo(4.8,4.2,0,6.2);c.quadraticCurveTo(-4.8,4.2,-4.8,0.5);c.closePath();c.fill();c.stroke();
+    c.beginPath();c.moveTo(-5.2,-5.2);c.lineTo(-2.6,-5.2);c.lineTo(-2.6,-3.4);c.lineTo(-.9,-3.4);c.lineTo(-.9,-5.2);c.lineTo(.9,-5.2);c.lineTo(.9,-3.4);c.lineTo(2.6,-3.4);c.lineTo(2.6,-5.2);c.lineTo(5.2,-5.2);c.lineTo(5.2,.8);c.quadraticCurveTo(5.2,4.4,0,6.2);c.quadraticCurveTo(-5.2,4.4,-5.2,.8);c.closePath();
+    drawOut(3.2);
+    c.strokeStyle='#0d100a';c.lineWidth=1.1;c.beginPath();c.moveTo(-2.4,-.5);c.lineTo(0,2.0);c.lineTo(2.4,-.5);c.stroke();
   }else if(z.type==='town'){
-    badge(6.8);c.beginPath();
-    if(z.city){c.moveTo(-4.6,4.2);c.lineTo(-4.6,-1);c.lineTo(-2.2,-1);c.lineTo(-2.2,-4.8);c.lineTo(0,-6.2);c.lineTo(2.2,-4.8);c.lineTo(2.2,-2);c.lineTo(4.6,-2);c.lineTo(4.6,4.2);}
-    else{c.moveTo(-4.6,4.2);c.lineTo(-4.6,0);c.lineTo(-2.4,-2.5);c.lineTo(0,0);c.lineTo(0,-3.2);c.lineTo(4.6,-3.2);c.lineTo(4.6,4.2);}
-    c.closePath();c.fill();c.stroke();
+    c.beginPath();
+    if(z.city){c.moveTo(-5.2,4.5);c.lineTo(-5.2,-1.2);c.lineTo(-2.4,-1.2);c.lineTo(-2.4,-4.8);c.lineTo(0,-6.2);c.lineTo(2.4,-4.8);c.lineTo(2.4,-2.2);c.lineTo(5.2,-2.2);c.lineTo(5.2,4.5);}
+    else{c.moveTo(-5.2,4.5);c.lineTo(-5.2,-.4);c.lineTo(-2.4,-3.2);c.lineTo(0,-.4);c.lineTo(0,-4.2);c.lineTo(5.2,-4.2);c.lineTo(5.2,4.5);}
+    c.closePath();drawOut(3.0);
   }else if(z.type==='airbase'){
     const a=z.air?z.air.ang:0;c.rotate(a);
-    c.fillStyle='#0d100a';c.fillRect(-7.5,-3.6,15,7.2);
-    c.fillStyle=col;c.fillRect(-6.4,-1.4,12.8,2.8);
-    c.beginPath();c.moveTo(-1,-4.8);c.lineTo(2.2,0);c.lineTo(-1,4.8);c.lineTo(-.2,0);c.closePath();c.fill();
+    c.beginPath();c.moveTo(6.5,0);c.lineTo(1.2,-1.4);c.lineTo(-1.5,-5.5);c.lineTo(-3.1,-5.5);c.lineTo(-1.6,-1.2);c.lineTo(-5.5,-.9);c.lineTo(-6.2,-2.4);c.lineTo(-7.1,-2.4);c.lineTo(-6.6,0);c.lineTo(-7.1,2.4);c.lineTo(-6.2,2.4);c.lineTo(-5.5,.9);c.lineTo(-1.6,1.2);c.lineTo(-3.1,5.5);c.lineTo(-1.5,5.5);c.lineTo(1.2,1.4);c.closePath();
+    drawOut(3.0);
   }
   c.restore();
-  if(z.port){c.save();c.translate(x+6.2*s,y-6.2*s);c.scale(s,s);c.fillStyle='#e9eef2';c.strokeStyle='#0d100a';c.lineWidth=1.1;c.beginPath();c.arc(0,0,3.6,0,6.3);c.fill();c.stroke();
-    c.strokeStyle='#1d4b5c';c.lineWidth=1;c.beginPath();c.moveTo(0,-2);c.lineTo(0,2.2);c.moveTo(-1.4,-.8);c.lineTo(1.4,-.8);c.moveTo(-2,1);c.quadraticCurveTo(0,3.2,2,1);c.stroke();c.restore();}
+  if(z.port){c.save();c.translate(x+6.4*s,y-5.8*s);c.scale(s,s);c.fillStyle='#edf4f7';c.strokeStyle='#0d100a';c.lineWidth=1.2;c.beginPath();c.arc(0,0,3.5,0,6.3);c.fill();c.stroke();
+    c.strokeStyle='#15485c';c.lineWidth=1.1;c.beginPath();c.moveTo(0,-2);c.lineTo(0,2.2);c.moveTo(-1.4,-.8);c.lineTo(1.4,-.8);c.moveTo(-2,1);c.quadraticCurveTo(0,3.2,2,1);c.stroke();c.restore();}
 }
 function drawMini(){paintMap(mctx,MW,MH,x=>(x-X0)*MK,z=>(z-Z0)*MK,MK,miniBase,false);}
 // draws the strategic map into any canvas: sx/sz map world to pixels, K is pixels per world unit, big = full-screen map extras

@@ -2,10 +2,13 @@
 (function(){
 'use strict';
 // Game version shown on the main menu. Bump it with every update.
-const GAME_VERSION={number:'27.30',name:'Tactical POIs',date:'2026-12-01'};
+const GAME_VERSION={number:'27.31',name:'Map Symbology',date:'2026-12-01'};
 // CHANGELOG: every editor (person or AI) adds an entry here for each update, newest first, and bumps GAME_VERSION.
 // Put the name of the person who asked for the change in `by` (shown next to the version). Older entries whose author wasn't recorded say 'Unrecorded'.
 const CHANGELOG=[
+  {v:'27.31',by:'Keegan',name:'Map Symbology',date:'2026-12-01',changes:[
+    'Fixed and sharpened the top-layer minimap and strategic map icons so HQ stars, Fortress shields, Town skylines, Airbase jets, Port anchors and Tactical POI diamonds all render in crisp faction/neutral colors with tight dark halos.',
+  ]},
   {v:'27.30',by:'Keegan',name:'Tactical POIs',date:'2026-12-01',changes:[
     'Separated Tactical POIs (Colony Ring Farms and upcoming Watchtowers) from Major Settlements: POIs are excluded from Zones Held, victory conditions, Empire base lists, permanent ground capture rings and floating settlement nameplates.',
     'Halo Wars-style POI control: Ring Farms must be actively manned to hold and collect their income and manpower bonus; vacating flips control back to neutral.',
