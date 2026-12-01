@@ -1174,7 +1174,7 @@ body.inmenu #netTag{display:none}
 
 <!-- CODE LAYOUT (v26.39): the game is this page plus its scripts. js/*.js hold the code (sim.js the simulation, battle.js the renderer, input and HUD, menus.js the menus and game lifecycle, models.js the unit models and flags, keys.js the key bindings, assets.js, fx-sheets.js, blastkit.js, menu-backdrop.js); data/*.js hold the packed model data, filled in as DAWGS_FILL(key, data). The code loads through the <script> tags below; the big model data (data/*.js, tex/marine/skint.js, tex/veh/vtex.js, vtex2.js) loads after the menu shows, through the MENU FIRST loader below. Edit the file you need and publish it together with this page. Each ?v= is a fingerprint of its file, so browsers download a file again only when it changed: after editing, run the quick test with --stamp to update them. Keep onerror="dawgsRetry(this)" on the script tags. BEFORE EVERY PUBLISH run the quick test, tools/quick-test.js in this artifact (read it with the Artifact tool, then: node quick-test.js <folder holding index.html, js/ and data/> --stamp; it needs Playwright, about 40 s). It checks every file's syntax, the fingerprints and the changelog, boots the game, waits for the model data, runs a Devtest battle with every unit and fails on any script error. Publish only on PASS. tools/full-test.js is the longer set (10-15 min: every mode, a determinism check for multiplayer, save and resume, a performance limit); it runs on the live game every night. -->
 <script>/* (v26.34) if the host ever refuses a script's ?v= tag, load the same file without it, at the same place in the load order */function dawgsRetry(s){var u=s.getAttribute('src');if(u.indexOf('?')<0||s.dataset.retry)return;document.write('<script data-retry="1" src="'+u.split('?')[0]+'"><\/script>');}</script>
-<script src="js/assets.js?v=a5020fc4" onerror="dawgsRetry(this)"></script>
+<script src="js/assets.js?v=5c0af833" onerror="dawgsRetry(this)"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>/* (v26.39) MENU FIRST: the big model data (about 25 MB) no longer holds up the page. The code loads, the menu shows, and
 these files download behind it as ordinary script tags, run in this order (v26.40). DAWGS_DATA starts with an empty object per key (models.js keeps
@@ -1184,7 +1184,7 @@ window.DAWGS_DATA={};window.DAWGS_FILL=function(k,v){Object.assign(DAWGS_DATA[k]
 window.DAWGS_MERGE=function(t,s){(window.DAWGS_LOAD.log||(window.DAWGS_LOAD.log=[])).push([t,s]);return Object.assign(t,s);};   /* models.js merges through this: replayed in the same order once the data is in */
 (function(){
   var KEYS=["CRANE", "MODELS", "MODELS+ord_bomb", "MODELS+u_sniper", "MODELS+how2", "MODELS+mon2", "MODELS+mwSeg", "MODELS+ctA", "MODELS+ctE", "MODELS+flyHeli", "MODELS+cityRubble0", "MODELS+fnd", "MODELS+stn", "MODELS+u_cas", "MODELS+u_dropship", "MODELS+cvBay", "MODELS+ltank2_hull", "TANK", "HELI3", "MODELS+inf_rifle_lower", "MODELS+inf_flagb_rest", "MODELS+inf_rifle_lower#2", "MODELS+vtol_body", "MODELS+zepBody", "MODELS+zepQHead", "MODELS+htHull", "MODELS+aaTechHull", "MODELS+spgBody", "MODELS+how3", "MODELS+mg_husk", "TRAIN2", "TRUCK2", "SKINM", "HOSP3", "WALLED", "FORT_ADDON", "MODELS+k2_flood", "RADAR"];
-  var FILES=[["data/models-data.js?v=b3ebaa8b", 3668150], ["data/battle-data.js?v=1ab01bd5", 2950237], ["tex/marine/skint.js?v=65b23844", 10146348], ["tex/veh/vtex.js?v=9d323972", 5509661], ["tex/veh/vtex2.js?v=1640bf0d", 6244224], ["tex/locals/locals.js?v=5e22e602", 5540375]];
+  var FILES=[["data/models-data.js?v=b3ebaa8b", 3668150], ["data/battle-data.js?v=1ab01bd5", 2950237], ["tex/marine/skint.js?v=65b23844", 10146348], ["tex/veh/vtex.js?v=9d323972", 5509661], ["tex/veh/vtex2.js?v=e53cdaca", 6664041], ["tex/locals/locals.js?v=5e22e602", 5540375]];
   KEYS.forEach(function(k){DAWGS_DATA[k]={};});
   var L=window.DAWGS_LOAD={ready:false,got:0,total:0,err:null,cbs:[],onp:null,
     when:function(f){if(L.ready)f();else L.cbs.push(f);},
@@ -1203,7 +1203,7 @@ window.DAWGS_MERGE=function(t,s){(window.DAWGS_LOAD.log||(window.DAWGS_LOAD.log=
   if(document.readyState==='loading')addEventListener('DOMContentLoaded',show);
 })();
 </script>
-<script src="js/sim.js?v=740a8f54" onerror="dawgsRetry(this)"></script>
+<script src="js/sim.js?v=6c64848d" onerror="dawgsRetry(this)"></script>
 <script src="js/models.js?v=3fa294d3" onerror="dawgsRetry(this)"></script>
 <script src="anim/bank.js?v=83376c9f" onerror="dawgsRetry(this)"></script>
 <script src="env/wild/wild.js"></script><script src="env/rocks/rocks.js"></script>
@@ -1212,14 +1212,14 @@ window.DAWGS_MERGE=function(t,s){(window.DAWGS_LOAD.log||(window.DAWGS_LOAD.log=
 <script>window.SKINT=window.SKINT||{};</script>
 <script src="js/fx-sheets.js?v=cb81fc0a" onerror="dawgsRetry(this)"></script>
 <script src="js/blastkit.js?v=abf71eb2" onerror="dawgsRetry(this)"></script>
-<script src="js/menu-backdrop.js?v=b5dd4e13" onerror="dawgsRetry(this)"></script>
+<script src="js/menu-backdrop.js?v=d7a615d4" onerror="dawgsRetry(this)"></script>
 <script src="js/keys.js?v=93a104bf" onerror="dawgsRetry(this)"></script>
 <script src="data/spire-data.js?v=abeb80f7" onerror="dawgsRetry(this)"></script>
 <script src="data/airbase-data.js?v=cc64270d" onerror="dawgsRetry(this)"></script>
 <script src="data/farmstead-data.js?v=0ae43e57" onerror="dawgsRetry(this)"></script>
-<script src="data/port-data.js?v=e4612ced" onerror="dawgsRetry(this)"></script>
-<script src="js/battle.js?v=1f769ac7" onerror="dawgsRetry(this)"></script>
+<script src="data/port-data.js?v=97f1ab93" onerror="dawgsRetry(this)"></script>
+<script src="js/battle.js?v=80a8d3cd" onerror="dawgsRetry(this)"></script>
 <script src="js/editor.js?v=61ef0f8c" onerror="dawgsRetry(this)"></script>
-<script src="js/menus.js?v=488955cd" onerror="dawgsRetry(this)"></script>
+<script src="js/menus.js?v=0f336c3a" onerror="dawgsRetry(this)"></script>
 
 </body></html>

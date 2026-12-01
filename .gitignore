@@ -37,3 +37,7 @@ desktop.ini
 .vscode/
 .idea/
 *.swp
+
+# Scratch folder for moving files between Claude sessions and the Unity editor (transfer packs, screenshots,
+# staged scripts). Large and disposable: never commit it.
+_unity_import_tmp/

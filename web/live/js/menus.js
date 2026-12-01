@@ -2,10 +2,40 @@
 (function(){
 'use strict';
 // Game version shown on the main menu. Bump it with every update.
-const GAME_VERSION={number:'27.22',name:'Clear Yards',date:'2026-11-30'};
+const GAME_VERSION={number:'27.28',name:'Shipyard Walkways',date:'2026-12-01'};
 // CHANGELOG: every editor (person or AI) adds an entry here for each update, newest first, and bumps GAME_VERSION.
 // Put the name of the person who asked for the change in `by` (shown next to the version). Older entries whose author wasn't recorded say 'Unrecorded'.
 const CHANGELOG=[
+  {v:'27.28',by:'Andrew',name:'Shipyard Walkways',date:'2026-12-01',changes:[
+    'The Shipyard is wider: its side walls stand further out, so there is a concrete walkway inside along both sides of the slip; the roof, the cradle arms and the crane reach out to the new walls.',
+    'Walled Ports: the front gate is further along the front wall, toward the corner on the harbour side, and the road from the countryside now runs to it.',
+    'The new gunboat sits in every Shipyard\'s slip (an unclaimed port\'s too) instead of the old placeholder hull.',
+  ]},
+  {v:'27.27',by:'Chris',name:'Clear Fields',date:'2026-12-01',changes:[
+    'The old farms are gone now that the ring farms are in: no more farmhouses, barns, silos, windmills and crop fields round the towns, HQs and fortresses (or their desert and snow stand-ins), and no more colony farmstead outposts (hab pods, hydro barns, silos and water reclaimers with their hedges and field walls) out in the countryside. Military posts and roadside stops take their place. The desert\'s oil fields stay.',
+  ]},
+  {v:'27.26',by:'Chris',name:'Ring Farms',date:'2026-12-01',changes:[
+    'Keegan\'s Colony Ring Farm is in the game. Skirmish maps now have walled farm compounds out in the countryside: a large Ring Farm toward the middle of the bigger maps and two to four Small Ring Farms out past the towns. Each one has a fortified outer wall, an irrigation canal, crop fields of wheat and soybeans, a central farm building with grain silos, floodlight towers, a crop-dusting drone, a plough rover and a ground decal that blends into the land. Desert maps get the desert versions.',
+    'They are bases you can capture: walk in through one of the road gates and hold the middle. A Ring Farm pays $8 a tick and 1.2 manpower, a Small Ring Farm $5 and 0.6. Neither has build plots or a garrison of its own.',
+    'Their walls are solid. Troops and vehicles go in and out by the roads only. The south-west gate has a door that drops for the side that holds the farm and stays shut to everyone else.',
+    'Infantry can man the fighting decks on the walls, 9 on a Ring Farm and 6 on a Small Ring Farm, with cover like a fortress (less damage taken, harder to hit, longer range).',
+    'With the Locals on, unclaimed farms are held like any other base, a few more on the large farm than on the small ones.',
+    'A held farm can be shelled to rubble: order an attack on its farm building (troops never pick it as a target on their own, though splash still hurts it). The ruins pay nothing and nobody can take them. Park a Construction Rover on the capture pad beside the farm building to rebuild it for your side ($90 and 18 s for a Ring Farm, $60 and 12 s for a small one, with no enemies inside).',
+    'Roads, railways, trees, rocks and other countryside scenery keep off a farm\'s ground.',
+  ]},
+  {v:'27.25',by:'Chris',name:'Thinner Ranks',date:'2026-11-30',changes:[
+    'About 60% fewer Locals in every base they hold: their garrisons are less than half the size, and their walls are manned at 40% of the posts (spread evenly round the walls) instead of every post. Their gates still shut, and the farther bases are still the tougher ones.',
+  ]},
+  {v:'27.24',by:'Andrew',name:'New Gunboat',date:'2026-11-30',changes:[
+    'New Gunboat, modelled in Blender with detailed textures: twin catamaran bows, an armoured hull with a sponson on each side, three twin-gun turrets (the centre one and one on each sponson; the sponson guns swing round to follow the target as far as their side allows), an octagonal command bridge with orange-lit windows and a radar and antenna mast, cargo hatches either side of a deck channel, and four fusion thrusters glowing at the stern. Worn olive and grey paint with rust, hazard stripes and orange marker lights.',
+    'Shipyards: the gunboat being built sits in the Shipyard\'s slip, and when it is finished it sails out of the slip into the harbour basin (every boat built there sails out). The next hull rises into the slip once the last one is clear.',
+    'The main menu\'s carrier battle has the new gunboats.',
+  ]},
+  {v:'27.23',by:'Andrew',name:'Menu Refresh',date:'2026-11-30',changes:[
+    'Main menu battles on the current look: the carrier battle sails the new sea (rolling waves, whitecaps and the sky mirrored on the water) under a real sky, the desert battle is fought across wind-shaped sand dunes with cacti, scrub and dune grass, and every scene has the textured trees and scanned rocks of the battlefield, with snow-capped rocks and snow-laden pines on the ice.',
+    'New loading-screen art.',
+    'Walled Ports no longer show a capture flag pole in the yard.',
+  ]},
   {v:'27.22',by:'Andrew',name:'Clear Yards',date:'2026-11-30',changes:[
     'Inside a Port\'s walls the yard stays clear: no more fields, farm buildings, rocks, ruins, beach grass, trees, grazing animals or loose gabion walls inside the compound.',
     'The Port basin keeps its piers along one quay only, leaving the other side clear.',

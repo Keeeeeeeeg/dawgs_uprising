@@ -1,4 +1,4 @@
-# Dawgs Uprising: handoff for a new Claude chat (started 2026-11-28; updated 2026-11-30, after 27.22)
+# Dawgs Uprising: handoff for a new Claude chat (started 2026-11-28; updated 2026-12-01, after 27.28)
 
 Written by Claude during long sessions with Andrew. Read this first, then work from the live artifact and this folder.
 The "Recent versions" list below is the history; the sections before it are what a new chat needs to work.
@@ -6,15 +6,15 @@ The "Recent versions" list below is the history; the sections before it are what
 ## Where things are
 - **The live game**: the shared claude.ai artifact https://claude.ai/code/artifact/f19e611d-226f-4d81-b847-d27ca14a589b
   (short link claude.ai/artifact/WqVeoPojxcumQAcHMH8c82). Shared with the org; others (Keegan, Chris, other Claude
-  sessions) also publish to it. Live version at last update: **27.22 "Clear Yards"** (artifact version id 1796071649-c6d3),
-  458 published files + 174 upload-store files.
+  sessions) also publish to it. Live version at last update: **27.28 "Shipyard Walkways"** (artifact version id 1796143752-3932),
+  461 published files + 232 upload-store files (Chris added the Ring Farm models/textures to the store in 27.26).
 - **The repo**: `Keeeeeeeeg/dawgs_uprising` (Keegan's, public), Andrew's clone at `C:\Users\andre\Documents\GitHub\dawgs_uprising`.
   `web\live\` holds a full copy of the published game (+ `_blob\` = the upload store), kept current after every publish (rule
   below); older code snapshots like `web\26.79\` are history. Blender sources are in `blender\veh2\`.
   Andrew commits/pushes with GitHub Desktop. Claude reaches his PC (Windows, "desktop-k6voifl") only through the file bridge:
   list, stage (copy up), commit (write back, with an mtime guard). There is NO shell there: Claude cannot delete, move or rename
   files on his PC; name them for Andrew instead. His PC also runs local MCP servers (Blender, Godot, unity-mcp).
-- **GitHub branches** (as of 2026-11-30): `main` (Andrew's pushes: "more stuff" b94a837 is the latest, in 27.19), `howitzer`
+- **GitHub branches** (as of 2026-11-30): `main` (Andrew's pushes: "more shid" cb8c8e9 is the latest, in 27.23), `howitzer`
   (Keegan's vehicle branch: ad66626 "howitzer v5", in 27.19), `claude/repo-setup` (PR #8, open), `web-pipeline-docs` (PR #1, open),
   and the Godot/Unity port branches `sim-phase1`, `sim-phase2`, `skeleton`, `unity-switch` (untouched since 2026-11-01).
   When Andrew says "pull Keegan's/our changes from GitHub": list the branches, the latest commits on each, and open PRs; compare
@@ -46,7 +46,7 @@ The "Recent versions" list below is the history; the sections before it are what
   are cheap and fine.
 - **Keep the published file count down (Andrew, 2026-11-30).** A version holds at most 511 published files (256 MB). New assets
   go to the upload store (js/assets.js DAWGS_ASSETS); when the count gets tight, remove published files the game no longer loads
-  (27.20 did 53) rather than growing the store. After 27.20: 458 published.
+  (27.20 did 53) rather than growing the store. After 27.20: 458 published; 27.24: 461.
 - **Do not regress** (Andrew asked to keep these intact in every build; merge around them):
   27.15 intersection guards (roadsMeetNear, orphan-stub guard, hub merge at mw*2.15, nearHub 7.5 m, CCW arm sort, monotonic fillets);
   27.16 farmhouse/windmill, road fixes (cleanRoad, smoothRun, U-turn loop drop, Bezier loft) and solid railway ballast;
@@ -135,10 +135,12 @@ The "Recent versions" list below is the history; the sections before it are what
 ## Blender vehicles (the current way to make them)
 Modelled from Andrew's concept sheets as real geometry, small detail baked into the game model's normal map, weathered like
 the Pillbox. Sources in the repo `blender\veh2\`: `vk2lib.py` (kit), `sam2.py` (Heavy AA + shared helpers + `weather()`),
-`rover2.py` (Construction Rover), `flak2.py` (Medium AA), `qaa2.py` (Light AA), `vehcommon.py` (paint copies, wheel, spring, barrel).
+`rover2.py` (Construction Rover), `flak2.py` (Medium AA), `qaa2.py` (Light AA), `boat2.py` (Gunboat), `vehcommon.py` (paint copies, wheel, spring, barrel).
 - Build/look (cloud bpy 5.x, Cycles CPU): `blender/build.py <module>` then `blender/look.py` renders (env MOD, PFX).
 - Bake: `MOD=flak2 AOS=32 python3 veh_bake.py 2048` (~12-20 min; no hidden-face stripping: it caused see-through holes).
   Rover/Heavy AA have their own `rov_bake.py` / `sam_bake.py`. Then weather: `pack/veh_weather.py out <key>` (or rov_/sam_weather).
+  veh_weather.py knobs (env): EP/EPR edge reach, FADE, and (27.24) RK all rust, RP rust blotches, RC rust in corners (defaults = the
+  old look). It re-copies <key>_c.png to <key>_c_clean.png when _c is newer: `touch out/<key>_c_clean.png` before re-weathering.
 - Pack into a site: `blender/pack.py <bake out> <site> <key...>` -> tex/veh/<key>_v_*.jpg/png + tex/veh/vtex2.js;
   unit picture: `blender/thumb.sh <site> <key>` (uses bthumb.py; fix its /home/claude paths). Then a patch like `patches/aa2_patch.py`.
 - Hole check: `blender/holes_render.py` (game model, back faces culled, magenta behind) before publishing.
@@ -329,6 +331,57 @@ see-through holes fixed · 26.79 Construction Rover rebuilt · 26.80 Medium AA (
   Checks: quick test PASS; tests/portcheck2.js (Great Clench, no drawing): countryside instances inside the ports 890 -> 271 (what is
   left: the ports' own kerb lights and supply stacks, units, birds overhead), no map props inside, no errors.
 
+· 27.23 Menu Refresh (menu2723_build.py + menukit_patch.py). (1) GitHub main cb8c8e9 "more shid" (on 1a5448a "port" = 27.22 committed):
+  new loading-screen art tex/ui/loading_outpost.jpg (LFS sha256 87a58f87, loaded as ?v=87a58f87) and no flag pole at walled ports
+  (buildZone: fpg.visible=false). (2) Andrew: "check our main menu animations and update all assets with what we currently have: the
+  water in the carrier battle, the dunes in the sand, the trees, etc." js/menu-backdrop.js now uses the battle's current kit, COPIED
+  out of battle.js by menukit_patch.py at build time (re-run it when those change): TT textured trees (MTT; field: larch/cypress/
+  umbrella/olive/oak + bushes, ice: snowpine; dead trees stay the old trunks; wind clock MTW), scanned rocks (MRK, per-biome tint,
+  snow-capped on the ice) for boulders and rubble, the 27.7 water for the carrier sea (menuSea: Gerstner grid following the camera,
+  hole in the far plane, 1x1 hTex = 12 m deep everywhere, uAmpK .8, a dark plane under it) under the sky pack (MSKY.carrier, the cube
+  also feeds the water's reflection), and the desert: the sim's dune trains in hAt (duneH, lower through the battle lines; DUNE is set
+  per scene), the dune ground map with wind ripples (DUNE_RIPPLE), the game's cacti and scrub, and Blender dune grass (env/wild).
+  Checks: quick test PASS; tests/menuscenes.js renders all five menu scenes (it drives the menu without __dawgsTest, which turns the
+  backdrop off, and reports failed shader links): no shader errors, the same console messages as 27.22.
+
+· 27.24 New Gunboat (gunboat2724_build.py + gunboat_patch.py; model blender\veh2\boat2.py). Andrew: "update the gunboat model to this in
+  blender with detailed texture and geometry. Inside the Port's Shipyard have this model be inside and when one is completed being built
+  have it sail out of the shipyard" (his concept sheet + render of a heavy transport/combat vessel; the sheet's emblem/names left off).
+  Model (11 m, 3.44 m across, waterline z -0.25): catamaran bow outriggers, centre hull with a deck channel and cargo hatches, armoured
+  sponsons each with a twin-gun turret, the centre twin turret on a barbette, casemate + octagonal bridge (lit windows) + comms mast,
+  2 big + 2 small fusion thrusters (glowing cores), side cargo doors, rails, bollards, boot-topping. hi 30k / game 6.3k tris; parts hull,
+  turret, gunL/gunR, tsL/tsR (sponson turrets), gsL1/gsL2/gsR1/gsR2, glass (windows, marker lights, thruster cores: VK_GLASS);
+  hullL/turretL LODs. Bake `MOD=boat2 AOS=32 python3 veh_bake.py 2048` (~10 min), weather `RK=.9 RP=.25 RC=.5 EP=.05 EPR=.065 FADE=.4
+  python3 pack\veh_weather.py out boat`, pack (oneTex: the _vL_ files deleted) -> tex/veh/boat_v_c/_n/_m + VTEX.boat in vtex2.js
+  (and the index.html FILES entry for vtex2.js: hash + size; the quick test's --stamp does NOT do it).
+  battle.js: vkMesh rig.xtur ([part, axis, arc middle, half arc]) + rig.gunTur (barrel -> turret); xturAim follows the main turret's
+  bearing within each arc (slews 2.4 rad/s), xturPick fires the next barrel that can bear; naval kit units now run vkFrame (recoil,
+  far LOD, scorch), tread dust skipped without tracks, rig.noFume (thruster heat shimmer instead of smoke). Shipyard: syBoat puts a
+  static gunboat (owner's colours) in the slip at local z SY_BOAT_Z 2.8 (waterFx .15); syBoatAnim shows it while the yard builds a
+  boat (queue head for that plot, else f.next), the placeholder hull for other types, glow/sparks (userData.syFx) only while busy;
+  hidden while a unit sails out (SY_OUT, set in startEmerge), then the next hull rises over 2.4 s. sim.js: exitSpot gives naval units
+  from a portSy dockyard emerge kind 'sail' (starts recruitQ.syIn 2.66 m in from the plot toward its water point, T = door + dist /
+  (speed x recruitQ.sailK .42)); emergeTick moves it like 'drive' and gives it a speed (wake; 0 on the first tick); unitY skips emergeY
+  for 'sail'. Non-portSy dockyards still float units up at the water point. Menu: the carrier scene's gunboats use mvkMesh('boat').
+  Checks: quick test PASS; tests/gbtest.js (NR=1: Great Clench, Ashwick Docks given to the player, garrison cleared, threat held off):
+  a gunboat emerges 'sail' from inside the slip, eases out at y .15 to the water point in 4.4 s, no errors; tests/gbshot.js shot the
+  boat in the slip (SwiftShader: ~10 min a run; the sim crawls while drawing).
+
+· 27.25-27.28 (Andrew's 27.25 was rebuilt as 27.28 on top of Chris's 27.26 "Ring Farms" / 27.27 "Clear Fields", published in between:
+  his index.html, js/assets.js, battle.js, sim.js, menus.js were taken from the live artifact and sygate_patch.py applied to them).
+  27.28 Shipyard Walkways (sygate2725_build.py + sygate_patch.py). Andrew, from screenshots: (1) "move the sides of the shipyard over so
+  there is concrete space on both sides inside the shipyard": data/port-data.js PORT_KIT.parts.shipyard is reshaped by connected piece
+  (SY_D 2 m): side walls/ribs/panels/lights/side roof/crane legs move out; deck strips, pontoons and back slabs grow outward (inner
+  edge stays on the slip at x 3.75); the roof, lintel and back wall stretch to the walls; the cradle arms and the crane's jib stretch.
+  Outer half-width 6.1 -> 8.1 (x .95 in the world). (2) "Move the gate in the dock yard": walled Ports' front gate at b = +42
+  (BALANCE.walls.port.gateB; 12 m from the halfR corner): sim lane |b-gateB|, makeGate, gate opening, findPath courtyard redirect,
+  siege offsets, portWall gate towers, the street out of the gate; battle: port wall gap and posts, lwGate(gb), breach/dust fx,
+  infCore forecourt, forecourt marks and props, gateWay (road join measured from the gate). (3) "replace this ship with the gunboat
+  model inside the shipyard": syBoat always (unclaimed ports in neutral grey: vkMat falls back to 0x8c9184 for an unknown faction;
+  recoloured when the port changes hands), the placeholder hull never shown, glow/sparks only while busy.
+  Checks: quick test PASS; tests/sgtest.js (NR=1, Great Clench): all four walled ports have the gate at b 42, lane cells open, the old
+  gate cell blocked, the gate unit there, the street from the gate and a country road within .6 m of it, no errors.
+
 ## Open items / ideas
 - Crossway's great wall has one gate; offered more gates. Rover boom reads greyish in snowy light (texture is sand).
 - Strategy agreed in discussion: keep the web game as the gameplay prototype; keep making vehicles in Blender (they port to Unity);
@@ -338,4 +391,7 @@ see-through holes fixed · 26.79 Construction Rover rebuilt · 26.80 Medium AA (
 - GitHub (from 2026-11-28, Andrew's call): Claude pushes its changes itself to a `claude/...` branch of the repo with a pull request for Keegan,
   and copies the same files into Andrew's local clone. Never push raw Sonniss files, keys or private data; keep big bake outputs out.
   The old cloud session could not push (repo not one of its sources): start a session with the repo added as a source to push.
+- Chris's 27.26/27.27 Ring Farm store files are not copied into web\live\_blob (his session's assets).
+- The AA gunboat (aaboat) still uses the old gunboat hull (u_boatHull); the Monitor is unchanged. The gunboat has no unit picture
+  (tex/thumbs/boat.webp): its card draws the live model. Offered: rebuild the AA gunboat on the new hull.
 - Queued requests: none.

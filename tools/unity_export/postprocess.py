@@ -1,0 +1,131 @@
+# Turns a raw map export (export.js) into the files the Unity builders read, matched to the Devtest slice's
+# conventions so every hard-coded id in the builders and Blender scripts keeps meaning the same thing:
+#   - materials that match one of the slice's 99 (same kind, colours, flags and texture pixels) take its id;
+#     the rest get ids from 200 up
+#   - the tree and old-track prototypes are renamed to the slice's keys (DawgsEnvBuilder swaps them for Blender models)
+#   - textures: the game's own image files are copied as they are, canvas textures stay PNG (big opaque ones -> JPG)
+#   - game_data.json: the slice's rules (synced to the web build) with this map's walk grids, zones, factions, zone types
+# usage: python3 postprocess.py <raw dir> <out dir> <web root> <base game_data.json> <orig dir>
+import hashlib, io, json, os, shutil, struct, sys
+import numpy as np
+from PIL import Image
+
+raw, out, web, base_gd, orig = sys.argv[1:6]
+os.makedirs(os.path.join(out, 'Baked'), exist_ok=True)
+J = lambda p: json.load(open(p))
+
+def px_hash(img):
+    im = img.convert('RGBA')
+    return hashlib.sha1(np.asarray(im).tobytes()).hexdigest()[:16] + f'_{im.size[0]}x{im.size[1]}'
+
+# ---------------- the slice's materials, keyed by signature ----------------
+om = J(os.path.join(orig, 'materials.json'))['mats']
+ot = {t['i']: t for t in J(os.path.join(orig, 'textures.json'))['texs']}
+otex_hash = {}
+for i, t in ot.items():
+    p = os.path.join(orig, 'Baked', t['file']) if t.get('file') else None
+    otex_hash[i] = px_hash(Image.open(p)) if p and os.path.exists(p) else None
+
+def sig(m, th):
+    return (m['type'], m['color'], bool(m['vc']), bool(m['transparent']), round(m['opacity'], 2), bool(m['doubleSided']),
+            round(m['alphaTest'], 3), round(m['shininess'], 1), bool(m['additive']), m['emissive'], th(m['tex']), th(m['emap']))
+def sig_loose(m):   # without textures, for canvases that are redrawn with fresh random detail every battle
+    return (m['type'], m['color'], bool(m['vc']), bool(m['transparent']), round(m['opacity'], 2), bool(m['doubleSided']),
+            round(m['alphaTest'], 3), round(m['shininess'], 1), bool(m['additive']), m['emissive'], m['tex'] >= 0, m['emap'] >= 0)
+orig_by_sig, orig_by_loose = {}, {}
+for m in om:
+    orig_by_sig.setdefault(sig(m, lambda i: otex_hash.get(i) if i >= 0 else None), []).append(m['id'])
+    orig_by_loose.setdefault(sig_loose(m), []).append(m['id'])
+
+# ---------------- textures of this map ----------------
+nt = J(os.path.join(raw, 'textures.json'))['texs']
+ntex_hash, tex_out = {}, []
+for t in nt:
+    f = os.path.join(raw, 'Baked', t['file']) if t['file'] else None
+    if not f or not os.path.exists(f): ntex_hash[t['i']] = None; tex_out.append({'i': t['i'], 'name': t['name'], 'wrap': t['wrap'], 'file': ''}); continue
+    im = Image.open(f); ntex_hash[t['i']] = px_hash(im)
+    name = f"t{t['i']}"
+    src = t.get('src'); srcp = os.path.join(web, src.lstrip('/')) if src else None
+    if srcp and os.path.exists(srcp):   # the game's own file: JPG and PNG as they are, anything else (WebP) to PNG
+        b = open(srcp, 'rb').read(8)
+        if b[:2] == b'\xff\xd8': fn = name + '.jpg'; shutil.copy(srcp, os.path.join(out, 'Baked', fn))
+        elif b[:4] == b'\x89PNG': fn = name + '.png'; shutil.copy(srcp, os.path.join(out, 'Baked', fn))
+        else: fn = name + '.png'; Image.open(srcp).save(os.path.join(out, 'Baked', fn), optimize=True)
+    else:
+        rgba = im.convert('RGBA'); a = np.asarray(rgba)[:, :, 3]
+        if im.size[0] * im.size[1] >= 1024 * 1024 and a.min() == 255:
+            fn = name + '.jpg'; rgba.convert('RGB').save(os.path.join(out, 'Baked', fn), quality=90)
+        else:
+            fn = name + '.png'; shutil.copy(f, os.path.join(out, 'Baked', fn))
+    tex_out.append({'i': t['i'], 'name': t['name'], 'wrap': t['wrap'], 'file': fn})
+
+# ---------------- material ids ----------------
+nm = J(os.path.join(raw, 'materials.json'))['mats']
+remap, used, nxt, exact, loose = {}, set(), 200, 0, 0
+for m in nm:
+    cand = [c for c in orig_by_sig.get(sig(m, lambda i: ntex_hash.get(i) if i >= 0 else None), []) if c not in used]
+    if cand: exact += 1
+    else:
+        cand = [c for c in orig_by_loose.get(sig_loose(m), []) if c not in used]
+        if len(cand) == 1: loose += 1
+        else: cand = []
+    if cand: remap[m['id']] = cand[0]; used.add(cand[0])
+    else: remap[m['id']] = nxt; nxt += 1
+mats_out = []
+for m in nm:
+    c = dict(m); c['id'] = remap[m['id']]; mats_out.append(c)
+json.dump({'mats': sorted(mats_out, key=lambda m: m['id'])}, open(os.path.join(out, 'materials.json'), 'w'))
+json.dump({'texs': tex_out}, open(os.path.join(out, 'textures.json'), 'w'))
+
+# ---------------- the mesh bank: new material ids, prototype keys ----------------
+props = {}
+for line in open(os.path.join(orig, 'props.tsv')):
+    k, _, nv, nt_, c, s = line.rstrip('\n').split('\t'); props.setdefault(k, (int(nt_), tuple(float(v) for v in s.split(','))))
+SWAP = ["pE2E60375_9", "p9F903079_9", "pCE1377AE_9", "p8A82B179_9", "p28E78046_9", "p45D5166C_9", "p56080E87_90", "p68DA552E_91"]
+f = open(os.path.join(raw, 'world.bytes'), 'rb').read()
+n = struct.unpack_from('<i', f, 4)[0]; o = 8; ents = []
+for _ in range(n):
+    hl = struct.unpack_from('<i', f, o)[0]; o += 4; h = json.loads(f[o:o + hl]); o += hl
+    bl = struct.unpack_from('<i', f, o)[0]; o += 4; body = f[o:o + bl]; o += bl
+    ents.append([h, body])
+keymap = {}
+for h, body in ents:
+    old = h['mat']; h['mat'] = remap[old]
+    if h['proto']:
+        nk = h['proto'].rsplit('_', 1)[0] + '_' + str(h['mat'])
+        pos = np.frombuffer(body, np.float32, h['nv'] * 3).reshape(-1, 3)
+        size = tuple(pos.max(0) - pos.min(0))
+        for k in SWAP:
+            if k in props and k not in keymap.values():
+                tn, s = props[k]
+                if tn == h['ni'] // 3 and all(abs(a - b) <= 0.02 * max(1.0, b) for a, b in zip(size, s)) and k.endswith('_' + str(h['mat'])):
+                    nk = k; break
+        keymap[h['proto']] = nk; h['proto'] = nk; h['key'] = nk
+    else:
+        h['key'] = f"W_{h['tx']}_{h['tz']}_m{h['mat']}"
+with open(os.path.join(out, 'world.bytes'), 'wb') as w:
+    w.write(b'DWG1'); w.write(struct.pack('<i', len(ents)))
+    for h, body in ents:
+        hj = json.dumps(h, separators=(',', ':')).encode(); w.write(struct.pack('<i', len(hj))); w.write(hj); w.write(struct.pack('<i', len(body))); w.write(body)
+
+inst = J(os.path.join(raw, 'instances.json'))['protos']
+merged = {}
+for p in inst:
+    k = keymap.get(p['key'], p['key'])
+    q = merged.setdefault(k, {'key': k, 'n': 0, 'data': []}); q['n'] += p['n']; q['data'] += [round(v, 4) for v in p['data']]
+json.dump({'protos': list(merged.values())}, open(os.path.join(out, 'instances.json'), 'w'), separators=(',', ':'))
+for fn in ('terrain.json', 'height1025.raw', 'splat1024.raw'): shutil.copy(os.path.join(raw, fn), os.path.join(out, fn))
+
+# ---------------- game data: the rules plus this map ----------------
+gd = J(base_gd); mp = J(os.path.join(raw, 'map.json')); extra = J(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'factions.json'))
+gd['grid'] = mp['grid']; gd['pass'] = mp['pass']; gd['wpass'] = mp['wpass']
+gd['zones'] = mp['zones']
+gd['factions'] = extra['factions']
+have = {z['key'] for z in gd['ztypes']}
+for k, v in extra['ztypes'].items():
+    if k not in have: gd['ztypes'].append({'key': k, 'name': v.get('label', k), 'income': v.get('income', 0), 'mp': v.get('mp', 0)})
+gd['map'] = {'id': mp['id'], 'name': mp['name'], 'maxPlayers': mp['maxPlayers']}
+json.dump(gd, open(os.path.join(out, 'game_data.json'), 'w'), separators=(',', ':'))
+missing = [z['type'] for z in mp['zones'] if z['type'] not in {t['key'] for t in gd['ztypes']}]
+print(json.dumps({'materials': len(nm), 'matched_exact': exact, 'matched_loose': loose, 'new': nxt - 200, 'protos_renamed': sorted(set(keymap.values()) & set(SWAP)),
+                  'textures': len(tex_out), 'zones': len(mp['zones']), 'unknown_zone_types': missing}))

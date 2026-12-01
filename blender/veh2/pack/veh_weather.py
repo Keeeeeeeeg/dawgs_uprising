@@ -60,10 +60,10 @@ vert = 1 - ss(np.abs(on[..., 2]), .3, .7)                                     # 
 # ---- the recipe (as the pillbox's, in linear colour)
 chipM = ss(ep * (.25 + nf), .55, .8) * np.minimum(chips, 1)                 # bare steel chipped along the edges
 rustE = ss(epR * (.1 + nb), .56, .84)                                          # rust eating in from the edges
-rustC = ss(crv * (.3 + nb), .5, .85)                                          # and in the corners
-rustP = ss(nb * (.5 + .5 * nf), .8, .95) * .8                                # blotches out in the open
+rustC = ss(crv * (.3 + nb), .5, .85) * float(os.environ.get('RC', 1))          # and in the corners (RC: how much)
+rustP = ss(nb * (.5 + .5 * nf), .8, .95) * float(os.environ.get('RP', .8))    # blotches out in the open (RP: how much)
 streak = ss(ns, .68, .86) * ss(sp, .4, .7) * vert                             # runs down the walls
-rustM = np.clip(np.maximum.reduce([rustE, rustC, rustP, streak * .9]) * rust, 0, 1)
+rustM = np.clip(np.maximum.reduce([rustE, rustC, rustP, streak * .9]) * rust * float(os.environ.get('RK', 1)), 0, 1)   # (RK: all of it)
 fade = ss(fadeN, .5, .9) * float(os.environ.get('FADE', .5)); dirt = ss(dirtN, .55, .95) * .5
 V = c.max(-1, keepdims=True); lighter = 1.45 * (.2 * V + .8 * c)             # HSV: value x1.45, saturation x.8
 out = mix(fade, c, lighter); out = mix(dirt, out, (.045, .04, .03))
