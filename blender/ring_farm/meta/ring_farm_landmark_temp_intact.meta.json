@@ -31,10 +31,10 @@
     "ground_rgba": "tex/landmark_temp_intact_ground_rgba.png",
     "ground_normal": "tex/landmark_temp_intact_ground_n.png",
     "ground_orm": "tex/landmark_temp_intact_ground_orm.png",
-    "crop_wheat_card_rgba": "tex/crop_wheat_c.png",
-    "crop_wheat_card_normal": "tex/crop_wheat_n.png",
-    "crop_soy_card_rgba": "tex/crop_soy_c.png",
-    "crop_soy_card_normal": "tex/crop_soy_n.png"
+    "crop_wheat_rgba": "tex/crop_wheat_rgba.png",
+    "crop_wheat_normal": "tex/crop_wheat_n.png",
+    "crop_soy_rgba": "tex/crop_soy_rgba.png",
+    "crop_soy_normal": "tex/crop_soy_n.png"
   },
   "dynamic_nodes": {
     "Gate_SW_Door": {
@@ -164,8 +164,8 @@
   },
   "stats": {
     "total_tris": 102164,
-    "glb_bytes": 40749892,
-    "fbx_bytes": 4852220,
+    "glb_bytes": 41624680,
+    "fbx_bytes": 4518540,
     "bake_seconds": 92.92
   }
 }
