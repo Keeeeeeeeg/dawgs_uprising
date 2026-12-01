@@ -1,0 +1,150 @@
+{
+  "tag": "compact_desert_intact",
+  "variant": "compact_desert",
+  "state": "intact",
+  "preset": "B",
+  "biome": "desert",
+  "is_compact": true,
+  "is_rubble": false,
+  "units": "meters",
+  "glb_coordinate_system": "Y-up right-handed (+Y up)",
+  "footprint": {
+    "outer_wall_radius": 19.0,
+    "inner_wall_radius": 8.6,
+    "decal_extent_radius": 29.5,
+    "canal_r0": 8.92,
+    "canal_r1": 9.52,
+    "road_clear_width": 3.8,
+    "roads_deg": [
+      210.0,
+      30.0
+    ]
+  },
+  "textures": {
+    "arch_basecolor": "tex/compact_desert_intact_arch_c.png",
+    "arch_normal": "tex/compact_desert_intact_arch_n.png",
+    "arch_orm": "tex/compact_desert_intact_arch_orm.png",
+    "arch_unity_maskmap": "tex/compact_desert_intact_arch_maskmap.png",
+    "arch_emissive": "tex/compact_desert_intact_arch_e.png",
+    "arch_glow_mask": "tex/compact_desert_intact_arch_mask.png",
+    "ground_rgba": "tex/compact_desert_intact_ground_rgba.png",
+    "ground_normal": "tex/compact_desert_intact_ground_n.png",
+    "ground_orm": "tex/compact_desert_intact_ground_orm.png",
+    "crop_wheat_card_rgba": "tex/crop_wheat_c.png",
+    "crop_wheat_card_normal": "tex/crop_wheat_n.png",
+    "crop_soy_card_rgba": "tex/crop_soy_c.png",
+    "crop_soy_card_normal": "tex/crop_soy_n.png"
+  },
+  "dynamic_nodes": {
+    "Gate_SW_Door": {
+      "origin_yup": [
+        -16.4545,
+        0.0,
+        9.5
+      ],
+      "open_offset_yup": [
+        0.0,
+        -1.85,
+        0.0
+      ],
+      "close_offset_yup": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "Agri_Drone_Air": {
+      "present": true,
+      "origin_yup": [
+        -13.1961,
+        3.5868,
+        -3.9944
+      ],
+      "bob_amplitude_m": 0.16,
+      "hover_orbit_radius_m": 0.35
+    },
+    "Capture_TeamGlow": {
+      "material_name": "MAT_TeamGlow_compact_desert_intact",
+      "tint_property": "_EmissionColor / _BaseColor"
+    }
+  },
+  "sockets_yup": {
+    "capture_pad": [
+      -1.5,
+      0.05,
+      1.9
+    ],
+    "gate_sw": [
+      -16.4545,
+      0.0,
+      9.5
+    ],
+    "rover": [
+      1.2376,
+      0.0,
+      14.146
+    ],
+    "drone_air": [
+      -13.1961,
+      3.5868,
+      -3.9944
+    ],
+    "outer_nests": [
+      [
+        18.8384,
+        0.65,
+        -0.6602
+      ],
+      [
+        18.8271,
+        0.65,
+        -0.9298
+      ],
+      [
+        18.7918,
+        0.65,
+        -1.4799
+      ],
+      [
+        18.7671,
+        0.65,
+        -1.766
+      ]
+    ],
+    "inner_nests": [
+      [
+        8.4429,
+        0.28,
+        -0.3474
+      ],
+      [
+        8.4111,
+        0.28,
+        -0.8096
+      ]
+    ],
+    "floodlights": [
+      [
+        20.1452,
+        6.8,
+        -0.4419
+      ],
+      [
+        20.1177,
+        6.8,
+        -1.1411
+      ],
+      [
+        20.0343,
+        6.8,
+        -2.1565
+      ]
+    ]
+  },
+  "stats": {
+    "total_tris": 58368,
+    "glb_bytes": 33444992,
+    "fbx_bytes": 2736300,
+    "bake_seconds": 74.1
+  }
+}
