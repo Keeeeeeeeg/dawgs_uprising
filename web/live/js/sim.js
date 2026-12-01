@@ -1547,10 +1547,11 @@ function isthmusMap(n,nw){
   // into the Southmere (the east side is its half-turn), about 45 m in from the edge: each crest a little off the line and of its own
   // height, peaks where they meet, short spurs running in. Too high and steep to cross. Two low hills in the middle.
   const ridges=[{a:[-170,250],b:[-95,300],w:16,h:6},{a:[-700,95],b:[-640,45],w:14,h:6}];
-  {const rg=mulberry32(4401),R=(a,b)=>a+rg()*(b-a),P=[[-1055,-330],[-1055,755],[-180,755]];
+  {const rg=mulberry32(4401),R=(a,b)=>a+rg()*(b-a),P=[[-1025,-310],[-1025,725],[-210,725]];
     for(let s=0;s<P.length-1;s++){const [ax,az]=P[s],[bx,bz]=P[s+1],L=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/L,uz=(bz-az)/L,ix=uz,iz=-ux,N=Math.round(L/75);   // (ix,iz): inland
       let pv=null;for(let i=0;i<=N;i++){const t=i/N*L,o=i===0||i===N?0:R(-12,18),p=[Math.round(ax+ux*t+ix*o),Math.round(az+uz*t+iz*o)];
-        if(pv)ridges.push({a:pv,b:p,w:Math.round(R(34,46)),h:Math.round(R(20,30))});pv=p;
+        if(pv){const endK=(s===0&&i===1)||(s===P.length-2&&i===N)?.38:(s===0&&i===2)||(s===P.length-2&&i===N-1)?.72:1;
+          ridges.push({a:pv,b:p,w:Math.round(R(44,58)),h:Math.round(R(20,28)*endK)});}pv=p;
         if(i>0&&i<N&&i%2){const l=R(30,55),q=R(-.6,.6),dx=ix*Math.cos(q)-iz*Math.sin(q),dz=ix*Math.sin(q)+iz*Math.cos(q);
           ridges.push({a:p,b:[Math.round(p[0]+dx*l),Math.round(p[1]+dz*l)],w:Math.round(R(22,28)),h:Math.round(R(10,16))});}}}}
   const forests=[{x:-900,z:420,r:40},{x:-640,z:640,r:40},{x:-420,z:60,r:50},{x:-210,z:130,r:45},{x:-660,z:290,r:38}];
@@ -1580,7 +1581,7 @@ function isthmusMap(n,nw){
   const m=sectorMap({id:'isthmus',name:'Great Clench',W:2200,H:1600,palette:'earth',
     desc:'Two to eight armies, one side against the other, on a huge map ringed by mountains. The Northmere and the Southmere open to the ocean and leave a broad isthmus of grassland between the snowy homelands; four docks give each side a port on both seas, and Crossway, the city, holds the middle. More armies, more bases.',
     blobs,carves:cv.concat(cv.map(TB)),channels:ch.concat(ch.map(TS)),ridges:ridges.concat(ridges.map(TS)),forests:forests.concat(forests.map(TB)),biomes,
-    isles:[{x:-560,z:-470,rx:46,rz:32},{x:560,z:470,rx:46,rz:32}],sectors,cities:['Crossway'],bigWalls:['Crossway'],railWater:8,navy:14,large:true});
+    isles:[{x:-560,z:-470,rx:46,rz:32},{x:560,z:470,rx:46,rz:32}],sectors,cities:['Crossway'],bigWalls:['Crossway'],railWater:8,navy:14,large:true,borderTaper:58});
   m.maxPlayers=8;m.perN=isthmusMap;m.nw=nw;convertMap(m);return m;}
 // (v25.0) Starfall: the horde-mode battlefield, where the star came down. The great crater (the Fall) lies in the north; south of
 // it lie what each army left there: the Iron Covenant's ring of obelisks and its altar on the crater rim (v25.3: the Covenant did not
@@ -1766,17 +1767,23 @@ function buildMap(seed){
   const ZONES_DEF=MAP.zonesFinal,BLOBS=MAP.blobs,CARVES=MAP.carves,RIDGES=MAP.ridges,NECKS=MAP.necks,SX=MAP.ns[0],SZ=MAP.ns[1],CHANNELS=MAP.channels||[],SPANS=MAP.spans||[],ISLES=MAP.isles||[];
   const zblobs=ZONES_DEF.map(z=>({x:z[2],z:z[3],rx:ZTYPES[z[1]].r+7,rz:ZTYPES[z[1]].r+7}));
   const RIB=RIDGES.map(r=>[Math.min(r.a[0],r.b[0])-r.w,Math.max(r.a[0],r.b[0])+r.w,Math.min(r.a[1],r.b[1])-r.w,Math.max(r.a[1],r.b[1])+r.w]);   // (v26.71) each ridge's box
-  const CHB=CHANNELS.map(c=>[Math.min(c.a[0],c.b[0])-c.w,Math.max(c.a[0],c.b[0])+c.w,Math.min(c.a[1],c.b[1])-c.w,Math.max(c.a[1],c.b[1])+c.w]);   // (v26.62) each channel's box
+  const cf=MAP.borderTaper?26:0,CHB=CHANNELS.map(c=>[Math.min(c.a[0],c.b[0])-c.w-cf,Math.max(c.a[0],c.b[0])+c.w+cf,Math.min(c.a[1],c.b[1])-c.w-cf,Math.max(c.a[1],c.b[1])+c.w+cf]);   // (v26.62) each channel's box
   function land(x,z){
     let L=-2;
     for(const b of BLOBS){const dx=(x-b.x)/b.rx,dz=(z-b.z)/b.rz;if(1-Math.abs(dx)<=L||1-Math.abs(dz)<=L)continue;const v=1-Math.hypot(dx,dz);if(v>L)L=v;}   // ((v26.62) skip a blob that can't beat L: same result, faster)
     for(const b of zblobs){const dx=(x-b.x)/b.rx,dz=(z-b.z)/b.rz;if((1-Math.abs(dx))*0.6<=L||(1-Math.abs(dz))*0.6<=L)continue;const v=(1-Math.hypot(dx,dz))*0.6;if(v>L)L=v;}
     L+=(fbm(n1,x/SX*.045+3,z/SZ*.045+9)-.5)*.32;
-    for(const c of CARVES){if(Math.abs(x-c.x)>=c.r||Math.abs(z-c.z)>=c.r)continue;const d=Math.hypot(x-c.x,z-c.z);if(d<c.r)L=Math.min(L,-(1-d/c.r)*.6-.05);}
-    for(let q=0;q<CHANNELS.length;q++){const c=CHANNELS[q],B=CHB[q];if(x<B[0]||x>B[1]||z<B[2]||z>B[3])continue;const d=segDist(x,z,c.a[0],c.a[1],c.b[0],c.b[1]);if(d<c.w)L=Math.min(L,-(1-d/c.w)*.6-.05);}
+    for(const c of CARVES){if(Math.abs(x-c.x)>=c.r+cf||Math.abs(z-c.z)>=c.r+cf)continue;const d=Math.hypot(x-c.x,z-c.z);
+      if(cf){if(d<c.r+cf){const t=smooth(c.r+cf,c.r,d),v=d<c.r?-(1-d/c.r)*.6-.05:-.05;L=Math.min(L,L*(1-t)+v*t);}}
+      else if(d<c.r)L=Math.min(L,-(1-d/c.r)*.6-.05);}
+    for(let q=0;q<CHANNELS.length;q++){const c=CHANNELS[q],B=CHB[q];if(x<B[0]||x>B[1]||z<B[2]||z>B[3])continue;const d=segDist(x,z,c.a[0],c.a[1],c.b[0],c.b[1]);
+      if(cf){if(d<c.w+cf){const t=smooth(c.w+cf,c.w,d),v=d<c.w?-(1-d/c.w)*.6-.05:-.05;L=Math.min(L,L*(1-t)+v*t);}}
+      else if(d<c.w)L=Math.min(L,-(1-d/c.w)*.6-.05);}
     for(const b of ISLES){const v=1-Math.hypot((x-b.x)/b.rx,(z-b.z)/b.rz)+(fbm(n1,x/SX*.045+3,z/SZ*.045+9)-.5)*.16;if(v>L)L=v;}   // islands rise out of the carved water
     for(const NECK of NECKS){const nv=1-segDist(x,z,NECK.a[0],NECK.a[1],NECK.b[0],NECK.b[1])/NECK.w; if(nv*0.5>L)L=nv*0.5;}
-    const ex=Math.min(x-X0,X0+WORLD_W-x,z-Z0,Z0+WORLD_H-z); L-=Math.max(0,(8-ex)/8);
+    const ex=Math.min(x-X0,X0+WORLD_W-x,z-Z0,Z0+WORLD_H-z);
+    if(MAP.borderTaper){const bt=MAP.borderTaper+(fbm(n1,x*.015+11,z*.015-7)-.5)*22;if(ex<bt)L-=smooth(bt,6,ex)*1.25;}
+    else L-=Math.max(0,(8-ex)/8);
     return L;
   }
   // ---- (v26.68) BIOME LANDFORMS: the ground takes the shape of its biome. Desert: trains of dunes across the prevailing wind
@@ -1817,7 +1824,10 @@ function buildMap(seed){
     else{
       const k=Math.min(1,L*4);
       h=0.5+Math.min(L,.55)*5+(fbm(n2,x*.05,z*.05)-.45)*5*k;
-      for(let q=0;q<RIDGES.length;q++){const r=RIDGES[q],B=RIB[q];if(x<B[0]||x>B[1]||z<B[2]||z>B[3])continue;const d=segDist(x,z,r.a[0],r.a[1],r.b[0],r.b[1]);if(d<r.w)h+=r.h*Math.pow(1-d/r.w,1.3)*(.75+.5*fbm(n3,x*.1,z*.1))*k;}   // ((v26.71) ridges near the point only: same result)
+      if(MAP.borderTaper){const kR=Math.pow(smooth(0,.42,L),1.35);let rMax=0;
+        for(let q=0;q<RIDGES.length;q++){const r=RIDGES[q],B=RIB[q];if(x<B[0]||x>B[1]||z<B[2]||z>B[3])continue;const d=segDist(x,z,r.a[0],r.a[1],r.b[0],r.b[1]);if(d<r.w){const rh=r.h*Math.pow(1-d/r.w,1.3)*(.75+.5*fbm(n3,x*.1,z*.1))*kR;if(rh>rMax)rMax=rh;}}
+        h+=rMax;}
+      else for(let q=0;q<RIDGES.length;q++){const r=RIDGES[q],B=RIB[q];if(x<B[0]||x>B[1]||z<B[2]||z>B[3])continue;const d=segDist(x,z,r.a[0],r.a[1],r.b[0],r.b[1]);if(d<r.w)h+=r.h*Math.pow(1-d/r.w,1.3)*(.75+.5*fbm(n3,x*.1,z*.1))*k;}   // ((v26.71) ridges near the point only: same result)
       if(LF_ON)h+=lfSoft(x,z,k,h);
     }
     return h;
@@ -1974,7 +1984,10 @@ function buildMap(seed){
     const NP=CP.length/2,CW=new Float32Array(NP),CH=new Float32Array(NP),CN=new Float32Array(NP*2),Sb=(x,z)=>{const fi=Math.max(0,Math.min(VW-1.001,(x-X0)/CELL)),fj=Math.max(0,Math.min(VH-1.001,(z-Z0)/CELL)),i=Math.floor(fi),j=Math.floor(fj),u=fi-i,w=fj-j;
       return (S[j*VW+i]*(1-u)+S[j*VW+i+1]*u)*(1-w)+(S[(j+1)*VW+i]*(1-u)+S[(j+1)*VW+i+1]*u)*w;},Hb=(x,z)=>{const i=Math.max(0,Math.min(VW-1,Math.round((x-X0)/CELL))),j=Math.max(0,Math.min(VH-1,Math.round((z-Z0)/CELL)));return hv[j*VW+i];};
     for(let q=0;q<NP;q++){const x=CP[q*2],z=CP[q*2+1];let gx=Sb(x+2.5,z)-Sb(x-2.5,z),gz=Sb(x,z+2.5)-Sb(x,z-2.5);const gl=Math.hypot(gx,gz)||1;gx/=gl;gz/=gl;CN[q*2]=gx;CN[q*2+1]=gz;
-      let H=-9;for(const d of [5,7,9])H=Math.max(H,Hb(x+gx*d,z+gz*d));CH[q]=H;CW[q]=smooth(1.5,2.6,H);}
+      let H=-9;for(const d of [5,7,9])H=Math.max(H,Hb(x+gx*d,z+gz*d));CH[q]=H;
+      let cw=smooth(1.5,2.6,H);
+      if(MAP.borderTaper)cw*=(1-smooth(4.5,9.0,H))*smooth(45,72,Math.min(x-X0,X0+WORLD_W-x,z-Z0,Z0+WORLD_H-z));
+      CW[q]=cw;}
     {const sm2=new Float32Array(NP);for(let q=0;q<NP;q++){const x=CP[q*2],z=CP[q*2+1];let s0=0,n0=0;const bx=Math.floor(x/BS),bz=Math.floor(z/BS);
       for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const b=BK.get((bx+dx)*100003+(bz+dz));if(!b)continue;for(const p of b){if(Math.abs(CP[p]-x)<10&&Math.abs(CP[p+1]-z)<10){s0+=CW[p/2];n0++;}}}sm2[q]=n0?s0/n0:CW[q];}
       CW.set(sm2);}
@@ -1993,7 +2006,7 @@ function buildMap(seed){
       for(let q=0;q<PL.length;q++){const B=PLB[q];if(x<B[0]||x>B[1]||z<B[2]||z>B[3])continue;const L=PL[q];w=Math.max(w,1-smooth(L[4],L[4]+12,segDist(x,z,L[0],L[1],L[2],L[3])));if(w>=1)return 1;}return w;};
     for(let j=0;j<VH;j++)for(let i=0;i<VW;i++){const k=j*VW+i,sd=coastSD[k];if(Math.abs(sd)>=MAXD-.5)continue;const x=X0+i*CELL,z=Z0+j*CELL,h0=hv[k];
       let h;const ni=NI[k],cw=ni>=0?CW[ni]:0;coastK[k]=cw;
-      if(sd>0){const m=smooth(9,24,sd);h=(WL+.075*sd)*(1-m)+h0*m;
+      if(sd>0){const m=smooth(MAP.borderTaper&&h0>3.5?4:9,MAP.borderTaper&&h0>3.5?16:24,sd);h=(WL+.075*sd)*(1-m)+h0*m;
         if(sd>6){const w=lfW(x,z),dd=w[0],aa=w[1],ee=Math.max(0,1-dd-aa),amp=ee*.95+dd*1.3+aa*.7;
           const hump=Math.exp(-Math.pow((sd-14)/4.2,2))+.55*Math.exp(-Math.pow((sd-21)/3.4,2)),brk=smooth(.32,.52,fbm(n4,x*.028+5,z*.028-3,3));
           h+=amp*hump*(.55+.45*fbm(n5,x*.06+2,z*.06,2))*brk*(1-smooth(22,MAXD-.5,sd))*(1-cw);}
@@ -6065,7 +6078,7 @@ function createGame(opts){
     const fac=F[f],def=UTYPES[type],z=G.zones[zid];
     if(!z||z.owner!==f)return 'Pick a base you own to deploy from.';
     if(G.rush&&!rushSupply(z))return `Rush: the defenders deploy only at the front (sector ${rushActive()?rushActive().name:''}) or their HQ.`;
-    if(!canField(z,type)){const lab=(z.port?'Port ':'')+ZTYPES[z.type].label;
+    if(!canField(z,type)){const hasSy=z.type==='town'&&z.plots&&z.plots.some(p=>p.fac&&p.fac.type==='dockyard'),lab=hasSy?'Dockyard':(z.port?'Port ':'')+ZTYPES[z.type].label;
       return `${z.name} is a ${lab}: it can't field ${def.name}s. Available at: ${whereFielded(type)}.`;}
     if(z.contested)return `${z.name} is under attack. Deploy elsewhere.`;
     {const need=facsFor(type);if(need.length&&!need.some(k=>hasFac(z,k)))return `Needs a finished ${need.map(k=>FACILITIES[k].name).join(' or ')} at ${z.name}.`;}

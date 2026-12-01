@@ -311,11 +311,11 @@ function padAdd(p,hx,hz,top){const c=Math.cos(-p.ang-HALF),sn=Math.sin(-p.ang-HA
 function padTop(x,z,h){const L=PADB.get(PADK(Math.floor(x/8),Math.floor(z/8)));if(!L)return h;let best=h;
   for(const P of L){if(P.p.gone)continue;const dx=x-P.x,dz=z-P.z,u=dx*P.c-dz*P.s,v=dx*P.s+dz*P.c,e=Math.max(Math.abs(u)-P.hx,Math.abs(v)-P.hz);if(e>.45)continue;
     const y=e<=0?P.top:P.top+(h-P.top)*(e/.45);if(y>best)best=y;}return best;}
-function groundY(x,z){const h0=G.heightAt(x,z),i=Math.floor(x-X0),j=Math.floor(z-Z0);let h=h0;if(!(i<0||j<0||i>=OVW)){const o=OVL[j*OVW+i];if(o>h0&&o<h0+1.2)h=o;}return PADB.size?padTop(x,z,h):h;}
+function groundY(x,z){const h0=G.heightAt(x,z),i=Math.floor(x-X0),j=Math.floor(z-Z0);let h=h0;if(!(i<0||j<0||i>=OVW)){const o=OVL[j*OVW+i];if(o>h0&&o<h0+3.5)h=o;}return PADB.size?padTop(x,z,h):h;}
 // (v26.88+1, Andrew) where a unit stands: the highest road / overlay surface of the four cells round the point (groundY reads one 1 m
 // cell, so at a road's edge a soldier read the bare ground while the road covered his legs), and the deck of a base's deploy hatch
 function unitGround(x,z){const h0=G.heightAt(x,z),fx=x-X0-.5,fz=z-Z0-.5,i0=Math.floor(fx),j0=Math.floor(fz);let h=h0;
-  for(let dj=0;dj<2;dj++)for(let di=0;di<2;di++){const i=i0+di,j=j0+dj;if(i<0||j<0||i>=OVW)continue;const o=OVL[j*OVW+i];if(o>h0&&o<h0+1.2&&o>h)h=o;}
+  for(let dj=0;dj<2;dj++)for(let di=0;di<2;di++){const i=i0+di,j=j0+dj;if(i<0||j<0||i>=OVW)continue;const o=OVL[j*OVW+i];if(o>h0&&o<h0+3.5&&o>h)h=o;}
   if(PADB.size)h=padTop(x,z,h);
   let HS=null;try{HS=HATCHES;}catch(e){}   // (declared further down: not there yet while the battle is first built)
   if(HS)for(const id in HS){const H=HS[id],p=H.g.position,dx=x-p.x,dz=z-p.z;if(dx>3.1||dx<-3.1||dz>3.1||dz<-3.1)continue;
@@ -324,6 +324,12 @@ function unitGround(x,z){const h0=G.heightAt(x,z),fx=x-X0-.5,fz=z-Z0-.5,i0=Math.
   if(FD)for(const id in FD){const D=FD[id],zn=G.zones[id];if(!zn)continue;const w=D.padW||(D.padW=G.fortW(zn,G.FORT_LAYOUT.pad.x,G.FORT_LAYOUT.pad.z)),dx=x-w.x,dz=z-w.z;if(dx>3.4||dx<-3.4||dz>3.4||dz<-3.4)continue;
     const r=Math.hypot(dx,dz);if(r<3.3){const top=zn.y+(r<2.4?.17:.17-(r-2.4)/.9*.11);if(top>h)h=top;}}
   return h;}
+function unitVisY(u){
+  if(u.def.air||u.def.plane||u.def.naval||u.emerge||u.man||u.ly||u.mountY!=null||u.inBld!=null||u.def.cvsys||u.seaGateOf!=null)return G.unitY(u);
+  let y=Math.max(G.unitY(u),unitGround(u.x,u.z));
+  const m=typeof meshes!=='undefined'&&meshes&&meshes.get(u.id),sq=m&&m.userData&&m.userData.sq;
+  if(sq&&sq.mem)for(const M of sq.mem)if(M.x!=null&&M.g&&M.g.visible){const my=m.position.y+M.g.position.y;if(my>y)y=my;}
+  return y;}
 window.ovlMesh=ovlMesh;window.groundY=groundY;window.unitGround=unitGround;   // used from other blocks (roads, infrastructure, the unit loop)
 if(!MOON){
   const N=GW*GH,V=GW+1,hv=map.hv,cellOf=(x,z)=>Math.max(0,Math.min(GH-1,Math.floor((z-Z0)/CELL)))*GW+Math.max(0,Math.min(GW-1,Math.floor((x-X0)/CELL)));
@@ -3275,9 +3281,121 @@ function xturPick(ud,mi){const R=VKX[ud.vk].rig,n=ud.muz.length;for(let k=0;k<n;
 // (27.24, Andrew) the Shipyard's slip: the gunboat sits in it while one is being built (the placeholder hull for anything else),
 // hides while a finished one sails out (SY_OUT: the unit sailing out of each zone|plot) and the next hull rises once it is clear
 const SY_OUT={},SY_BOAT_Z=2.8;
+// High-quality Blender-baked Shipyard HQ + concrete-edge sliding robotic welding arms
+const SYHQ_G={},SYHQ_M={},SYHQ_T={},SY_NTEX={},SY_TEXV={'shipyard_c.jpg':'8d307868','shipyard_n.jpg':'99477950','shipyard_m.png':'b2a583e2'};
+let SY_HTEX=null,SY_HMAT=null;
+function syHQTex(n){if(SYHQ_T[n])return SYHQ_T[n];const t=new THREE.Texture();t.anisotropy=Math.min(8,ANISO);const im=new Image();im.onload=()=>{t.image=im;t.needsUpdate=true;};im.src='tex/bld/'+n+(SY_TEXV[n]?'?v='+SY_TEXV[n]:'');return SYHQ_T[n]=t;}
+function syHQGeo(part){const k='hq_'+part;if(SYHQ_G[k])return SYHQ_G[k];const d=window.SHIPYARD_HQ.parts[part],b=atob(d.p),uv=atob(d.uv),nm=atob(d.nm),n=b.length/6,P=new Float32Array(n*3),U=new Float32Array(n*2),N=new Float32Array(n*3);
+  const i16=(q,j)=>((q.charCodeAt(j*2+1)<<8|q.charCodeAt(j*2))<<16>>16),u16=(q,j)=>q.charCodeAt(j*2+1)<<8|q.charCodeAt(j*2);
+  for(let i=0;i<n;i++){for(let c=0;c<3;c++){P[i*3+c]=i16(b,i*3+c)/1000;N[i*3+c]=(nm.charCodeAt(i*3+c)<<24>>24)/127;}U[i*2]=u16(uv,i*2)/65535;U[i*2+1]=u16(uv,i*2+1)/65535;}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('uv',new THREE.BufferAttribute(U,2));g.computeBoundingSphere();return SYHQ_G[k]=g;}
+function syHQMat(tc){const m=new THREE.MeshPhongMaterial({map:syHQTex('shipyard_c.jpg'),normalMap:syHQTex('shipyard_n.jpg'),shininess:18,specular:new THREE.Color(0x222422)});m.color.setScalar(1.35);
+  const mk=syHQTex('shipyard_m.png');m.onBeforeCompile=sh=>{sh.uniforms.tMask={value:mk};sh.uniforms.uTeam={value:tc};
+    sh.fragmentShader='uniform sampler2D tMask;\nuniform vec3 uTeam;\n'+sh.fragmentShader
+      .replace('#include <map_fragment>','#include <map_fragment>\n  vec3 mkk=texture2D(tMask,vUv).rgb;float lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(diffuseColor.rgb,uTeam*(.35+lum*1.6),mkk.r);')
+      .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n  totalEmissiveRadiance+=mkk.g*(diffuseColor.rgb*1.7+.1);');};
+  m.customProgramCacheKey=()=>'syhq';return m;}
+function syNameMat(name){const key=String(name||'SHIPYARD').toUpperCase();if(SY_NTEX[key])return SY_NTEX[key];
+  const tx=canvasTex(512,64,(c,w,h)=>{c.fillStyle='#191c1e';c.fillRect(0,0,w,h);c.strokeStyle='#39454b';c.lineWidth=3;c.strokeRect(4,4,w-8,h-8);
+    c.fillStyle='#24e4ff';for(const x of [10,w-16])for(const y of [10,h-16])c.fillRect(x,y,6,6);
+    c.fillStyle='#ecf4f6';c.textAlign='center';c.textBaseline='middle';const fs=key.length>14?34:40;c.font='700 '+fs+'px "Chakra Petch",sans-serif';c.fillText(key,w/2,h/2+1,w-46);},[1,1]);
+  return SY_NTEX[key]=new THREE.MeshBasicMaterial({map:tx});}
+function syHoloMat(){if(SY_HMAT)return SY_HMAT;
+  if(!SY_HTEX)SY_HTEX=canvasTex(512,256,(c,w,h)=>{c.clearRect(0,0,w,h);
+    const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(20,195,245,.10)');g.addColorStop(.5,'rgba(32,225,255,.22)');g.addColorStop(1,'rgba(12,135,185,.08)');
+    c.fillStyle=g;c.fillRect(8,8,w-16,h-16);c.strokeStyle='rgba(75,236,255,.85)';c.lineWidth=3;c.strokeRect(8,8,w-16,h-16);
+    c.strokeStyle='rgba(75,236,255,.18)';c.lineWidth=1;for(let x=32;x<w-16;x+=32){c.beginPath();c.moveTo(x,10);c.lineTo(x,h-10);c.stroke();}
+    for(let y=32;y<h-16;y+=32){c.beginPath();c.moveTo(10,y);c.lineTo(w-10,y);c.stroke();}
+    // Gunboat blueprint silhouette (starboard elevation)
+    c.strokeStyle='#9cf6ff';c.lineWidth=2.6;c.beginPath();
+    c.moveTo(64,170);c.lineTo(148,188);c.lineTo(380,188);c.lineTo(448,142);c.lineTo(440,126);c.lineTo(340,126);c.lineTo(318,108);c.lineTo(240,108);
+    c.lineTo(222,74);c.lineTo(154,74);c.lineTo(140,124);c.lineTo(74,126);c.closePath();c.stroke();
+    // Forward turret & barrels + bridge mast
+    c.beginPath();c.moveTo(352,126);c.lineTo(362,108);c.lineTo(400,108);c.lineTo(408,126);c.moveTo(402,116);c.lineTo(452,112);
+    c.moveTo(175,74);c.lineTo(175,38);c.moveTo(162,50);c.lineTo(192,50);c.stroke();
+    // Waterline + dimension ticks
+    c.strokeStyle='rgba(120,245,255,.55)';c.lineWidth=1.4;c.setLineDash([8,6]);c.beginPath();c.moveTo(46,164);c.lineTo(466,164);c.stroke();c.setLineDash([]);
+    c.fillStyle='#8ff3ff';c.font='600 13px "JetBrains Mono",monospace';c.fillText('MK-IV PATROL GUNBOAT // HULL SCHEMATIC',22,28);
+    for(let i=0;i<10;i++){c.fillStyle=i<7?'rgba(110,248,255,.85)':'rgba(40,130,160,.35)';c.fillRect(360+i*12,18,8,10);}},[1,1]);
+  return SY_HMAT=new THREE.MeshBasicMaterial({map:SY_HTEX,transparent:true,opacity:.90,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});}
+function sySolveIK(arm,R,tx,ty,tz,zc,active){
+  const sx=arm.side*R.railX,sy=R.railY+R.turretY+R.shoulderY,dx=tx-sx,dy=ty-sy,dz=tz-zc,r0=Math.hypot(dx,dz);
+  arm.carr.position.z=zc;arm.turret.rotation.y=Math.atan2(-dz,dx);
+  let r=r0,vy=dy,d=Math.hypot(r,vy),maxD=R.L1+R.L2-.08,minD=.55;
+  if(d>maxD){const k=maxD/d;r*=k;vy*=k;d=maxD;}else if(d<minD&&d>1e-4){const k=minD/d;r*=k;vy*=k;d=minD;}
+  const g=Math.atan2(vy,r),ca=Math.max(-1,Math.min(1,(R.L1*R.L1+d*d-R.L2*R.L2)/(2*R.L1*d)));
+  const a1=g+Math.acos(ca),al=a1-HALF,ex=R.L1*Math.cos(a1),ey=R.L1*Math.sin(a1),a2=Math.atan2(vy-ey,r-ex);
+  arm.upper.rotation.z=al;arm.fore.rotation.z=a2-al;
+  arm.arcCore.visible=arm.arcHalo.visible=active;
+}
+function syBuildHQ(sg,flagMat){
+  const H=window.SHIPYARD_HQ,R=H.rig,mat=syHQMat(flagMat.color);
+  const body=new THREE.Mesh(syHQGeo('body'),mat);body.castShadow=body.receiveShadow=true;sg.add(body);
+  if(H.parts.hull){const hl=new THREE.Mesh(syHQGeo('hull'),mat);hl.castShadow=hl.receiveShadow=true;hl.userData.waterHull=true;sg.add(hl);}
+  const np=new THREE.Mesh(new THREE.PlaneGeometry(6.72,.68),syNameMat('SHIPYARD'));np.position.set(0,5.66,3.745);sg.add(np);
+  const hMat=syHoloMat(),hRoof=new THREE.Mesh(new THREE.PlaneGeometry(5.5,2.25),hMat);hRoof.position.set(0,8.18,2.10);sg.add(hRoof);
+  const hDesk=new THREE.Mesh(new THREE.PlaneGeometry(4.2,.66),hMat);hDesk.position.set(0,6.96,2.83);hDesk.rotation.x=-.314;sg.add(hDesk);
+  const hBack=new THREE.Mesh(new THREE.PlaneGeometry(5.6,1.95),hMat);hBack.position.set(0,2.55,-5.03);sg.add(hBack);
+  // 4 concrete-edge sliding robotic welding arms (left/right rear & front along pier slide rails)
+  const gC=syHQGeo('arm_carr'),gT=syHQGeo('arm_turret'),gU=syHQGeo('arm_upper'),gF=syHQGeo('arm_fore');
+  const arcG1=new THREE.SphereGeometry(.12,8,6),arcG2=new THREE.SphereGeometry(.42,8,6);
+  const arcM1=new THREE.MeshBasicMaterial({color:0xf0fcff,blending:THREE.AdditiveBlending,depthWrite:false});
+  const arcM2=new THREE.MeshBasicMaterial({color:0x3cd8ff,transparent:true,opacity:.48,blending:THREE.AdditiveBlending,depthWrite:false});
+  const specs=[[-1,-.35,2.55,.84,1.02,0],[-1,2.95,5.90,.92,.48,2.1],[1,-.35,2.55,.84,1.02,1.1],[1,2.95,5.90,.92,.48,3.2]];
+  const arms=specs.map(([side,zA,zB,xA,xB,phase])=>{
+    const carr=new THREE.Mesh(gC,mat);carr.position.set(side*R.railX,R.railY,(zA+zB)*.5);carr.castShadow=carr.receiveShadow=true;sg.add(carr);
+    const turret=new THREE.Mesh(gT,mat);turret.position.set(0,R.turretY,0);turret.castShadow=true;carr.add(turret);
+    const upper=new THREE.Mesh(gU,mat);upper.position.set(0,R.shoulderY,0);upper.castShadow=true;turret.add(upper);
+    const fore=new THREE.Mesh(gF,mat);fore.position.set(0,R.L1,0);fore.castShadow=true;upper.add(fore);
+    const tip=new THREE.Object3D();tip.position.set(R.L2,0,0);fore.add(tip);
+    const arcCore=new THREE.Mesh(arcG1,arcM1),arcHalo=new THREE.Mesh(arcG2,arcM2);tip.add(arcCore,arcHalo);
+    const a={side,zA,zB,xA,xB,phase,carr,turret,upper,fore,tip,arcCore,arcHalo,acc:0};
+    sySolveIK(a,R,side*xB,-.2,(zA+zB)*.5,(zA+zB)*.5,false);return a;
+  });
+  sg.userData.sySetZone=z=>{np.material=syNameMat(z&&z.name?z.name:'SHIPYARD');sg.userData.zid=z?z.id:null;};
+  sg.userData.arms=arms;sg.userData.hRoof=hRoof;sg.userData.smokeAcc=0;
+  sg.userData.anim=(o,t,dt)=>syArmAnim(o,t,dt);
+}
+function syArmAnim(o,t,dt){
+  const H=window.SHIPYARD_HQ;if(!H)return;const R=H.rig,D=o.userData,p=D.plot,f=p&&p.fac,zid=D.zid;
+  const u=zid!=null&&p?SY_OUT[zid+'|'+p.i]:null,out=!!(u&&u.alive&&u.emerge&&u.emerge.k==='sail');
+  const rise=D.syState?D.syState.rise:1,canWeld=!out&&rise>.72;
+  const py=o.position.y||.15,boatY=(-py+.15)/.95+Math.sin(t*1.8+(p?p.i:0))*.12/.95;
+  if(D.hRoof){D.hRoof.material.opacity=.80+.14*Math.sin(t*7.5);}
+  const z=zid!=null?G.zones[zid]:null,busy=!!(z&&z.owner!=null&&f&&(f.pstate==='building'||(z.rq&&z.rq.some(q=>q.src==='p'+p.i))));
+  const ss=v=>v*v*(3-2*v),Rn=Math.random;
+  // Twin rooftop exhaust stacks gentle smoke
+  o.localToWorld(VTV.set(3.8,6.95,2.2));
+  if(fxNear(VTV.x,VTV.z)){D.smokeAcc=(D.smokeAcc||0)+dt*(busy?2.6:1.1);
+    while(D.smokeAcc>=1){D.smokeAcc--;fx(VTV.x+(Rn()-.5)*.9,VTV.y,VTV.z+(Rn()-.5)*.9,0x646058,.65+Rn()*.45,2.4,false);}}
+  for(let i=0;i<D.arms.length;i++){
+    const a=D.arms[i];
+    if(!canWeld){sySolveIK(a,R,a.side*(R.railX-.45),2.7,(a.zA+a.zB)*.5,(a.zA+a.zB)*.5,false);continue;}
+    const cyc=(t*.72+a.phase)%8.0;
+    let zc,tz,tx,ty,welding=false;
+    if(cyc<1.8){const k=ss(cyc/1.8);zc=a.zA+(a.zB-a.zA)*k;tz=zc;tx=a.side*(a.xA+(a.xB-a.xA)*k+Math.sin(k*Math.PI)*.45);ty=boatY+1.05+Math.sin(k*Math.PI)*.65;}
+    else if(cyc<4.1){const s=(cyc-1.8)/2.3;zc=a.zB;tz=a.zB+(s-.5)*.35;tx=a.side*a.xB;ty=boatY+.68+.14*Math.sin(s*6.28);welding=true;}
+    else if(cyc<5.8){const k=ss((cyc-4.1)/1.7);zc=a.zB+(a.zA-a.zB)*k;tz=zc;tx=a.side*(a.xB+(a.xA-a.xB)*k+Math.sin(k*Math.PI)*.45);ty=boatY+1.05+Math.sin(k*Math.PI)*.65;}
+    else{const s=(cyc-5.8)/2.2;zc=a.zA;tz=a.zA+(s-.5)*.35;tx=a.side*a.xA;ty=boatY+.88+.12*Math.sin(s*6.28);welding=true;}
+    sySolveIK(a,R,tx,ty,tz,zc,welding);
+    if(welding){
+      const flk=.55+.45*Math.sin(t*57+i*9.1)*Math.sin(t*31+i*3.7);
+      a.arcCore.scale.setScalar(.65+.95*flk);a.arcHalo.scale.setScalar(.70+1.1*flk);
+      a.tip.getWorldPosition(VTV);
+      if(!quiet&&fxNear(VTV.x,VTV.z)){
+        const rate=(busy?26:18)*(PERF?.5:1);a.acc+=dt*rate;
+        while(a.acc>=1){a.acc--;
+          const col=Rn()<.3?0xfff4c8:(Rn()<.6?0xffae34:0xff7018);
+          fxv(VTV.x,VTV.y,VTV.z,col,.24+Rn()*.16,.34+Rn()*.34,true,a.side*(1.8+Rn()*4.8)+(Rn()-.5)*2.8,2.2+Rn()*5.2,(Rn()-.5)*4.8,12.5,.3);
+          if(Rn()<.08)fx(VTV.x,VTV.y+.15,VTV.z,0xb2b8be,.35+Rn()*.25,.95,false);
+        }
+      }
+    }
+  }
+}
 function syBoat(m,z,p){const own=z.owner!=null&&FACTIONS[z.owner]?z.owner:-1,d=new THREE.Group();d.userData.waterFx=.15;d.position.set(0,0,SY_BOAT_Z);   // (27.25) in every shipyard, unclaimed ones too (neutral grey)
   const vk=vkMesh({f:own,type:'boat',id:-1,x:p.x,z:p.z,ang:0},'boat');vk.scale.setScalar(UNIT_SCALE/.95);vk.rotation.y=-HALF;vk.traverse(o=>{if(o.isMesh)o.receiveShadow=true;});d.add(vk);
-  const D=d.userData;D.vk=vk;D.zid=z.id;D.f=own;D.ph=m.children.find(o=>o.userData.waterHull)||null;if(D.ph)D.ph.visible=false;D.fx=m.children.filter(o=>o.userData.syFx);D.rise=1;D.out=false;
+  const D=d.userData;D.vk=vk;D.zid=z.id;D.f=own;D.ph=m.children.find(o=>o.userData.waterHull)||null;if(D.ph)D.ph.visible=false;D.fx=m.children.filter(o=>o.userData.syFx);D.rise=1;D.out=false;D.host=m;m.userData.syState=D;
   D.anim=(o,t,dt)=>syBoatAnim(o,t,dt);m.add(d);}
 function syBoatAnim(o,t,dt){const D=o.userData,z=G.zones[D.zid],p=D.plot,f=p&&p.fac;if(!z||!f)return;
   const busy=z.owner!=null&&(f.pstate==='building'||!!(z.rq&&z.rq.some(q=>q.src==='p'+p.i)));   // the welding glow and sparks: only while it builds
@@ -4380,7 +4498,7 @@ function lightDecor(z,v,L,H,d,y){const W=z.wall,dq=new THREE.Group();dq.rotation
     q.position.set(t.x-z.x,y,t.z-z.z);q.rotation.y=-Math.atan2(A.nz,A.nx);d.add(q);
     add(q,new THREE.RingGeometry(1.6,1.82,24).rotateX(-HALF),M.yellow,0,.11,0);add(q,B(4.4,.02,.14),M.yellow,-1.2,.105,0);add(q,B(.14,.02,1.6),M.yellow,2.2,.105,0);
     }}
-  if(z.type==='town'&&!H){for(const s of [-1,1])for(const a of [-1.8,1.8])add(dq,B(.14,2.3,.14),LWM.dark,a,y+1.2,s*2.4);   // the market canopy
+  if(z.type==='town'&&!H&&!(z.wall&&z.wall.port)){for(const s of [-1,1])for(const a of [-1.8,1.8])add(dq,B(.14,2.3,.14),LWM.dark,a,y+1.2,s*2.4);   // the market canopy (skip walled port slipway)
     add(dq,B(4.4,.16,5.4),LWM.roof,0,y+2.42,0,0,0,.04);add(dq,B(4,.05,.1),LWM.lampW,0,y+2.3,0);
     for(let k=0;k<4;k++)for(const s of [-1,1])add(dq,B(.9,.5,.6),[LWM.olive,LWM.rust,LWM.tan][(k+s+3)%3],-1.4+k*.95,y+.3,s*1.1);}
   if(H){const sp=hospSpot(z),g0=z.gate||0,ca=Math.cos(g0),sa=Math.sin(g0),q=new THREE.Group();q.position.set(sp.a*ca-sp.b*sa,y,sp.a*sa+sp.b*ca);
@@ -4737,7 +4855,7 @@ function lightWalled(g,z){const W=z.wall,q=new THREE.Group();q.position.set(0,0,
       // (27.22, Andrew) no piers on the quay at b = coveB - coveR any more: only the opposite quay's
       for(let qa=-18.0;qa>=Bk+6;qa-=19)putPK('port_quay_pier',qa,y-1.15,bR-.3,HALF,1);
       if(hR>=bR+30){putPK('port_ops',-2.0,y+.15,bR+28,HALF,.95);putPK('port_garage',-18.0,y+.15,bR+28,0,.95);}   // the wider yard (sim blocks [-6.5,2.5,39,48], [-23,-13,39,48])
-      putPK('port_crane',1.0,y+.15,bL-2.4,-HALF,.82);putPK('port_crane',-4.5,y+.15,bR+2.5,HALF,.82);}
+      putPK('port_crane',-4.5,y+.15,bR+2.5,HALF,.82);}
   }else{   // Airbase: larger Halo UNSC military airfield with Blender-modeled armored hangars & ATC control tower
     const AB_FIX={OLIVE:0x545d4a,TITAN:0x8a8f92,TITANDK:0x585c60,STEEL:0x383c40,DARK:0x1b1d1f,GLASS:0x1c3240,HAZ:0xd9a81e,GLOWW:0xfff0c8,GLOWC:0x5ce8ff,GLOWR:0xf23020};
     const abMesh=(parent,kind,x,yy,zz,ry,sx,sy,sz)=>{const D=window.DAWGS_AIRBASE&&window.DAWGS_AIRBASE[kind];if(!D)return false;
@@ -5761,6 +5879,7 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
     cg.addColorStop(0,'rgba(24,18,12,0)');cg.addColorStop(.5,'rgba(26,18,12,.42)');cg.addColorStop(1,'rgba(24,18,12,0)');
     c.fillStyle=cg;c.fillRect(w*.28,0,w*.44,h);},[1,1]);
   for(const t of [roadTex,bedTex,gravelTex]){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;}
+  window.__roadGravelTex=gravelTex;
   const ribbonMesh=(pts,w,tex,lift,rep,ord,yf)=>{yf=yf||surfH;const P=[],U=[],I=[];let n=0,acc=0;   // pts: [{x,z,ang}] along the line
     for(let k=0;k<pts.length;k++){const p=pts[k];if(k)acc+=Math.hypot(p.x-pts[k-1].x,p.z-pts[k-1].z);const nx=-Math.sin(p.ang),nz=Math.cos(p.ang);
       for(const sd of [-1,1]){const x=p.x+nx*sd*w/2,z=p.z+nz*sd*w/2;P.push(x,Math.max(yf(x,z),yf(x+.7,z),yf(x-.7,z),yf(x,z+.7),yf(x,z-.7))+lift,z);U.push(sd<0?0:1,acc/rep);}   // (v25.14) never dips under a terrain chord
@@ -5850,9 +5969,20 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
     const hubAt=(x,z)=>{let best=null,bd=1e9;for(const c of XINGS){const d=Math.hypot(c.x-x,c.z-z);if(d<c.r&&d<bd){bd=d;best=c;}}return best;};
     const nearHub=(x,z,extra)=>{let best=null,bd=1e9;for(const c of XINGS){const d=Math.hypot(c.x-x,c.z-z);if(d<c.r+extra&&d<bd){bd=d;best=c;}}return best;};
     const inXing=(x,z,k)=>XINGS.some(c=>Math.hypot(c.x-x,c.z-z)<c.w*k);
+    // precompute smooth planar deck height for each intersection hub (above terrain + ground-level rail crossings)
+    for(const c of XINGS){const S=[],R=c.r+1.0;S.push([c.x,c.z]);
+      for(const rk of [.55,1.0])for(let k=0;k<12;k++){const a=k/12*6.2832;S.push([c.x+Math.cos(a)*R*rk,c.z+Math.sin(a)*R*rk]);}
+      const nS=S.length,Y0=S.map(([x,z])=>{let h=surfH(x,z)+.18;
+        if(railLift(x,z)<.5){const rk=RAILH.get(railKey(x,z));if(rk!==undefined)h=Math.max(h,rk+.12);}return h;});
+      let sy=0,sxx=0,szz=0,sxz=0,sxy=0,szy=0;for(let k=0;k<nS;k++)sy+=Y0[k];const ym=sy/nS;
+      for(let k=0;k<nS;k++){const dx=S[k][0]-c.x,dz=S[k][1]-c.z,dy=Y0[k]-ym;sxx+=dx*dx;szz+=dz*dz;sxz+=dx*dz;sxy+=dx*dy;szy+=dz*dy;}
+      const det=sxx*szz-sxz*sxz;let gx=Math.abs(det)>1e-4?(szz*sxy-sxz*szy)/det:0,gz=Math.abs(det)>1e-4?(sxx*szy-sxz*sxy)/det:0;
+      const gs=Math.hypot(gx,gz);if(gs>.14){gx*=0.14/gs;gz*=0.14/gs;}
+      let lift=0;for(let k=0;k<nS;k++){const dx=S[k][0]-c.x,dz=S[k][1]-c.z;lift=Math.max(lift,Y0[k]-(ym+gx*dx+gz*dz));}
+      const y0=ym+lift;c.gx=gx;c.gz=gz;c.planeY=(x,z)=>y0+gx*(x-c.x)+gz*(z-c.z);}
     // smooth sharp polyline bends (8-pass base Gaussian + adaptive local smoothing on tight hairpins so wide roads never jack-knife)
     const smoothRun=pts=>{if(pts.length<2)return pts;
-      let cur=pts.map(p=>({x:p.x,z:p.z,y:p.y,ang:p.ang}));
+      let cur=pts.map(p=>({x:p.x,z:p.z,y:p.y,ry:p.ry,ang:p.ang}));
       if(cur.length>=4){
         for(let pass=0;pass<8;pass++){const nxt=cur.map(p=>Object.assign({},p));
           for(let k=1;k<cur.length-1;k++){nxt[k].x=cur[k-1].x*.24+cur[k].x*.52+cur[k+1].x*.24;nxt[k].z=cur[k-1].z*.24+cur[k].z*.52+cur[k+1].z*.24;}
@@ -5868,6 +5998,31 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
           cur=nxt;}}}
       for(let k=0;k<cur.length;k++){const a=cur[Math.max(0,k-1)],b=cur[Math.min(cur.length-1,k+1)];cur[k].ang=Math.atan2(b.z-a.z,b.x-a.x);}
       return cur;};
+    // build up and smooth longitudinal road grade (mirroring railway grade smoothing) + align to rail crossings & hubs
+    const gradeRun=(pts,w,startHub,endHub)=>{const n=pts.length;if(!n)return pts;
+      const g=new Float32Array(n),hw=w*.5+.55;
+      for(let k=0;k<n;k++){const p=pts[k],nx=-Math.sin(p.ang),nz=Math.cos(p.ang),tx=Math.cos(p.ang),tz=Math.sin(p.ang);
+        let gh=surfH(p.x,p.z);
+        for(const lat of [-hw,-hw*.5,hw*.5,hw])gh=Math.max(gh,surfH(p.x+nx*lat,p.z+nz*lat));
+        for(const lon of [-.75,.75])for(const lat of [-hw*.75,0,hw*.75])gh=Math.max(gh,surfH(p.x+tx*lon+nx*lat,p.z+tz*lon+nz*lat));
+        gh+=.18;
+        if(railLift(p.x,p.z)<.5){
+          for(const dtx of [-.8,0,.8])for(const dlat of [-hw*.6,0,hw*.6]){
+            const rx=p.x+tx*dtx+nx*dlat,rz=p.z+tz*dtx+nz*dlat,rh=RAILH.get(railKey(rx,rz));
+            if(rh!==undefined&&railLift(rx,rz)<.5)gh=Math.max(gh,rh+.12);}}
+        g[k]=gh;}
+      let y=Float32Array.from(g);const at=k=>y[Math.max(0,Math.min(n-1,k))];
+      for(const [win,its] of [[10,3],[5,2],[2,2]])for(let it=0;it<its;it++){const o=new Float32Array(n);
+        for(let k=0;k<n;k++){let a=0;for(let d=-win;d<=win;d++)a+=at(k+d);o[k]=Math.max(g[k]+.01,Math.min(a/(2*win+1),g[k]+1.15));}y=o;}
+      const blendEnd=(idx,tgt)=>{const m=Math.min(6,n-1);
+        for(let step=0;step<=m;step++){const k=idx===0?step:n-1-step,u=1-step/(m+1),b=u*u*(3-2*u);
+          y[k]=Math.max(g[k],y[k]*(1-b)+tgt*b);}};
+      if(startHub)blendEnd(0,startHub.planeY(pts[0].x,pts[0].z));
+      else if(nearGatePt(pts[0].x,pts[0].z)||onBridge(pts[0]))blendEnd(0,g[0]);
+      if(endHub)blendEnd(n-1,endHub.planeY(pts[n-1].x,pts[n-1].z));
+      else if(nearGatePt(pts[n-1].x,pts[n-1].z)||onBridge(pts[n-1]))blendEnd(n-1,g[n-1]);
+      for(let k=0;k<n;k++)pts[k].ry=y[k];
+      return pts;};
     // Option 3: soft feathered crushed-gravel road shoulder (Blender-baked seamless RGBA + normal map, biome-tinted)
     const shldFallback=canvasTex(128,128,(c,w,h)=>{const r=rng(61);
       for(let x=0;x<w;x++){const u=x/w,a=u<.55?1:Math.max(0,1-(u-.55)/.45);
@@ -5937,45 +6092,51 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
     const edgeLineMat=new THREE.MeshLambertMaterial({map:edgeLineTex,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-7,polygonOffsetUnits:-10});
     const roadNorm=(x,z)=>{const e=.65,hx=roadY(x+e,z)-roadY(x-e,z),hz=roadY(x,z+e)-roadY(x,z-e),l=Math.hypot(-hx,2*e,-hz)||1;return [-hx/l,2*e/l,-hz/l];};
     const EDGEP=[],EDGEU=[],EDGEI=[];
-    const apron=(pts,w,fadeL,rid,elev)=>{pts=smoothRun(pts);const P=[],U=[],C=[],N=[],F=[],I=[];let acc=0;const tot=pts.reduce((a,p,k)=>a+(k?Math.hypot(p.x-pts[k-1].x,p.z-pts[k-1].z):0),0);
+    const apron=(pts,w,fadeL,rid,elev)=>{if(!pts.length||pts[0].ry==null)pts=smoothRun(pts);const P=[],U=[],C=[],N=[],F=[],I=[];let acc=0;const tot=pts.reduce((a,p,k)=>a+(k?Math.hypot(p.x-pts[k-1].x,p.z-pts[k-1].z):0),0);
       const clear=(x,z,rad,xk)=>elev||(!nearOther(x,z,rid,rad,false)&&!inXing(x,z,xk));
-      // 5 vertices across the road width (-w/2, -w/4, 0, +w/4, +w/2) with world-space UVs & smooth tire-wear fade into intersections
+      const yAt=(k,p)=>elev?p.y+.08:(p.ry!=null?p.ry:roadY(p.x,p.z));
+      // 5 vertices across the road width (-w/2, -w/4, 0, +w/4, +w/2) at one flat level cross-section height yC
       for(let k=0;k<pts.length;k++){const p=pts[k];if(k)acc+=Math.hypot(p.x-pts[k-1].x,p.z-pts[k-1].z);const nx=-Math.sin(p.ang),nz=Math.cos(p.ang),f=Math.min(1,(tot-acc)/fadeL),fv=f*f*(3-2*f);
-        const tx=Math.cos(p.ang),tz=Math.sin(p.ang);
+        const tx=Math.cos(p.ang),tz=Math.sin(p.ang),yC=yAt(k,p);
+        const pPrv=pts[Math.max(0,k-1)],pNxt=pts[Math.min(pts.length-1,k+1)],ds=Math.hypot(pNxt.x-pPrv.x,pNxt.z-pPrv.z)||1;
+        const slope=(yAt(Math.min(pts.length-1,k+1),pNxt)-yAt(Math.max(0,k-1),pPrv))/ds,nrm=[-tx*slope,1,-tz*slope],nl=Math.hypot(nrm[0],1,nrm[2])||1;
         const wEnd=Math.min(1,Math.min(acc,tot-acc)/3.8),wf=wEnd*wEnd*(3-2*wEnd);
         for(let si=0;si<5;si++){const sd=(si-2)*.5;let x=p.x+nx*sd*w/2,z=p.z+nz*sd*w/2;
           if(k){const pi=((k-1)*5+si)*3,px0=P[pi],pz0=P[pi+2],fwd=(x-px0)*tx+(z-pz0)*tz;
             if(fwd<.04){x=px0+tx*.04;z=pz0+tz*.04;}}
-          P.push(x,pY(p,x,z),z);U.push(x/6,z/6);F.push(fv);
+          P.push(x,yC,z);U.push(x/6,z/6);F.push(fv);
           const sh=(si===1||si===3)?(1-.12*wf):1;C.push(sh,sh,sh);
-          if(!elev){const rn=roadNorm(x,z);N.push(rn[0],rn[1],rn[2]);}}
+          if(!elev)N.push(nrm[0]/nl,1/nl,nrm[2]/nl);}
         if(k){const a=(k-1)*5,b=k*5;for(let q=0;q<4;q++)I.push(a+q,a+q+1,b+q,a+q+1,b+q+1,b+q);}
-        if(k%6===3&&f>.9)for(const sd of [-1,1]){const px=p.x+nx*sd*(w/2+.34),pz=p.z+nz*sd*(w/2+.34);if(clear(px,pz,HWYW*.5+1.1,1.15))POSTS.push([px,pz,p.y]);}}
+        if(k%6===3&&f>.9)for(const sd of [-1,1]){const px=p.x+nx*sd*(w/2+.34),pz=p.z+nz*sd*(w/2+.34);if(clear(px,pz,HWYW*.5+1.1,1.15))POSTS.push([px,pz,yC-.06]);}}
       ovlMesh(P,I);
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setAttribute('aF',new THREE.Float32BufferAttribute(F,1));g.setIndex(I);
       if(!elev)g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));else g.computeVertexNormals();
       const pt3=idx=>[P[idx*3],P[idx*3+2]];
       const pt3y=idx=>[P[idx*3],P[idx*3+1],P[idx*3+2]];
       const nP=pts.length,e0=pts[0],e1=pts[nP-1];
-      // precompute exact outer gravel shoulder vertices per vertex so road & hub shoulders weld vertex-for-vertex
+      // precompute exact outer gravel embankment vertices per vertex (two-pass width so high embankments reach solid ground!)
       const shldSide=sd=>{const inn=[],out=[],vv=[];let vacc=0;
         for(let k=0;k<nP;k++){const a=(k*5+sd)*3,o=(k*5+(4-sd))*3,ox=P[a]-P[o],oz=P[a+2]-P[o+2],ol=Math.hypot(ox,oz)||1,nx0=ox/ol,nz0=oz/ol;
           if(k)vacc+=Math.hypot(P[a]-P[((k-1)*5+sd)*3],P[a+2]-P[((k-1)*5+sd)*3+2]);
-          const A=[P[a],P[a+1]-.008,P[a+2]];
-          const sw=Math.min(1.85,1.05+Math.max(0,A[1]-surfH(A[0]+nx0*1.05,A[2]+nz0*1.05))*1.1);
-          const ax=A[0]+nx0*sw,az=A[2]+nz0*sw;
-          inn.push(A);out.push([ax,Math.min(A[1]-.02,surfH(ax,az)+.02),az]);vv.push(vacc/3.4);}
+          const A=[P[a],P[a+1]-.008,P[a+2]],drop1=Math.max(0,A[1]-surfH(A[0]+nx0*1.25,A[2]+nz0*1.25));
+          const sw=Math.min(4.8,1.25+drop1*1.65),ax=A[0]+nx0*sw,az=A[2]+nz0*sw;
+          inn.push(A);out.push([ax,Math.min(A[1]-.03,surfH(ax,az)-.10),az]);vv.push(vacc/3.4);}
         return {inn,out,vv};};
-      // precompute exact outer weathered-white edge line vertices so road & hub edge lines weld vertex-for-vertex!
+      // precompute exact outer weathered-white edge line vertices locked directly to flat edge height yTop
       const edgeSide=sd=>{const e1a=[],e2a=[],vv=[];let vacc=0;const inOff=w*.052,ehw=w*.012;
         for(let k=0;k<nP;k++){const a=(k*5+sd)*3,o=(k*5+(4-sd))*3,ix0=P[o]-P[a],iz0=P[o+2]-P[a+2],il=Math.hypot(ix0,iz0)||1,inx=ix0/il,inz=iz0/il;
           if(k)vacc+=Math.hypot(P[a]-P[((k-1)*5+sd)*3],P[a+2]-P[((k-1)*5+sd)*3+2]);
           const yTop=P[a+1],x1=P[a]+inx*(inOff-ehw),z1=P[a+2]+inz*(inOff-ehw),x2=P[a]+inx*(inOff+ehw),z2=P[a+2]+inz*(inOff+ehw);
-          e1a.push([x1,(elev?yTop:Math.max(yTop,roadY(x1,z1)))+.024,z1]);
-          e2a.push([x2,(elev?yTop:Math.max(yTop,roadY(x2,z2)))+.024,z2]);
+          e1a.push([x1,yTop+.024,z1]);
+          e2a.push([x2,yTop+.024,z2]);
           vv.push(vacc/4.5);}
         return {e1:e1a,e2:e2a,vv};};
       const sL=!elev?shldSide(0):null,sR=!elev?shldSide(4):null;
+      if(!elev){const SP=[],SI=[];for(const S of [sL,sR]){const b0=SP.length/3;
+          for(let k=0;k<nP;k++){SP.push(S.inn[k][0],S.inn[k][1],S.inn[k][2],S.out[k][0],S.out[k][1],S.out[k][2]);
+            if(k){const q=b0+(k-1)*2;SI.push(q,q+1,q+2,q+1,q+3,q+2);}}}
+        if(SI.length)ovlMesh(SP,SI);}
       const eL=edgeSide(0),eR=edgeSide(4);
       // 5 exact 3D portal vertices ordered from right -> left (looking outward) so intersection & road meshes share identical 3D edges
       const bEnd=(nP-1)*5;
@@ -6001,11 +6162,11 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
     // (26.48 / v27.1) THE UNSC HIGHWAY: trimmed-arm junctions with curved Bézier corner fillets, weathered double-amber centre lines & right-lane stop bars
     const LINEP=[],LINEU=[],LINEI=[],STOPS=[];
     const addLineRun=(seg,off,hw)=>{if(seg.length<2)return;const base=LINEP.length/3;hw=hw||.058;let acc=0;
-      for(let k=0;k<seg.length;k++){const p=seg[k],nx=-Math.sin(p.ang),nz=Math.cos(p.ang);
+      for(let k=0;k<seg.length;k++){const p=seg[k],nx=-Math.sin(p.ang),nz=Math.cos(p.ang),ly=(p.ry!=null?p.ry:pY(p,p.x,p.z))+.028;
         if(k)acc+=Math.hypot(p.x-seg[k-1].x,p.z-seg[k-1].z);
-        for(const [sd,u] of [[-1,0],[1,1]]){const x=p.x+nx*(off+sd*hw),z=p.z+nz*(off+sd*hw);LINEP.push(x,pY(p,x,z)+.028,z);LINEU.push(u,acc/4.5);}
+        for(const [sd,u] of [[-1,0],[1,1]]){const x=p.x+nx*(off+sd*hw),z=p.z+nz*(off+sd*hw);LINEP.push(x,ly,z);LINEU.push(u,acc/4.5);}
         if(k){const a=base+(k-1)*2;LINEI.push(a,a+1,a+2,a+1,a+3,a+2);}}};
-    const centre=(seg,rt,rid,w)=>{if(seg.length<2)return;seg=smoothRun(seg);
+    const centre=(seg,rt,rid,w)=>{if(seg.length<2)return;if(seg[0].ry==null)seg=smoothRun(seg);
       // split out any stretch overlapping an earlier road's carriageway so double yellow lines never stack on each other
       const runs=[];let cur=[];
       for(let k=0;k<seg.length;k++){const p=seg[k],ov=rid>=0&&!!nearOther(p.x,p.z,rid,(w||HWYW)*.52,true);
@@ -6020,7 +6181,7 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
       const rx=-uz,rz=ux;
       c.arms.push({x:mid[0],z:mid[1],ux,uz,rx,rz,w,posCCW,right,mid,left,pts,leftOut,rightOut,leftE,rightE});
       const laneOff=w*.245,sx=mid[0]+ux*.62-rx*laneOff,sz=mid[1]+uz*.62-rz*laneOff;
-      if(!STOPS.some(s=>Math.hypot(s.x-sx,s.z-sz)<3.2))STOPS.push({x:sx,z:sz,ang:Math.atan2(uz,ux),w});};
+      if(!STOPS.some(s=>Math.hypot(s.x-sx,s.z-sz)<3.2))STOPS.push({x:sx,z:sz,ang:Math.atan2(uz,ux),w,ry:pts[2][1]});};
     const bndPt=(pOut,pIn,c)=>{const dx=pIn.x-pOut.x,dz=pIn.z-pOut.z;let lo=0,hi=1;
       for(let it=0;it<8;it++){const m=(lo+hi)*.5;if(Math.hypot(pOut.x+dx*m-c.x,pOut.z+dz*m-c.z)>c.r)lo=m;else hi=m;}
       const t=(lo+hi)*.5;return {x:pOut.x+dx*t,z:pOut.z+dz*t,y:pOut.y,ang:Math.atan2(dz,dx)};};
@@ -6041,6 +6202,7 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
       if(!G.edMap&&!!startHub!==!!endHub){const H=startHub||endHub,free=startHub?seg[seg.length-1]:seg[0];
         const segLen=Math.hypot(seg[seg.length-1].x-seg[0].x,seg[seg.length-1].z-seg[0].z);
         if((segLen<16||Math.hypot(free.x-H.x,free.z-H.z)<H.r+10)&&!nearGatePt(free.x,free.z)&&!onBridge(free))return;}
+      seg=gradeRun(smoothRun(seg),w,startHub,endHub);
       const portals=apron(seg,w,.01,rid,false);centre(seg,rt,rid,w);
       if(startHub)addArm(startHub,portals.start,w);
       if(endHub)addArm(endHub,portals.end,w);};
@@ -6060,10 +6222,11 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
       emitSeg(seg,w,rid,rt,segStartHub,null);}
     // build true 3D vertex-welded intersection meshes (all 5 portal vertices per arm) + vertex-welded gravel shoulder fillets + unified weathered white edge lines
     (window.__apronJobs=window.__apronJobs||[]).push(()=>{
-      const JP=[],JU=[],JC=[],JN=[],JI=[];
+      const JP=[],JU=[],JC=[],JN=[],JI=[],HS_P=[],HS_I=[];
       const ccwA=(x,z,cx,cz)=>Math.atan2(-(z-cz),x-cx);
       const dCcw=(a0,a1)=>{let d=a1-a0;while(d<=-Math.PI)d+=Math.PI*2;while(d>Math.PI)d-=Math.PI*2;return d;};
-      const pushHubV=(x,y,z)=>{JP.push(x,y,z);JU.push(x/6,z/6);JC.push(1,1,1);const rn=roadNorm(x,z);JN.push(rn[0],rn[1],rn[2]);};
+      const pushHubV=(x,y,z,nx,ny,nz)=>{JP.push(x,y,z);JU.push(x/6,z/6);JC.push(1,1,1);
+        if(nx!=null){JN.push(nx,ny,nz);}else{const rn=roadNorm(x,z);JN.push(rn[0],rn[1],rn[2]);}};
       for(const c of XINGS){if(c.arms.length<2)continue;
         // 2-arm hubs: convex per-lane quadratic Bézier loft (mathematically impossible to pinch, fold, or bowtie at any bend angle!)
         if(c.arms.length===2){
@@ -6084,17 +6247,21 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
           const rows=[],SEG=6;
           for(let f=0;f<=SEG;f++){if(f===0){rows.push(A.pts);continue;}if(f===SEG){rows.push(Np);continue;}
             const t=f/SEG,mt=1-t,row=[];
+            const y0=A.pts[2][1],y2=Np[2][1],yRow=Math.max(y0+(y2-y0)*t,c.planeY(c.x,c.z)*.25+(y0+(y2-y0)*t)*.75);
             for(let si=0;si<5;si++){const u=si*.25,cx=C0[0]+(C4[0]-C0[0])*u,cz=C0[1]+(C4[1]-C0[1])*u;
               const p0=A.pts[si],p2=Np[si],x=mt*mt*p0[0]+2*mt*t*cx+t*t*p2[0],z=mt*mt*p0[2]+2*mt*t*cz+t*t*p2[2];
-              row.push([x,roadY(x,z),z]);}
+              row.push([x,Math.max(yRow,surfH(x,z)+.18),z]);}
             rows.push(row);}
           const base=JP.length/3;
-          for(let f=0;f<=SEG;f++)for(let si=0;si<5;si++){const p=rows[f][si];pushHubV(p[0],p[1],p[2]);}
+          for(let f=0;f<=SEG;f++)for(let si=0;si<5;si++){const p=rows[f][si];
+            const pP=rows[Math.max(0,f-1)][2],pN=rows[Math.min(SEG,f+1)][2],dx=pN[0]-pP[0],dz=pN[2]-pP[2],ds=Math.hypot(dx,dz)||1,sl=(pN[1]-pP[1])/ds;
+            const nrm=[-dx/ds*sl,1,-dz/ds*sl],nl=Math.hypot(nrm[0],1,nrm[2])||1;
+            pushHubV(p[0],p[1],p[2],nrm[0]/nl,1/nl,nrm[2]/nl);}
           for(let f=0;f<SEG;f++)for(let si=0;si<4;si++){const a0=base+f*5+si,a1=a0+1,b0=base+(f+1)*5+si,b1=b0+1;
             const pA=rows[f][si],pB=rows[f][si+1],pC=rows[f+1][si];
             const cr=(pB[0]-pA[0])*(pC[2]-pA[2])-(pB[2]-pA[2])*(pC[0]-pA[0]);
             if(cr<0)JI.push(a0,a1,b0,a1,b1,b0);else JI.push(a0,b0,a1,a1,b0,b1);}
-          // welded gravel shoulders & vertex-welded weathered white edge lines along both outer sides (si=0 and si=4)
+          // welded gravel embankments & vertex-welded weathered white edge lines along both outer sides (si=0 and si=4)
           for(const [si,o0,o1,e0p,e1p] of [[0,A.rightOut,Nout0,A.rightE,Nedge0],[4,A.leftOut,Nout4,A.leftE,Nedge4]]){
             const aIn=[],aOut=[],aV=[],eb=EDGEP.length/3;let vacc=0;
             for(let f=0;f<=SEG;f++){const p=rows[f][si],pOpp=rows[f][4-si];
@@ -6102,16 +6269,17 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
               const ox0=p[0]-pOpp[0],oz0=p[2]-pOpp[2],ol=Math.hypot(ox0,oz0)||1,ox=ox0/ol,oz=oz0/ol;
               const yTop=p[1],y0=yTop-.008;aIn.push([p[0],y0,p[2]]);
               if(f===0&&o0)aOut.push(o0);else if(f===SEG&&o1)aOut.push(o1);
-              else{const sw=Math.min(1.85,1.05+Math.max(0,y0-surfH(p[0]+ox*1.05,p[2]+oz*1.05))*1.1),ax=p[0]+ox*sw,az=p[2]+oz*sw;aOut.push([ax,Math.min(y0-.02,surfH(ax,az)+.02),az]);}
+              else{const d1=Math.max(0,y0-surfH(p[0]+ox*1.25,p[2]+oz*1.25)),sw=Math.min(4.8,1.25+d1*1.65),ax=p[0]+ox*sw,az=p[2]+oz*sw;aOut.push([ax,Math.min(y0-.03,surfH(ax,az)-.10),az]);}
               aV.push(vacc/3.4);
               if(f===0&&e0p){EDGEP.push(e0p[0][0],e0p[0][1],e0p[0][2],e0p[1][0],e0p[1][1],e0p[1][2]);}
               else if(f===SEG&&e1p){EDGEP.push(e1p[0][0],e1p[0][1],e1p[0][2],e1p[1][0],e1p[1][1],e1p[1][2]);}
               else{const tf=f/SEG,ew=A.w+(N.w-A.w)*tf,inOff=ew*.052,ehw=ew*.012;
                 const x1=p[0]-ox*(inOff-ehw),z1=p[2]-oz*(inOff-ehw),x2=p[0]-ox*(inOff+ehw),z2=p[2]-oz*(inOff+ehw);
-                EDGEP.push(x1,Math.max(yTop,roadY(x1,z1))+.024,z1,x2,Math.max(yTop,roadY(x2,z2))+.024,z2);}
+                EDGEP.push(x1,yTop+.024,z1,x2,yTop+.024,z2);}
               EDGEU.push(0,vacc/4.5,1,vacc/4.5);
               if(f){const k0=eb+(f-1)*2;EDGEI.push(k0,k0+1,k0+2,k0+1,k0+3,k0+2);}}
-            for(let f=0;f<SEG;f++){const kA=aIn[f],kB=aIn[f+1],kA2=aOut[f],kB2=aOut[f+1];RKERB.P.push([kA,kB,kA2,kB2,(kA[0]+kB[0])*.5,(kA[2]+kB[2])*.5,aV[f],aV[f+1]]);}}
+            for(let f=0;f<SEG;f++){const kA=aIn[f],kB=aIn[f+1],kA2=aOut[f],kB2=aOut[f+1];RKERB.P.push([kA,kB,kA2,kB2,(kA[0]+kB[0])*.5,(kA[2]+kB[2])*.5,aV[f],aV[f+1]]);
+              const hb=HS_P.length/3;HS_P.push(...kA,...kB,...kB2,...kA2);HS_I.push(hb,hb+1,hb+2,hb,hb+2,hb+3);}}
           continue;}
         // recenter hub to exact centroid of its arm portals and sort strictly by polar CCW angle (prevents bowtie twists!)
         let cx0=0,cz0=0;for(const a of c.arms){cx0+=a.x;cz0+=a.z;}cx0/=c.arms.length;cz0/=c.arms.length;
@@ -6139,45 +6307,42 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
           if(!ctrl){const mx=(P0[0]+P2[0])*.5,mz=(P0[1]+P2[1])*.5;ctrl=[mx*.85+c.x*.15,mz*.85+c.z*.15];}
           const arc=[P0];
           for(let f=1;f<=5;f++){const t=f/6,mt=1-t;arc.push([mt*mt*P0[0]+2*mt*t*ctrl[0]+t*t*P2[0],mt*mt*P0[1]+2*mt*t*ctrl[1]+t*t*P2[1]]);}
-          for(let f=1;f<arc.length;f++){const q=arc[f];B.push(q);BY.push(roadY(q[0],q[1]));}
+          for(let f=1;f<arc.length;f++){const q=arc[f];B.push(q);BY.push(c.planeY(q[0],q[1]));}
           arc.push(P2);
-          // continuous mitered gravel shoulder welded vertex-for-vertex to A.leftOut and N.rightOut + vertex-welded curved white edge line
+          // continuous mitered gravel embankment welded vertex-for-vertex to A.leftOut and N.rightOut + curved white edge line
           const aIn=[],aOut=[],aV=[],eb=EDGEP.length/3;let vacc=0;
           for(let f=0;f<arc.length;f++){const p=arc[f],pPrev=arc[Math.max(0,f-1)],pNext=arc[Math.min(arc.length-1,f+1)];
             if(f)vacc+=Math.hypot(p[0]-arc[f-1][0],p[1]-arc[f-1][1]);
-            const yTop=(f===0?yA:f===arc.length-1?yN:roadY(p[0],p[1])),y0=yTop-.008;
+            const yTop=(f===0?yA:f===arc.length-1?yN:c.planeY(p[0],p[1])),y0=yTop-.008;
             aIn.push([p[0],y0,p[1]]);
             const dx=pNext[0]-pPrev[0],dz=pNext[1]-pPrev[1],dl=Math.hypot(dx,dz)||1;
             let ox=-dz/dl,oz=dx/dl;if(ox*(p[0]-c.x)+oz*(p[1]-c.z)<0){ox=-ox;oz=-oz;}
             if(f===0&&A.leftOut){aOut.push(A.leftOut);}
             else if(f===arc.length-1&&N.rightOut){aOut.push(N.rightOut);}
-            else{const sw=Math.min(1.85,1.05+Math.max(0,y0-surfH(p[0]+ox*1.05,p[1]+oz*1.05))*1.1);
+            else{const d1=Math.max(0,y0-surfH(p[0]+ox*1.25,p[1]+oz*1.25)),sw=Math.min(4.8,1.25+d1*1.65);
               const ax=p[0]+ox*sw,az=p[1]+oz*sw;
-              aOut.push([ax,Math.min(y0-.02,surfH(ax,az)+.02),az]);}
+              aOut.push([ax,Math.min(y0-.03,surfH(ax,az)-.10),az]);}
             aV.push(vacc/3.4);
-            // vertex-welded curved weathered off-white edge line matching incoming/outgoing road edge lines identically
+            // vertex-welded curved weathered off-white edge line locked to yTop
             if(f===0&&A.leftE){EDGEP.push(A.leftE[0][0],A.leftE[0][1],A.leftE[0][2],A.leftE[1][0],A.leftE[1][1],A.leftE[1][2]);}
             else if(f===arc.length-1&&N.rightE){EDGEP.push(N.rightE[0][0],N.rightE[0][1],N.rightE[0][2],N.rightE[1][0],N.rightE[1][1],N.rightE[1][2]);}
             else{const tf=f/(arc.length-1),ew=A.w+(N.w-A.w)*tf,inOff=ew*.052,ehw=ew*.012;
               const x1=p[0]-ox*(inOff-ehw),z1=p[1]-oz*(inOff-ehw),x2=p[0]-ox*(inOff+ehw),z2=p[1]-oz*(inOff+ehw);
-              EDGEP.push(x1,Math.max(yTop,roadY(x1,z1))+.024,z1,x2,Math.max(yTop,roadY(x2,z2))+.024,z2);}
+              EDGEP.push(x1,yTop+.024,z1,x2,yTop+.024,z2);}
             EDGEU.push(0,vacc/4.5,1,vacc/4.5);
             if(f){const k0=eb+(f-1)*2;EDGEI.push(k0,k0+1,k0+2,k0+1,k0+3,k0+2);}}
           for(let f=0;f<arc.length-1;f++){const kA=aIn[f],kB=aIn[f+1],kA2=aOut[f],kB2=aOut[f+1];
-            RKERB.P.push([kA,kB,kA2,kB2,(kA[0]+kB[0])*.5,(kA[2]+kB[2])*.5,aV[f],aV[f+1]]);}}
-        // smooth flat tilted plane across the hub interior, welded seamlessly to the exact 3D boundary loop BY[]
-        let sy=0,sxx=0,szz=0,sxz=0,sxy=0,szy=0;
-        const nB=B.length;
-        for(let k=0;k<nB;k++)sy+=BY[k];const yMean=sy/nB;
-        for(let k=0;k<nB;k++){const dx=B[k][0]-c.x,dz=B[k][1]-c.z,dy=BY[k]-yMean;sxx+=dx*dx;szz+=dz*dz;sxz+=dx*dz;sxy+=dx*dy;szy+=dz*dy;}
-        const pdet=sxx*szz-sxz*sxz,gx=Math.abs(pdet)>1e-4?(szz*sxy-sxz*szy)/pdet:0,gz=Math.abs(pdet)>1e-4?(sxx*szy-sxz*sxy)/pdet:0;
-        const hubY=(x,z,wP)=>Math.max(roadY(x,z),(yMean+gx*(x-c.x)+gz*(z-c.z))*wP+roadY(x,z)*(1-wP));
+            RKERB.P.push([kA,kB,kA2,kB2,(kA[0]+kB[0])*.5,(kA[2]+kB[2])*.5,aV[f],aV[f+1]]);
+            const hb=HS_P.length/3;HS_P.push(...kA,...kB,...kB2,...kA2);HS_I.push(hb,hb+1,hb+2,hb,hb+2,hb+3);}}
+        // smooth flat tilted plane across the hub interior, welded seamlessly to boundary loop BY[]
+        const hnl=Math.hypot(-c.gx,1,-c.gz)||1,hnx=-c.gx/hnl,hny=1/hnl,hnz=-c.gz/hnl;
         const M=B.length,base=JP.length/3;
-        pushHubV(c.x,hubY(c.x,c.z,1),c.z);
-        for(let k=0;k<M;k++){const mx=c.x*.5+B[k][0]*.5,mz=c.z*.5+B[k][1]*.5;pushHubV(mx,hubY(mx,mz,.75),mz);}
-        for(let k=0;k<M;k++){const bx=B[k][0],bz=B[k][1];pushHubV(bx,BY[k],bz);}
+        pushHubV(c.x,c.planeY(c.x,c.z),c.z,hnx,hny,hnz);
+        for(let k=0;k<M;k++){const mx=c.x*.5+B[k][0]*.5,mz=c.z*.5+B[k][1]*.5;pushHubV(mx,c.planeY(mx,mz),mz,hnx,hny,hnz);}
+        for(let k=0;k<M;k++){const bx=B[k][0],bz=B[k][1];pushHubV(bx,BY[k],bz,hnx,hny,hnz);}
         for(let k=0;k<M;k++){const k2=(k+1)%M,i0=base+1+k,i1=base+1+k2,o0=base+1+M+k,o1=base+1+M+k2;
           JI.push(base,i0,i1,i0,o0,o1,i0,o1,i1);}}
+      if(HS_I.length)ovlMesh(HS_P,HS_I);
       if(JP.length){ovlMesh(JP,JI);const jg=new THREE.BufferGeometry();jg.setAttribute('position',new THREE.Float32BufferAttribute(JP,3));jg.setAttribute('uv',new THREE.Float32BufferAttribute(JU,2));jg.setAttribute('color',new THREE.Float32BufferAttribute(JC,3));jg.setAttribute('normal',new THREE.Float32BufferAttribute(JN,3));jg.setIndex(JI);
         const jm=new THREE.Mesh(jg,roadSurfMat);jm.receiveShadow=true;scene.add(jm);}});
     // editor overpasses ride their decks: the same kit, kept clear of the junction logic (they pass over the roads below)
@@ -6193,10 +6358,10 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
     if(LINEP.length){const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(LINEP,3));lg.setAttribute('uv',new THREE.Float32BufferAttribute(LINEU,2));lg.setIndex(LINEI);lg.computeVertexNormals();
       const lm=new THREE.Mesh(lg,lineMat);lm.receiveShadow=true;scene.add(lm);}
     if(LANE.length){const dg=new THREE.PlaneGeometry(.16,2.2);dg.rotateX(-Math.PI/2);const im=new THREE.InstancedMesh(dg,new THREE.MeshLambertMaterial({color:0xe8e6de,polygonOffset:true,polygonOffsetFactor:-7,polygonOffsetUnits:-10}),LANE.length),m4=new THREE.Matrix4(),q4b=new THREE.Quaternion(),Yb=new THREE.Vector3(0,1,0),one3=new THREE.Vector3(1,1,1),v3b=new THREE.Vector3();
-      LANE.forEach((p,i)=>{q4b.setFromAxisAngle(Yb,-p.ang+Math.PI/2);const x=p.x-Math.sin(p.ang)*p.off,z=p.z+Math.cos(p.ang)*p.off;v3b.set(x,pY(p,x,z)+.02,z);m4.compose(v3b,q4b,one3);im.setMatrixAt(i,m4);});im.receiveShadow=true;im.userData.tile=1;scene.add(im);}
+      LANE.forEach((p,i)=>{q4b.setFromAxisAngle(Yb,-p.ang+Math.PI/2);const x=p.x-Math.sin(p.ang)*p.off,z=p.z+Math.cos(p.ang)*p.off;v3b.set(x,(p.ry!=null?p.ry:pY(p,x,z))+.02,z);m4.compose(v3b,q4b,one3);im.setMatrixAt(i,m4);});im.receiveShadow=true;im.userData.tile=1;scene.add(im);}
     if(STOPS.length){const SP2=[],SU2=[],SI2=[];
       STOPS.forEach(p=>{const tx=Math.cos(p.ang),tz=Math.sin(p.ang),rx=-tz,rz=tx,ht=.18,hl=p.w*.19,b=SP2.length/3;
-        for(const [u,v,tu,tv] of [[-ht,-hl,0,0],[ht,-hl,0,1],[ht,hl,1,1],[-ht,hl,1,0]]){const x=p.x+tx*u+rx*v,z=p.z+tz*u+rz*v;SP2.push(x,pY(p,x,z)+.032,z);SU2.push(tu,tv);}
+        for(const [u,v,tu,tv] of [[-ht,-hl,0,0],[ht,-hl,0,1],[ht,hl,1,1],[-ht,hl,1,0]]){const x=p.x+tx*u+rx*v,z=p.z+tz*u+rz*v;SP2.push(x,(p.ry!=null?p.ry:pY(p,x,z))+.032,z);SU2.push(tu,tv);}
         SI2.push(b,b+1,b+2,b,b+2,b+3);});
       const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(SP2,3));sg.setAttribute('uv',new THREE.Float32BufferAttribute(SU2,2));sg.setIndex(SI2);sg.computeVertexNormals();
       const sm=new THREE.Mesh(sg,new THREE.MeshLambertMaterial({map:stopLineTex,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-7.5,polygonOffsetUnits:-11}));
@@ -6204,13 +6369,13 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
     // roads mesh directly together at junctions (XINGS is kept only for opening curbs and placing stop bars)
     if(POSTS.length){const pg=merge([part(Cy(.05,.75,6),hexC(0x202122),0,.375,0),part(B(.11,.12,.11),hexC(0xe8e6de),0,.62,0),part(B(.115,.05,.115),hexC(0xd9ad2b),0,.5,0)]);
       const im=new THREE.InstancedMesh(pg,new THREE.MeshLambertMaterial({vertexColors:true}),POSTS.length),m4=new THREE.Matrix4();
-      POSTS.forEach(([x,z,y],i)=>{m4.makeTranslation(x,(y!=null?y+.08:Math.max(G.heightAt(x,z),0))-.03,z);im.setMatrixAt(i,m4);});im.castShadow=true;im.userData.tile=1;scene.add(im);
+      POSTS.forEach(([x,z,y],i)=>{m4.makeTranslation(x,y!=null?y:Math.max(G.heightAt(x,z),0)-.03,z);im.setMatrixAt(i,m4);});im.castShadow=true;im.userData.tile=1;scene.add(im);
       window.__rkPosts={im,list:POSTS,mats:im.instanceMatrix.array.slice()};}   // (v27.5) hidden at driveway mouths (rkerbRefresh)
     {let sharpBends=0,wallHits=0,groundPokes=0;
       for(const {run} of RUNS){const sr=smoothRun(run);
         for(let k=1;k<sr.length-1;k++){const a=sr[k-1],b=sr[k],c=sr[k+1],ax=b.x-a.x,az=b.z-a.z,bx=c.x-b.x,bz=c.z-b.z,la=Math.hypot(ax,az),lb=Math.hypot(bx,bz);
           if(la>.1&&lb>.1&&(ax*bx+az*bz)/(la*lb)<.64)sharpBends++;
-          if(surfH(b.x,b.z)>roadY(b.x,b.z)-.02)groundPokes++;
+          if(surfH(b.x,b.z)>(b.ry!=null?b.ry:roadY(b.x,b.z))-.02)groundPokes++;
           for(const zn of G.zones){if(!zn.wall)continue;const dx=b.x-zn.x,dz=b.z-zn.z,d=Math.hypot(dx,dz);
             if(d<zoneReach(zn)+(zn.wall.mega?4.5:2.5)){const ga=zn.gate||0,da=Math.abs(Math.atan2(Math.sin(Math.atan2(dz,dx)-ga),Math.cos(Math.atan2(dz,dx)-ga)));if(da>.42)wallHits++;}}}}
       window.__roadAudit={map:G.mapId,roads:TRANSIT.roads.length,runs:RUNS.length,hubs:XINGS.length,sharpBends,wallHits,groundPokes,stops:STOPS.length};}}
@@ -6231,10 +6396,11 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
         const cx=a[0]+dx*t,cz=a[1]+dz*t,vx=px-cx,vz=pz-cz,d=Math.hypot(vx,vz);
         if(d<lim&&d>1e-5){const sc=lim/d;px=cx+vx*sc;pz=cz+vz*sc;}}}
     return [px,pz];};
-  for(const L of TRANSIT.rails.concat(TRANSIT.loops||[])){const P=[],U=[],C=[],I=[],onR=[];let n=0;
+  for(const L of TRANSIT.rails.concat(TRANSIT.loops||[])){const P=[],U=[],C=[],I=[],OI=[],onR=[],gnd=[];let n=0;
     // unified 7-vertex rounded gravel ballast + embankment cross-section (zero sharp crease between bed and slope!)
     for(let s0=0;;s0=Math.min(L.len,s0+.5)){const p=lineAt(L,s0),h=L.profY(s0),nx=-Math.sin(p.ang),nz=Math.cos(p.ang),low=railLift(p.x,p.z)<.5;
       const lf=railLift(p.x,p.z)+(surfH(p.x,p.z)<RB.wet?1:0);
+      gnd.push(low&&surfH(p.x,p.z)>=RB.wet);
       const sidePts=sd=>{
         const ex0=p.x+nx*sd*1.35,ez0=p.z+nz*sd*1.35;
         const wOut=lf>.2?1.35:1.55+Math.min(4.2,Math.max(0,h-surfH(ex0,ez0))*1.75);
@@ -6250,10 +6416,12 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
         if(on){[vx,vz]=clampOffRoad(vx,vz,.05);}
         rowOn.push(on);P.push(vx,vy,vz);U.push(vx/3,vz/3);C.push(sh,sh*.97,sh*.94);}
       onR.push(rowOn);
-      if(n){const a=(n-1)*7,b=n*7;
+      if(n){const a=(n-1)*7,b=n*7,okG=gnd[n]&&gnd[n-1];
         for(let q=0;q<6;q++){if(onR[n][q]&&onR[n][q+1]&&onR[n-1][q]&&onR[n-1][q+1])continue;
-          I.push(a+q,a+q+1,b+q,a+q+1,b+q+1,b+q);}}
+          I.push(a+q,a+q+1,b+q,a+q+1,b+q+1,b+q);
+          if(okG)OI.push(a+q,a+q+1,b+q,a+q+1,b+q+1,b+q);}}
       n++;if(s0>=L.len)break;}
+    if(OI.length)ovlMesh(P,OI);
     if(I.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);g.computeVertexNormals();
       const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:gravelTex,vertexColors:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1.5,polygonOffsetUnits:-2}));m.receiveShadow=true;scene.add(m);}}
   // (26.86) MAP EDITOR OVERPASSES AND TUNNELS: a deck slab with parapets on round piers down to the ground (the road surface on top
@@ -6676,9 +6844,9 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
           const ht=dir>0?p.ang:p.ang+Math.PI,lat=hw+.95+lOff,tx=p.x-Math.sin(ht)*lat,tz=p.z+Math.cos(ht)*lat;
           if(!blockedPost(tx,tz)){px=tx;pz=tz;h=ht;ok=true;break;}}
         if(!ok)continue;
-        const q=new THREE.Group();q.position.set(px,surfH(px,pz),pz);q.rotation.y=-h;scene.add(q);   // local +x: the way traffic is heading, +z: kerb side
+        const q=new THREE.Group();q.position.set(px,Math.max(surfH(px,pz),unitGround(px,pz)),pz);q.rotation.y=-h;scene.add(q);   // local +x: the way traffic is heading, +z: kerb side
         // chunky UNSC plinth + armored control housing + access panel
-        add(q,B(.68,.16,.68),xingPlinth,0,.08,0);
+        add(q,B(.68,.72,.68),xingPlinth,0,-.20,0);
         add(q,B(.50,.72,.52),xingGun,0,.50,0);
         add(q,B(.04,.42,.34),xingSteel,-.26,.48,0);
         add(q,B(.42,.12,.44),xingGun,0,.90,0);
@@ -8671,7 +8839,7 @@ function uiconSprite(I,css,px,sel){const key=I[0]+'|'+css+'|'+px+'|'+(sel?1:0)+'
 // every unit you can see as its icon (statics too, so a fortified line reads from far out), drawn back to front, hurt ones with a strip
 function drawUIcons(){const L=[];
   for(const u of G.units){if(!u.alive||u.def.cvsys)continue;const I=uiconOf(u.type);if(!I||!shown(u))continue;
-    const p=proj(u.x,G.unitY(u)+(u.def.air?2:u.def.naval?1.4:u.def.struct?1.8:u.def.isVeh?1:.8),u.z);if(!p.ok)continue;L.push([p,u,I]);}
+    const p=proj(u.x,unitVisY(u)+(u.def.air?2:u.def.naval?1.4:u.def.struct?1.8:u.def.isVeh?1:.8),u.z);if(!p.ok)continue;L.push([p,u,I]);}
   L.sort((a,b)=>a[0].y-b[0].y);
   for(const [p,u,I] of L){const px=I[1],spr=uiconSprite(I,FACTIONS[u.f].css,px,selected.has(u.id));octx.drawImage(spr,p.x-spr.cw/2,p.y-spr.cw/2,spr.cw,spr.cw);
     const k=u.hp/u.maxHp;if(k<.995&&u.type!=='airship'){const w=Math.max(10,px*.9),bh=Math.max(2,Math.round(px/9)),by=p.y+px/2+2;
@@ -8787,7 +8955,7 @@ function selUnits(){return [...selected].map(id=>G.units.find(u=>u.id===id)).fil
 function pickUnit(sx,sy,filter){
   let best=null,bd=1e9;
   for(const u of G.units){if(!u.alive||!shown(u)||(filter&&!filter(u)))continue;
-    const p=proj(u.x,G.unitY(u)+(u.def.cvsys?(CV_TOP[u.def.cvsys]||4)*.5:u.seaGateOf!=null?3.2:u.farmOf!=null?3.5:.8),u.z);if(!p.ok)continue;
+    const p=proj(u.x,unitVisY(u)+(u.def.cvsys?(CV_TOP[u.def.cvsys]||4)*.5:u.seaGateOf!=null?3.2:u.farmOf!=null?3.5:.8),u.z);if(!p.ok)continue;
     const d=Math.hypot(p.x-sx,p.y-sy),rad=(u.def.cvsys?(u.def.struct?34:16):u.seaGateOf!=null||u.farmOf!=null?42:u.type==='pit'?46:u.type==='brute'?24:u.def.armor==='ship'?150:u.def.carrier?60:u.def.isVeh||u.def.naval?22:15)*Math.min(1.6,95/cam.d+.4);
     if(d<rad&&d<bd){bd=d;best=u;}}
   return best;
@@ -8818,7 +8986,7 @@ function issueAt(sx,sy,fight,shift){
     if(vt.length&&hit.def.armor==='inf'){const near=G.units.filter(o=>o.alive&&o.f===ME&&o.def.armor==='inf'&&!o.stowed&&Math.hypot(o.x-hit.x,o.z-hit.z)<7).sort((a,b)=>Math.hypot(a.x-hit.x,a.z-hit.z)-Math.hypot(b.x-hit.x,b.z-hit.z));
       const r=A.vload(vt[0].id,near.map(o=>o.id));marker(hit.x,hit.z,0x6dff9a,1.2);if(r&&r.ok===false&&r.err)toast(r.err);else toast(vt[0].def.vtol?'VTOL inbound to pick up the squad':'Landing Craft heading in to pick up the squad',true);return;}}
   // right-click right on a friendly unit: guard it (planes fly over it instead)
-  if(hit&&G.allied(hit.f,ME)&&!hit.def.cvsys){const p=proj(hit.x,G.unitY(hit)+.8,hit.z),tight=(hit.def.carrier?60:hit.def.naval||hit.def.isVeh?12:8)*Math.min(1.6,95/cam.d+.4);
+  if(hit&&G.allied(hit.f,ME)&&!hit.def.cvsys){const p=proj(hit.x,unitVisY(hit)+.8,hit.z),tight=(hit.def.carrier?60:hit.def.naval||hit.def.isVeh?12:8)*Math.min(1.6,95/cam.d+.4);
     const rv=us.filter(u=>u.def.builder);   // builders right-clicked onto a busy builder: take on the same jobs
     if(rv.length&&hit.f===ME&&hit.def.builder&&(hit.job||(hit.jq&&hit.jq.length))&&p.ok&&Math.hypot(p.x-sx,p.y-sy)<tight){A.order('copyjobs',rv.map(u=>u.id),hit);marker(hit.x,hit.z,0xf2c230,1.2);
       const n=(hit.job?1:0)+(hit.jq?hit.jq.length:0);toast(`${rv.length>1?rv.length+' rovers join':'Rover joins'} its ${n>1?n+' build jobs':'build job'}`,true);const rest=us.filter(u=>!u.def.builder);if(rest.length)guardOrder(rest,hit);return;}
@@ -8980,7 +9148,7 @@ const drawTip=$('#drawTip');
 // the units a drag box takes: your units inside it, all of one group (military, or Construction Rovers). The first unit the
 // growing box reaches sets the group (d.kind); if several come in at once, the one nearest where the drag started
 function dragUnitsIn(d){const x0=Math.min(d.x0,d.x1),x1=Math.max(d.x0,d.x1),y0=Math.min(d.y0,d.y1),y1=Math.max(d.y0,d.y1),zs=Math.min(1.6,95/cam.d+.4),out=[];
-  for(const u of G.units){if(!u.alive||u.f!==ME||u.def.static)continue;const m=(u.def.armor==='inf'?7:13)*zs,p=proj(u.x,G.unitY(u)+.7,u.z);
+  for(const u of G.units){if(!u.alive||u.f!==ME||u.def.static)continue;const m=(u.def.armor==='inf'?7:13)*zs,p=proj(u.x,unitVisY(u)+.7,u.z);
     if(p.ok&&p.x>=x0-m&&p.x<=x1+m&&p.y>=y0-m&&p.y<=y1+m)out.push([u,p]);}
   return out;}
 function dragPick(d){const ins=dragUnitsIn(d);
@@ -9370,7 +9538,7 @@ function drawEmpire(){
       const facs=z.plots.filter(p=>p.fac).map(p=>{const f=p.fac,D=FAC[f.type],busy=f.state==='building'||f.state==='upgrading';
         return `<li><b>${D.name}${f.level>1?' · Level '+f.level:''}</b><em class="dim">${busy?(f.state==='building'?'under construction':'upgrading'):f.downT>G.time?'<span class="warn">knocked out</span>':'ready'}</em>
           <span>${facStatus(z,p)}</span>${busy?`<div class="mini"><i style="width:${Math.floor(f.t/f.T*100)}%"></i></div>`:''}</li>`;}).join('');
-      const tags=[(z.port?'⚓ Port ':z.type==='airbase'?'\u2708\uFE0E ':'')+zLabel(z),z.drill>1?'Drill '+['','I','II','III'][z.drill]:null,z.rally?'rally point set':null,z.contested?'<span class="warn">under attack</span>':null].filter(Boolean);
+      const tags=[baseLabel(z),z.drill>1?'Drill '+['','I','II','III'][z.drill]:null,z.rally?'rally point set':null,z.contested?'<span class="warn">under attack</span>':null].filter(Boolean);
       return `<div class="empCard" style="--c:${col}"><h3><span class="sq"></span>${z.name}<small>${tags.join(' · ')}</small></h3>
         <div class="meta"><span>Garrison <b>${gc}/${G.garrisonCap(z)}</b></span><span>Defence <b>${Math.round(hk*100)}%</b></span><span>Income <b>+$${(ZT.income/E.incomeDiv).toFixed(1)}/s</b></span><span>Buildings <b>${z.plots.filter(p=>p.fac).length}/${z.budget||'–'}</b></span></div>
         <div class="prod">${prod}</div><div class="bar"><i style="width:${Math.round(frac*100)}%"></i></div>
@@ -10333,6 +10501,8 @@ function facMesh(type,level,flagMat){const g=facMesh0(type,level,flagMat);   // 
   g.updateMatrixWorld(true);const wp=o=>o.getWorldPosition(new THREE.Vector3());const fp=fl.map(wp);for(const f of fl)f.parent&&f.parent.remove(f);for(const q of poles){const P=wp(q);if(q.parent&&fp.some(F=>Math.hypot(P.x-F.x,P.z-F.z)<1.6))q.parent.remove(q);}
   return g;}
 function facMesh0(type,level,flagMat){
+  if(type==='dockyard'&&window.SHIPYARD_HQ&&window.SHIPYARD_HQ.parts&&window.SHIPYARD_HQ.parts.body){
+    const sg=new THREE.Group();syBuildHQ(sg,flagMat);return sg;}
   if(type==='dockyard'&&window.PORT_KIT&&window.PORT_KIT.parts&&window.PORT_KIT.parts.shipyard){
     const pk=window.PORT_KIT,sg=new THREE.Group(),pMat=new THREE.MeshLambertMaterial({vertexColors:true});
     const sm=new THREE.Mesh(t2Geo('shipyard',1,pk),pMat);
@@ -10437,9 +10607,9 @@ function refreshPlotVis(z,p){
   if(!f)return;
   const setWaterSy=(m,py)=>{m.traverse(o=>{if(o.userData.waterHull)o.position.y=-py/.95;else if(o.userData.waterFx!=null)o.position.y=(-py+o.userData.waterFx)/.95;});};
   if(f.state==='building'&&p.queued){   // queued: a see-through hologram of the building, waiting for its rovers
-    const pkit=f.type==='dockyard'&&window.PORT_KIT&&window.PORT_KIT.parts&&window.PORT_KIT.parts.shipyard;
+    const pkit=f.type==='dockyard'&&((window.SHIPYARD_HQ&&window.SHIPYARD_HQ.parts&&window.SHIPYARD_HQ.parts.body)||(window.PORT_KIT&&window.PORT_KIT.parts&&window.PORT_KIT.parts.shipyard));
     const m=facMesh(f.type,1,FM.queued);
-    if(pkit){const ang=p.water?Math.atan2(p.water.x-p.x,p.water.z-p.z):(-p.ang-HALF),py=Math.max(.15,p.y);m.position.set(p.x,py,p.z);m.rotation.y=ang;m.scale.set(.95,.95,.95);setWaterSy(m,py);v.plate.visible=false;}
+    if(pkit){const ang=p.water?Math.atan2(p.water.x-p.x,p.water.z-p.z):(-p.ang-HALF),py=Math.max(.15,p.y);m.position.set(p.x,py,p.z);m.rotation.y=ang;m.scale.set(.95,.95,.95);if(m.userData.sySetZone)m.userData.sySetZone(z);setWaterSy(m,py);v.plate.visible=false;}
     else{m.position.set(p.x,p.y+FND_H,p.z);m.rotation.y=-p.ang-HALF;m.scale.set(PLOT_SCALE,PLOT_SCALE*STRUCT_KY,PLOT_SCALE);}
     m.traverse(o=>{if(o.isMesh){o.material=FM.queued;o.castShadow=false;o.receiveShadow=false;}});scene.add(m);v.scaf=m;return;}
   if(f.state==='building'){
@@ -10448,8 +10618,8 @@ function refreshPlotVis(z,p){
     const sc=scaffold(4.2,4.2,3.4);s.add(sc);SCAFS.push({m:sc,prog:()=>p.fac===f&&f.state==='building'?f.t/f.T:null});
     scene.add(s);v.scaf=s;return;
   }
-  if(f.type!=='pillbox'||true){const pkit=f.type==='dockyard'&&window.PORT_KIT&&window.PORT_KIT.parts&&window.PORT_KIT.parts.shipyard,vkp=f.type==='pillbox'&&VKX.pillbox||f.type==='flamer'&&VKX.flamer,   /* (v26.92) the baked flame bunker too */m=vkp?new THREE.Group():facMesh(f.type,f.level,zoneVis[z.id].beaconMat);if(vkp||pkit)v.plate.visible=false;if(f.type==='aa'&&f.level>1&&VKX.aa2)v.plate.visible=false;   /* (26.58, Keegan) the upgraded AA emplacement stands on its own deck: no build pad under it */   /* (v26.51) the baked Pillbox brings its own footing, sandbags and barriers: no revetment, no slab */
-    if(pkit){const ang=p.water?Math.atan2(p.water.x-p.x,p.water.z-p.z):(-p.ang-HALF),py=Math.max(.15,p.y);m.position.set(p.x,py,p.z);m.rotation.y=ang;m.scale.set(.95,.95,.95);if(VKX.boat)syBoat(m,z,p);setWaterSy(m,py);}   // (27.24) the gunboat in the slip
+  if(f.type!=='pillbox'||true){const pkit=f.type==='dockyard'&&((window.SHIPYARD_HQ&&window.SHIPYARD_HQ.parts&&window.SHIPYARD_HQ.parts.body)||(window.PORT_KIT&&window.PORT_KIT.parts&&window.PORT_KIT.parts.shipyard)),vkp=f.type==='pillbox'&&VKX.pillbox||f.type==='flamer'&&VKX.flamer,   /* (v26.92) the baked flame bunker too */m=vkp?new THREE.Group():facMesh(f.type,f.level,zoneVis[z.id].beaconMat);if(vkp||pkit)v.plate.visible=false;if(f.type==='aa'&&f.level>1&&VKX.aa2)v.plate.visible=false;   /* (26.58, Keegan) the upgraded AA emplacement stands on its own deck: no build pad under it */   /* (v26.51) the baked Pillbox brings its own footing, sandbags and barriers: no revetment, no slab */
+    if(pkit){const ang=p.water?Math.atan2(p.water.x-p.x,p.water.z-p.z):(-p.ang-HALF),py=Math.max(.15,p.y);m.position.set(p.x,py,p.z);m.rotation.y=ang;m.scale.set(.95,.95,.95);if(m.userData.sySetZone)m.userData.sySetZone(z);if(VKX.boat)syBoat(m,z,p);setWaterSy(m,py);}   // (27.24) the gunboat in the slip
     else{m.position.set(p.x,p.y+FND_H,p.z);m.rotation.y=-p.ang-HALF;m.scale.set(PLOT_SCALE,PLOT_SCALE*STRUCT_KY,PLOT_SCALE);}
     if(f.state==='upgrading'){const sc=scaffold(4.8,4.8,4.2);m.add(sc);SCAFS.push({m:sc,prog:()=>p.fac===f&&f.state==='upgrading'?f.t/f.T:null});}
     scene.add(m);v.fac=m;m.traverse(o=>{if(o.userData.spin)spinners.push(o);if(o.userData.anim){o.userData.plot=p;facAnims.push(o);}});}
@@ -10477,23 +10647,31 @@ function rushLines(){const R=G.rush;if(!R)return;if(RUSH_VIS.g){scene.remove(RUS
 const INF={lift:.06,rimH:.16,z:{},dirty:new Set(),t:0,last:0,rail:null,mk:{},roadM:-.15,gaps:{}};
 // (v27.5) the roads' kerbs: every 1.5 m piece (inner edge A-B, outer edge A2-B2) is kept so the kerb can open where a base's
 // driveway meets the road (INF.gaps: each base's open edges along a road, in world metres); its reflector posts hide there too
-const RKERB={P:[],mesh:null,sig:null};
+const RKERB={P:[],mesh:null,embMesh:null,sig:null};
 function rkerbRefresh(){const K=RKERB;if(!K.P.length)return;
   const GS=[];for(const id in INF.gaps)for(const run of INF.gaps[id])for(let k=1;k<run.length;k++){const [ax,az]=run[k-1],[bx,bz]=run[k];GS.push([ax,az,bx,bz,Math.min(ax,bx),Math.max(ax,bx),Math.min(az,bz),Math.max(az,bz)]);}
   const sig=GS.map(g=>g[0].toFixed(1)+','+g[1].toFixed(1)+','+g[2].toFixed(1)+','+g[3].toFixed(1)).join(';');if(K.mesh&&sig===K.sig)return;K.sig=sig;
   const dist=(x,z,m)=>{let best=1e9;for(const g of GS){if(x<g[4]-m||x>g[5]+m||z<g[6]-m||z>g[7]+m)continue;const dx=g[2]-g[0],dz=g[3]-g[1];let t=((x-g[0])*dx+(z-g[1])*dz)/(dx*dx+dz*dz||1);t=t<0?0:t>1?1:t;const d=Math.hypot(g[0]+dx*t-x,g[1]+dz*t-z);if(d<best)best=d;}return best;};
-  const KP=[],KU=[],lp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
-  const addTri=(p0,p1,p2,u0,v0,u1,v1,u2,v2)=>{const cr=(p1[0]-p0[0])*(p2[2]-p0[2])-(p1[2]-p0[2])*(p2[0]-p0[0]);
-    if(cr<0){KP.push(...p0,...p1,...p2);KU.push(u0,v0,u1,v1,u2,v2);}
-    else if(cr>0){KP.push(...p0,...p2,...p1);KU.push(u0,v0,u2,v2,u1,v1);}};
-  const piece=(A,B,A2,B2,v0,v1)=>{addTri(A,B,B2,0,v0,0,v1,1,v1);addTri(A,B2,A2,0,v0,1,v1,1,v0);};
+  const KP=[],KU=[],EP=[],EU=[],lp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+  const pushTri=(P,U,p0,p1,p2,u0,v0,u1,v1,u2,v2)=>{const cr=(p1[0]-p0[0])*(p2[2]-p0[2])-(p1[2]-p0[2])*(p2[0]-p0[0]);
+    if(cr<0){P.push(...p0,...p1,...p2);U.push(u0,v0,u1,v1,u2,v2);}
+    else if(cr>0){P.push(...p0,...p2,...p1);U.push(u0,v0,u2,v2,u1,v1);}};
+  const piece=(A,B,A2,B2,v0,v1)=>{pushTri(KP,KU,A,B,B2,0,v0,0,v1,1,v1);pushTri(KP,KU,A,B2,A2,0,v0,1,v1,1,v0);
+    if(A[1]-G.heightAt(A[0],A[2])>.08||B[1]-G.heightAt(B[0],B[2])>.08){
+      const eA=[A[0],A[1]-.02,A[2]],eB=[B[0],B[1]-.02,B[2]],tA=lp(A,A2,.84),tB=lp(B,B2,.84);
+      tA[1]=Math.min(A[1]-.04,G.heightAt(tA[0],tA[2])-.14);tB[1]=Math.min(B[1]-.04,G.heightAt(tB[0],tB[2])-.14);
+      pushTri(EP,EU,eA,eB,tB,0,v0,0,v1,.84,v1);pushTri(EP,EU,eA,tB,tA,0,v0,.84,v1,.84,v0);}};
   const NS=6,ok=new Array(NS+1);
   for(const [A,B,A2,B2,mx,mz,v0,v1] of K.P){if(!GS.length||dist(mx,mz,1.6)>1.6){piece(A,B,A2,B2,v0,v1);continue;}
     for(let k=0;k<=NS;k++){const p=lp(A,B,k/NS);ok[k]=dist(p[0],p[2],.6)>.45;}   // the gravel shoulder stops cleanly at driveway mouths
     let t0=-1;for(let k=1;k<=NS+1;k++){const keep=k<=NS&&ok[k-1]&&ok[k];if(keep&&t0<0)t0=k-1;if(!keep&&t0>=0){const a=t0/NS,b=(k-1)/NS;piece(lp(A,B,a),lp(A,B,b),lp(A2,B2,a),lp(A2,B2,b),v0+(v1-v0)*a,v0+(v1-v0)*b);t0=-1;}}}
-  const KN=[];for(let i=0;i<KP.length;i+=3){const x=KP[i],z=KP[i+2],e=.8,hx=G.heightAt(x+e,z)-G.heightAt(x-e,z),hz=G.heightAt(x,z+e)-G.heightAt(x,z-e),l=Math.hypot(-hx,2*e,-hz)||1;KN.push(-hx/l,2*e/l,-hz/l);}
-  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(KP,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(KU,2));geo.setAttribute('normal',new THREE.Float32BufferAttribute(KN,3));
+  const mkNormals=P=>{const N=[];for(let i=0;i<P.length;i+=3){const x=P[i],z=P[i+2],e=.8,hx=G.heightAt(x+e,z)-G.heightAt(x-e,z),hz=G.heightAt(x,z+e)-G.heightAt(x,z-e),l=Math.hypot(-hx,2*e,-hz)||1;N.push(-hx/l,2*e/l,-hz/l);}return N;};
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(KP,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(KU,2));geo.setAttribute('normal',new THREE.Float32BufferAttribute(mkNormals(KP),3));
   if(!K.mesh){K.mesh=new THREE.Mesh(geo,window.__roadShldMat||INF_KERB);K.mesh.receiveShadow=true;scene.add(K.mesh);}else{K.mesh.geometry.dispose();K.mesh.geometry=geo;}
+  if(EP.length){const egeo=new THREE.BufferGeometry();egeo.setAttribute('position',new THREE.Float32BufferAttribute(EP,3));egeo.setAttribute('uv',new THREE.Float32BufferAttribute(EU,2));egeo.computeVertexNormals();
+    if(!K.embMesh){K.embMesh=new THREE.Mesh(egeo,new THREE.MeshLambertMaterial({map:window.__roadGravelTex||null,color:DESERT?0xd6c0a2:ARCTIC?0xc4c8cc:0x9c9686,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1.2,polygonOffsetUnits:-1.5}));K.embMesh.receiveShadow=true;scene.add(K.embMesh);}
+    else{K.embMesh.geometry.dispose();K.embMesh.geometry=egeo;}}
+  else if(K.embMesh){K.embMesh.geometry.dispose();K.embMesh.geometry=new THREE.BufferGeometry();}
   const PS=window.__rkPosts;if(PS){const arr=PS.im.instanceMatrix.array;arr.set(PS.mats);if(GS.length)PS.list.forEach(([x,z],i)=>{if(dist(x,z,1)<.95)for(let q=0;q<16;q++)arr[i*16+q]=q===15?1:0;});PS.im.instanceMatrix.needsUpdate=true;}}   // roadM: (v27.5) pads and driveways stop this far onto a road's edge
 const INF_ASPH=canvasTex(256,256,(c,w,h)=>{const r=rng(17);c.fillStyle='#3e403d';c.fillRect(0,0,w,h);
   for(let k=0;k<9;k++){c.fillStyle=`rgba(${r()<.5?20:70},${r()<.5?22:72},20,${.05+r()*.06})`;c.beginPath();c.ellipse(r()*w,r()*h,14+r()*40,8+r()*22,r()*3,0,6.3);c.fill();}
@@ -10891,8 +11069,9 @@ const FAC_SVG={barracks:'<path fill-rule="evenodd" d="M2 15V9a9 7.5 0 0 1 18 0v6
 const FAC_ICON=Object.fromEntries(Object.entries(FAC_SVG).map(([k,v])=>[k,`<svg class="facsvg" viewBox="0 0 22 16" fill="currentColor" aria-hidden="true">${v}</svg>`]));
 const SLOT_LABEL={mil:'Military',eco:'Economic',fort:'Fortification'},SLOT_TAG={mil:'MIL',eco:'ECO',fort:'FORT'};
 // what to call a base in the HUD: "Port Fortress", "Airbase", ...
-const zLabel=z=>z.farm?(z.farm.size==='landmark'?'Ring Farm':'Small Ring Farm')+(z.farm.dead?' ruins':''):z.type==='town'&&z.city?'City':ZTYPES[z.type].label;
-function baseLabel(z){return (z.port?'⚓ Port ':z.type==='airbase'?'\u2708\uFE0E ':'')+zLabel(z);}
+const hasShipyard=z=>!!(z&&z.plots&&z.plots.some(p=>p.fac&&p.fac.type==='dockyard'));
+const zLabel=z=>z.farm?(z.farm.size==='landmark'?'Ring Farm':'Small Ring Farm')+(z.farm.dead?' ruins':''):z.type==='town'&&hasShipyard(z)?'Dockyard':z.type==='town'&&z.city?'City':ZTYPES[z.type].label;
+function baseLabel(z){const l=zLabel(z);return (z.port?(l==='Dockyard'?'⚓ ':'⚓ Port '):z.type==='airbase'?'\u2708\uFE0E ':'')+l;}
 function refreshCity(){}
 function drawCityOverlay(){
   // construction progress over any visible building site, and plot labels in zone view
@@ -11042,7 +11221,7 @@ function drawGarBars(){if(!SITE.list.length||!G.garInfo)return;
 // over a rover cutting a tree: CUTTING and how far through the tree it is
 function drawCutBars(){octx.textAlign='center';
   for(const u of G.units){if(!u.alive||!u.chopping||!u.def.builder)continue;const t=G.trees[u.harvest];if(!t)continue;const m=meshes.get(u.id);if(!m||!m.visible)continue;
-    const p=proj(u.x,G.unitY(u)+2.8,u.z);if(!p.ok||p.x<-40||p.x>VW+40||p.y<-20||p.y>VH+20)continue;   // just above its health bar
+    const p=proj(u.x,unitVisY(u)+2.8,u.z);if(!p.ok||p.x<-40||p.x>VW+40||p.y<-20||p.y>VH+20)continue;   // just above its health bar
     const k=1-t.wood/t.max,w=64,y0=p.y-16;octx.font='600 9px "Chakra Petch", sans-serif';
     octx.fillStyle='rgba(20,22,16,.85)';octx.fillRect(p.x-w/2,y0-11,w,18);octx.fillStyle='#e0b050';octx.fillText(`CUTTING ${Math.floor(k*100)}%`,p.x,y0-1);
     octx.fillStyle='rgba(255,255,255,.12)';octx.fillRect(p.x-w/2+3,y0+2,w-6,3);octx.fillStyle='#e0b050';octx.fillRect(p.x-w/2+3,y0+2,(w-6)*k,3);}}
@@ -11116,7 +11295,7 @@ function drawOverlay(){
   // veterancy chevrons over every ranked unit you can see: one, two or three, silver, the third rank gold
   if(cam.d<340){const CS=Math.max(.8,Math.min(2.2,110/cam.d));
     for(const u of G.units){const r=u.rank||0;if(!r||!u.alive||!shown(u))continue;
-      const p=proj(u.x,G.unitY(u)+(u.def.air?2:u.def.naval?2.8:u.def.isVeh?2:1.65),u.z);if(!p.ok)continue;
+      const p=proj(u.x,unitVisY(u)+(u.def.air?2:u.def.naval?2.8:u.def.isVeh?2:1.65),u.z);if(!p.ok)continue;
       const w=5.5*CS,h=2.6*CS,gap=2.4*CS,y0=p.y-4-5*CS;
       for(let i=0;i<r;i++){const y=y0-i*gap;octx.beginPath();octx.moveTo(p.x-w,y+h);octx.lineTo(p.x,y);octx.lineTo(p.x+w,y+h);
         octx.lineWidth=Math.max(2,1.8*CS)+2;octx.strokeStyle='rgba(0,0,0,.7)';octx.stroke();octx.lineWidth=Math.max(1.4,1.8*CS);octx.strokeStyle=r>=3?'#f2c230':'#e6e9de';octx.stroke();}
@@ -11138,9 +11317,10 @@ function drawOverlay(){
     if(!u.alive)continue;const sel=selected.has(u.id);
     const ship=u.def.armor==='ship',zep=u.type==='airship';   // (v25.99) the Zeppelin gets a big bar of its own
     if(ICONZ&&!zep&&!u.def.cvsys)continue;
-    let HS=HS0,UB=0;if(!zep&&!ship&&!u.def.cvsys){const dd=camera.position.distanceTo(UIC_V.set(u.x,G.unitY(u),u.z));UB=Math.max(10,Math.min(64,ubarM(u)*VH/(FOVK*Math.max(1,dd))*.75));HS=UB/26;}
+    const uy=unitVisY(u);
+    let HS=HS0,UB=0;if(!zep&&!ship&&!u.def.cvsys){const dd=camera.position.distanceTo(UIC_V.set(u.x,uy,u.z));UB=Math.max(10,Math.min(64,ubarM(u)*VH/(FOVK*Math.max(1,dd))*.75));HS=UB/26;}
     if(!(sel||u.hp<u.maxHp||ship||(window.UI_PREFS&&UI_PREFS.hpAlways&&!u.def.static)))continue;if(!shown(u))continue;
-    const p=proj(u.x,G.unitY(u)+(u.def.cvsys?(CV_TOP[u.def.cvsys]||5)+1:zep?10.5:ship?7.6:u.seaGateOf!=null?7.6:u.def.struct?3.6:u.def.builder?2.8:u.def.air?2:u.def.naval?2.8:u.def.isVeh?2:1.65),u.z);if(!p.ok)continue;
+    const p=proj(u.x,uy+(u.def.cvsys?(CV_TOP[u.def.cvsys]||5)+1:zep?10.5:ship?7.6:u.seaGateOf!=null?7.6:u.def.struct?3.6:u.def.builder?2.8:u.def.air?2:u.def.naval?2.8:u.def.isVeh?2:1.65),u.z);if(!p.ok)continue;
     const w=UB||(zep?Math.min(340,Math.max(12,u.maxHp/1000)*16*Math.max(1,HS*.75)):ship?70:u.def.cvsys&&(u.def.struct||u.def.cvsys==='flak')?46:u.def.armor!=='inf'?26:u.def.sq?8+5*u.def.sqN:16)*HS,k=u.hp/u.maxHp,bh=Math.max(2,Math.min(5,Math.round(2*HS))),sq=Math.max(3,Math.round(5*Math.min(1.8,HS)));
     if(zep){const zh=Math.round(Math.max(7,4*HS)),zs=zh+5,fc=G.hostile(u.f,ME)?'#ff3b2e':k>.6?'#5fe08a':k>.3?'#ffb22e':'#ff4b3a';   // (v25.99) Zeppelin: tall bar; (v26.1) wider, a dash per 1,000 hp, no numbers
       octx.fillStyle='rgba(0,0,0,.72)';octx.fillRect(p.x-w/2-2,p.y-2,w+4,zh+4);octx.fillStyle=fc;octx.fillRect(p.x-w/2,p.y,w*k,zh);
