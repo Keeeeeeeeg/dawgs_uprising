@@ -164,8 +164,8 @@
   },
   "stats": {
     "total_tris": 102164,
-    "glb_bytes": 41624680,
-    "fbx_bytes": 4518540,
+    "glb_bytes": 43920252,
+    "fbx_bytes": 4589068,
     "bake_seconds": 92.92
   }
 }
