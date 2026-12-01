@@ -3282,8 +3282,28 @@ function xturPick(ud,mi){const R=VKX[ud.vk].rig,n=ud.muz.length;for(let k=0;k<n;
 // hides while a finished one sails out (SY_OUT: the unit sailing out of each zone|plot) and the next hull rises once it is clear
 const SY_OUT={},SY_BOAT_Z=2.8;
 // High-quality Blender-baked Shipyard HQ + concrete-edge sliding robotic welding arms
-const SYHQ_G={},SYHQ_M={},SYHQ_T={},SY_NTEX={},SY_TEXV={'shipyard_c.jpg':'8d307868','shipyard_n.jpg':'99477950','shipyard_m.png':'b2a583e2'};
-let SY_HTEX=null,SY_HMAT=null;
+const SYHQ_G={},SYHQ_M={},SYHQ_T={},SY_NTEX={},SY_TEXV={'shipyard_c.jpg':'ea545f71','shipyard_n.jpg':'6b189f0f','shipyard_m.png':'f7001b33'};
+let SY_HTEX=null,SY_HMAT=null,SY_WCORETEX=null,SY_WSTARTEX=null;
+function syWeldCoreTex(){if(SY_WCORETEX)return SY_WCORETEX;
+  return SY_WCORETEX=canvasTex(256,256,(c,w,h)=>{const img=c.createImageData(w,h),d=img.data,cx=w*.5,cy=h*.5;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const dx=(x-cx)/cx,dy=(y-cy)/cy,r2=dx*dx+dy*dy,r=Math.sqrt(r2),edge=Math.max(0,1-r);
+      const e2=edge*edge,core=Math.exp(-r2*26)*e2,mid=Math.exp(-r2*7.5)*e2,halo=Math.exp(-r2*2.6)*e2*.55;
+      const R=Math.min(255,(core*255+mid*175+halo*35)|0),G=Math.min(255,(core*255+mid*235+halo*185)|0),B=Math.min(255,(core*255+mid*255+halo*255)|0);
+      const A=Math.min(255,((core+mid*.85+halo*.65)*255)|0),k=(y*w+x)*4;d[k]=R;d[k+1]=G;d[k+2]=B;d[k+3]=A;}
+    c.putImageData(img,0,0);},[1,1]);}
+function syWeldStarTex(){if(SY_WSTARTEX)return SY_WSTARTEX;
+  return SY_WSTARTEX=canvasTex(256,256,(c,w,h)=>{const r=rng(137),cx=w*.5,cy=h*.5;c.clearRect(0,0,w,h);
+    // Crisp spiky starburst flare rays
+    c.lineCap='round';
+    for(let i=0;i<22;i++){const a=i/22*Math.PI*2+(r()-.5)*.22,len=cx*(.34+r()*.56),lw=.7+r()*1.8;
+      const gx=cx+Math.cos(a)*len,gy=cy+Math.sin(a)*len,g=c.createLinearGradient(cx,cy,gx,gy);
+      const warm=r()<.28;g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.3,warm?'rgba(255,232,165,.78)':'rgba(120,242,255,.82)');g.addColorStop(1,'rgba(60,180,255,0)');
+      c.strokeStyle=g;c.lineWidth=lw;c.beginPath();c.moveTo(cx,cy);c.lineTo(gx,gy);c.stroke();}
+    // Jagged curling electric plasma filaments like MIG arc photo
+    for(let i=0;i<11;i++){let x=cx,y=cy,a=r()*Math.PI*2;const steps=6+(r()*4|0);c.beginPath();c.moveTo(x,y);
+      for(let s=1;s<=steps;s++){a+=(r()-.5)*.85;const st=cx*.11*(.7+r()*.6);x+=Math.cos(a)*st;y+=Math.sin(a)*st;c.lineTo(x,y);}
+      c.strokeStyle='rgba(95,238,255,.72)';c.lineWidth=1.1+r()*.9;c.stroke();
+      c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=.55;c.stroke();}},[1,1]);}
 function syHQTex(n){if(SYHQ_T[n])return SYHQ_T[n];const t=new THREE.Texture();t.anisotropy=Math.min(8,ANISO);const im=new Image();im.onload=()=>{t.image=im;t.needsUpdate=true;};im.src='tex/bld/'+n+(SY_TEXV[n]?'?v='+SY_TEXV[n]:'');return SYHQ_T[n]=t;}
 function syHQGeo(part){const k='hq_'+part;if(SYHQ_G[k])return SYHQ_G[k];const d=window.SHIPYARD_HQ.parts[part],b=atob(d.p),uv=atob(d.uv),nm=atob(d.nm),n=b.length/6,P=new Float32Array(n*3),U=new Float32Array(n*2),N=new Float32Array(n*3);
   const i16=(q,j)=>((q.charCodeAt(j*2+1)<<8|q.charCodeAt(j*2))<<16>>16),u16=(q,j)=>q.charCodeAt(j*2+1)<<8|q.charCodeAt(j*2);
@@ -3326,48 +3346,53 @@ function sySolveIK(arm,R,tx,ty,tz,zc,active){
   const g=Math.atan2(vy,r),ca=Math.max(-1,Math.min(1,(R.L1*R.L1+d*d-R.L2*R.L2)/(2*R.L1*d)));
   const a1=g+Math.acos(ca),al=a1-HALF,ex=R.L1*Math.cos(a1),ey=R.L1*Math.sin(a1),a2=Math.atan2(vy-ey,r-ex);
   arm.upper.rotation.z=al;arm.fore.rotation.z=a2-al;
-  arm.arcCore.visible=arm.arcHalo.visible=active;
+  arm.arcCore.visible=arm.arcStar.visible=active;
 }
 function syBuildHQ(sg,flagMat){
   const H=window.SHIPYARD_HQ,R=H.rig,mat=syHQMat(flagMat.color);
   const body=new THREE.Mesh(syHQGeo('body'),mat);body.castShadow=body.receiveShadow=true;sg.add(body);
   if(H.parts.hull){const hl=new THREE.Mesh(syHQGeo('hull'),mat);hl.castShadow=hl.receiveShadow=true;hl.userData.waterHull=true;sg.add(hl);}
-  const np=new THREE.Mesh(new THREE.PlaneGeometry(6.72,.68),syNameMat('SHIPYARD'));np.position.set(0,5.66,3.745);sg.add(np);
-  const hMat=syHoloMat(),hRoof=new THREE.Mesh(new THREE.PlaneGeometry(5.5,2.25),hMat);hRoof.position.set(0,8.18,2.10);sg.add(hRoof);
-  const hDesk=new THREE.Mesh(new THREE.PlaneGeometry(4.2,.66),hMat);hDesk.position.set(0,6.96,2.83);hDesk.rotation.x=-.314;sg.add(hDesk);
-  const hBack=new THREE.Mesh(new THREE.PlaneGeometry(5.6,1.95),hMat);hBack.position.set(0,2.55,-5.03);sg.add(hBack);
+  const hMat=syHoloMat(),hBack=new THREE.Mesh(new THREE.PlaneGeometry(5.6,1.95),hMat);hBack.position.set(0,2.55,-5.03);sg.add(hBack);
   // 4 concrete-edge sliding robotic welding arms (left/right rear & front along pier slide rails)
   const gC=syHQGeo('arm_carr'),gT=syHQGeo('arm_turret'),gU=syHQGeo('arm_upper'),gF=syHQGeo('arm_fore');
-  const arcG1=new THREE.SphereGeometry(.12,8,6),arcG2=new THREE.SphereGeometry(.42,8,6);
-  const arcM1=new THREE.MeshBasicMaterial({color:0xf0fcff,blending:THREE.AdditiveBlending,depthWrite:false});
-  const arcM2=new THREE.MeshBasicMaterial({color:0x3cd8ff,transparent:true,opacity:.48,blending:THREE.AdditiveBlending,depthWrite:false});
-  const specs=[[-1,-.35,2.55,.84,1.02,0],[-1,2.95,5.90,.92,.48,2.1],[1,-.35,2.55,.84,1.02,1.1],[1,2.95,5.90,.92,.48,3.2]];
+  const coreTex=syWeldCoreTex(),starTex=syWeldStarTex();
+  const specs=[[-1,-.35,2.65,.66,.96,0],[-1,3.05,6.20,.92,.48,2.1],[1,-.35,2.65,.66,.96,1.1],[1,3.05,6.20,.92,.48,3.2]];
   const arms=specs.map(([side,zA,zB,xA,xB,phase])=>{
     const carr=new THREE.Mesh(gC,mat);carr.position.set(side*R.railX,R.railY,(zA+zB)*.5);carr.castShadow=carr.receiveShadow=true;sg.add(carr);
     const turret=new THREE.Mesh(gT,mat);turret.position.set(0,R.turretY,0);turret.castShadow=true;carr.add(turret);
     const upper=new THREE.Mesh(gU,mat);upper.position.set(0,R.shoulderY,0);upper.castShadow=true;turret.add(upper);
     const fore=new THREE.Mesh(gF,mat);fore.position.set(0,R.L1,0);fore.castShadow=true;upper.add(fore);
     const tip=new THREE.Object3D();tip.position.set(R.L2,0,0);fore.add(tip);
-    const arcCore=new THREE.Mesh(arcG1,arcM1),arcHalo=new THREE.Mesh(arcG2,arcM2);tip.add(arcCore,arcHalo);
-    const a={side,zA,zB,xA,xB,phase,carr,turret,upper,fore,tip,arcCore,arcHalo,acc:0};
+    const arcCore=new THREE.Sprite(new THREE.SpriteMaterial({map:coreTex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
+    const arcStar=new THREE.Sprite(new THREE.SpriteMaterial({map:starTex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
+    arcCore.userData.syFxSprite=arcStar.userData.syFxSprite=1;arcCore.renderOrder=arcStar.renderOrder=6;tip.add(arcCore,arcStar);
+    const a={side,zA,zB,xA,xB,phase,carr,turret,upper,fore,tip,arcCore,arcStar,acc:0};
     sySolveIK(a,R,side*xB,-.2,(zA+zB)*.5,(zA+zB)*.5,false);return a;
   });
-  sg.userData.sySetZone=z=>{np.material=syNameMat(z&&z.name?z.name:'SHIPYARD');sg.userData.zid=z?z.id:null;};
-  sg.userData.arms=arms;sg.userData.hRoof=hRoof;sg.userData.smokeAcc=0;
+  // 3D velocity-stretched flying welding spark streaks pool (1 draw call)
+  const MAX_SPK=200,spkPos=new Float32Array(MAX_SPK*18),spkCol=new Float32Array(MAX_SPK*18),spkGeo=new THREE.BufferGeometry();
+  spkGeo.setAttribute('position',new THREE.BufferAttribute(spkPos,3).setUsage(THREE.DynamicDrawUsage));
+  spkGeo.setAttribute('color',new THREE.BufferAttribute(spkCol,3).setUsage(THREE.DynamicDrawUsage));
+  spkGeo.setDrawRange(0,0);
+  const spkMesh=new THREE.Mesh(spkGeo,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+  spkMesh.frustumCulled=false;spkMesh.renderOrder=7;spkMesh.userData.syFxMesh=1;sg.add(spkMesh);
+  sg.userData.spk={pool:[],mesh:spkMesh,geo:spkGeo,pos:spkPos,col:spkCol,max:MAX_SPK,tipL:new THREE.Vector3(),camL:new THREE.Vector3()};
+  sg.userData.sySetZone=z=>{sg.userData.zid=z?z.id:null;};
+  sg.userData.arms=arms;sg.userData.smokeAcc=0;
   sg.userData.anim=(o,t,dt)=>syArmAnim(o,t,dt);
 }
 function syArmAnim(o,t,dt){
-  const H=window.SHIPYARD_HQ;if(!H)return;const R=H.rig,D=o.userData,p=D.plot,f=p&&p.fac,zid=D.zid;
+  const H=window.SHIPYARD_HQ;if(!H)return;const R=H.rig,D=o.userData,p=D.plot,f=p&&p.fac,zid=D.zid,S=D.spk;
   const u=zid!=null&&p?SY_OUT[zid+'|'+p.i]:null,out=!!(u&&u.alive&&u.emerge&&u.emerge.k==='sail');
   const rise=D.syState?D.syState.rise:1,canWeld=!out&&rise>.72;
   const py=o.position.y||.15,boatY=(-py+.15)/.95+Math.sin(t*1.8+(p?p.i:0))*.12/.95;
-  if(D.hRoof){D.hRoof.material.opacity=.80+.14*Math.sin(t*7.5);}
   const z=zid!=null?G.zones[zid]:null,busy=!!(z&&z.owner!=null&&f&&(f.pstate==='building'||(z.rq&&z.rq.some(q=>q.src==='p'+p.i))));
   const ss=v=>v*v*(3-2*v),Rn=Math.random;
   // Twin rooftop exhaust stacks gentle smoke
-  o.localToWorld(VTV.set(3.8,6.95,2.2));
+  o.localToWorld(VTV.set(3.8,6.95,6.0));
   if(fxNear(VTV.x,VTV.z)){D.smokeAcc=(D.smokeAcc||0)+dt*(busy?2.6:1.1);
     while(D.smokeAcc>=1){D.smokeAcc--;fx(VTV.x+(Rn()-.5)*.9,VTV.y,VTV.z+(Rn()-.5)*.9,0x646058,.65+Rn()*.45,2.4,false);}}
+  const nearCam=!quiet&&camera.position.distanceToSquared(o.position)<185*185;
   for(let i=0;i<D.arms.length;i++){
     const a=D.arms[i];
     if(!canWeld){sySolveIK(a,R,a.side*(R.railX-.45),2.7,(a.zA+a.zB)*.5,(a.zA+a.zB)*.5,false);continue;}
@@ -3379,19 +3404,50 @@ function syArmAnim(o,t,dt){
     else{const s=(cyc-5.8)/2.2;zc=a.zA;tz=a.zA+(s-.5)*.35;tx=a.side*a.xA;ty=boatY+.88+.12*Math.sin(s*6.28);welding=true;}
     sySolveIK(a,R,tx,ty,tz,zc,welding);
     if(welding){
-      const flk=.55+.45*Math.sin(t*57+i*9.1)*Math.sin(t*31+i*3.7);
-      a.arcCore.scale.setScalar(.65+.95*flk);a.arcHalo.scale.setScalar(.70+1.1*flk);
-      a.tip.getWorldPosition(VTV);
-      if(!quiet&&fxNear(VTV.x,VTV.z)){
-        const rate=(busy?26:18)*(PERF?.5:1);a.acc+=dt*rate;
-        while(a.acc>=1){a.acc--;
-          const col=Rn()<.3?0xfff4c8:(Rn()<.6?0xffae34:0xff7018);
-          fxv(VTV.x,VTV.y,VTV.z,col,.24+Rn()*.16,.34+Rn()*.34,true,a.side*(1.8+Rn()*4.8)+(Rn()-.5)*2.8,2.2+Rn()*5.2,(Rn()-.5)*4.8,12.5,.3);
-          if(Rn()<.08)fx(VTV.x,VTV.y+.15,VTV.z,0xb2b8be,.35+Rn()*.25,.95,false);
+      const flk=.52+.48*Math.sin(t*67+i*9.1)*Math.sin(t*37+i*3.7);
+      a.arcCore.scale.setScalar(.70+.55*flk);a.arcCore.material.opacity=.72+.28*flk;
+      a.arcStar.scale.setScalar(.85+.80*flk);a.arcStar.material.opacity=.65+.35*flk;
+      a.arcStar.material.rotation=(t*19+i*2.1+Rn()*.6)%6.283;
+      if(nearCam){
+        a.carr.updateMatrixWorld(true);a.tip.getWorldPosition(VTV);o.worldToLocal(S.tipL.copy(VTV));
+        const rate=(busy?85:62)*(PERF?.45:1);a.acc+=dt*rate;
+        while(a.acc>=1&&S.pool.length<S.max){a.acc--;
+          const cyan=Rn()<.16,sp=4.5+Rn()*7.5,elev=cyan?(Rn()-.2)*.6:(Rn()<.22?-(.25+Rn()*.5):.15+Rn()*.85);
+          const az=Rn()*6.283,outK=a.side*(.45+Rn()*.9);
+          S.pool.push({x:S.tipL.x,y:S.tipL.y,z:S.tipL.z,vx:(Math.cos(az)*.6+outK)*sp*.65,vy:elev*sp,vz:Math.sin(az)*sp*.75,
+            t:0,life:(cyan?.12:.22)+Rn()*(cyan?.14:.34),w:.016+Rn()*.016,cyan});
         }
+        if(fxNear(VTV.x,VTV.z)&&Rn()<dt*5.5)fx(VTV.x,VTV.y+.18,VTV.z,0xa8b2bc,.32+Rn()*.24,.9,false);
       }
     }
   }
+  if(!S)return;
+  if(!nearCam){S.pool.length=0;S.geo.setDrawRange(0,0);return;}
+  o.worldToLocal(S.camL.copy(camera.position));
+  let cnt=0;const floorY=boatY+.48,pos=S.pos,col=S.col;
+  for(let i=S.pool.length-1;i>=0;i--){
+    const sp=S.pool[i];sp.t+=dt;if(sp.t>=sp.life){S.pool.splice(i,1);continue;}
+    sp.vy-=14.5*dt;const dr=Math.max(0,1-.45*dt);sp.vx*=dr;sp.vy*=dr;sp.vz*=dr;
+    sp.x+=sp.vx*dt;sp.y+=sp.vy*dt;sp.z+=sp.vz*dt;
+    if(sp.y<floorY&&sp.vy<0){sp.y=floorY;sp.vy=-sp.vy*.42;sp.vx*=.65;sp.vz*=.65;}
+    const lr=1-sp.t/sp.life,st=.052,tx2=sp.x-sp.vx*st,ty2=sp.y-sp.vy*st,tz2=sp.z-sp.vz*st;
+    const dx=tx2-sp.x,dy=ty2-sp.y,dz=tz2-sp.z,vx=S.camL.x-sp.x,vy=S.camL.y-sp.y,vz=S.camL.z-sp.z;
+    let sx=dy*vz-dz*vy,sy=dz*vx-dx*vz,sz=dx*vy-dy*vx,sl=Math.hypot(sx,sy,sz);
+    if(sl<1e-5){sx=1;sy=0;sz=0;sl=1;}const hw=sp.w*(.45+.55*lr)/sl,tw=hw*.28;
+    const ox0=sx*hw,oy0=sy*hw,oz0=sz*hw,ox1=sx*tw,oy1=sy*tw,oz1=sz*tw,p=cnt*18;
+    pos[p]=sp.x-ox0;pos[p+1]=sp.y-oy0;pos[p+2]=sp.z-oz0;
+    pos[p+3]=sp.x+ox0;pos[p+4]=sp.y+oy0;pos[p+5]=sp.z+oz0;
+    pos[p+6]=tx2+ox1;pos[p+7]=ty2+oy1;pos[p+8]=tz2+oz1;
+    pos[p+9]=sp.x-ox0;pos[p+10]=sp.y-oy0;pos[p+11]=sp.z-oz0;
+    pos[p+12]=tx2+ox1;pos[p+13]=ty2+oy1;pos[p+14]=tz2+oz1;
+    pos[p+15]=tx2-ox1;pos[p+16]=ty2-oy1;pos[p+17]=tz2-oz1;
+    const hr=sp.cyan?.8*lr:1*lr,hg=sp.cyan?.98*lr:.96*lr,hb=sp.cyan?1*lr:.78*lr;
+    const tr=sp.cyan?.12*lr:1*lr,tg=sp.cyan?.72*lr:.42*lr,tb=sp.cyan?1*lr:.06*lr;
+    col[p]=hr;col[p+1]=hg;col[p+2]=hb;col[p+3]=hr;col[p+4]=hg;col[p+5]=hb;col[p+6]=tr;col[p+7]=tg;col[p+8]=tb;
+    col[p+9]=hr;col[p+10]=hg;col[p+11]=hb;col[p+12]=tr;col[p+13]=tg;col[p+14]=tb;col[p+15]=tr;col[p+16]=tg;col[p+17]=tb;
+    cnt++;
+  }
+  S.geo.setDrawRange(0,cnt*6);S.geo.attributes.position.needsUpdate=true;S.geo.attributes.color.needsUpdate=true;
 }
 function syBoat(m,z,p){const own=z.owner!=null&&FACTIONS[z.owner]?z.owner:-1,d=new THREE.Group();d.userData.waterFx=.15;d.position.set(0,0,SY_BOAT_Z);   // (27.25) in every shipyard, unclaimed ones too (neutral grey)
   const vk=vkMesh({f:own,type:'boat',id:-1,x:p.x,z:p.z,ang:0},'boat');vk.scale.setScalar(UNIT_SCALE/.95);vk.rotation.y=-HALF;vk.traverse(o=>{if(o.isMesh)o.receiveShadow=true;});d.add(vk);
@@ -10611,7 +10667,7 @@ function refreshPlotVis(z,p){
     const m=facMesh(f.type,1,FM.queued);
     if(pkit){const ang=p.water?Math.atan2(p.water.x-p.x,p.water.z-p.z):(-p.ang-HALF),py=Math.max(.15,p.y);m.position.set(p.x,py,p.z);m.rotation.y=ang;m.scale.set(.95,.95,.95);if(m.userData.sySetZone)m.userData.sySetZone(z);setWaterSy(m,py);v.plate.visible=false;}
     else{m.position.set(p.x,p.y+FND_H,p.z);m.rotation.y=-p.ang-HALF;m.scale.set(PLOT_SCALE,PLOT_SCALE*STRUCT_KY,PLOT_SCALE);}
-    m.traverse(o=>{if(o.isMesh){o.material=FM.queued;o.castShadow=false;o.receiveShadow=false;}});scene.add(m);v.scaf=m;return;}
+    m.traverse(o=>{if(o.userData.syFxSprite||o.userData.syFxMesh){o.visible=false;return;}if(o.isMesh){o.material=FM.queued;o.castShadow=false;o.receiveShadow=false;}});scene.add(m);v.scaf=m;return;}
   if(f.state==='building'){
     const s=new THREE.Group();s.position.set(p.x,p.y+FND_H,p.z);s.scale.setScalar(PLOT_SCALE);
     const box=B(3.8,3,3.8),gh=new THREE.Mesh(box,FM.ghost);gh.position.y=1.5;s.add(gh);
@@ -10707,7 +10763,7 @@ function infCore(z){const W=z.wall;if(!W)return (a,b)=>Math.max(Math.abs(a),Math
   let wall;
   if(W.shape==='poly'||W.shape==='oct'){const n=W.shape==='oct'?8:W.n,C=[],E=[];for(let k=0;k<n;k++){C.push([Math.cos(k/n*Math.PI*2),Math.sin(k/n*Math.PI*2)]);E.push(W.ap+W.thick+(W.fat&&W.fat.faces.includes(k)?W.fat.out:0)+m);}
     wall=(a,b)=>{for(let k=0;k<n;k++)if(a*C[k][0]+b*C[k][1]>E[k])return false;return true;};}
-  else{const air=z.type==='airbase',hL=W.halfL||W.half,hR=W.halfR||W.half;wall=(a,b)=>{const da=Math.max(a-W.front,W.back-a)-W.thick,db=Math.max(-hL-b,b-hR)-W.thick;if(da>m||db>m||da+db>2*m-2.6)return false;if(W.port){const dc=Math.abs(b-(W.coveB||6.5));if((a<(W.coveHead||3.5)+.5&&dc<(W.coveR||9)-.5)||(a<13.8&&dc<4.3))return false;}return !(air&&da<-.2&&db<-.2);};}   // an airfield keeps its own tarmac
+  else{const air=z.type==='airbase',hL=W.halfL||W.half,hR=W.halfR||W.half;wall=(a,b)=>{const da=Math.max(a-W.front,W.back-a)-W.thick,db=Math.max(-hL-b,b-hR)-W.thick;if(da>m||db>m||da+db>2*m-2.6)return false;if(W.port){const dc=Math.abs(b-(W.coveB||6.5));if((a<(W.coveHead||3.5)+.5&&dc<(W.coveR||9)-.5)||(a<15.6&&dc<4.6))return false;}return !(air&&da<-.2&&db<-.2);};}   // an airfield keeps its own tarmac
   if(W.core&&W.shape==='poly'){const W0=G.BALANCE.walls[W.core],whole=wall,cut=(V,e)=>{const C=[],E=[];for(let k=0;k<V.n;k++){C.push([Math.cos(k/V.n*Math.PI*2),Math.sin(k/V.n*Math.PI*2)]);E.push(e(V,k));}
       return (a,b)=>{for(let k=0;k<C.length;k++)if(a*C[k][0]+b*C[k][1]>E[k])return false;return true;};};   // (v26.77) the great wall
     const inOld=cut(W0,(V,k)=>V.ap+V.thick+(V.fat&&V.fat.faces.includes(k)?V.fat.out:0)+m),inRing=cut(W,(V,k)=>V.ap-(V.fat&&V.fat.faces.includes(k)?V.fat.in:V.inner)-4.5);

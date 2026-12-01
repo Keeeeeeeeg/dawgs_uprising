@@ -3267,7 +3267,7 @@ function createGame(opts){
       const H=Math.max(W.port?1.35:WL.padMinH,z.y);z.y=H;
       if(W.port){
         level(z.x-R,z.z-R,z.x+R,z.z+R,(x,zz)=>{const lb=wallLocal(z,x,zz),a=lb[0],b=lb[1],e=out(a,b)-PADM,db=Math.abs(b-W.coveB);
-          if((a<W.coveHead+1.5&&db<W.coveR+1.5)||(a<13.8&&db<4.5))return 0;return e<=0?1:e>=PADF?0:1-smooth(0,PADF,e);},H);
+          if((a<W.coveHead+1.5&&db<W.coveR+1.5)||(a<16.0&&db<5.2))return 0;return e<=0?1:e>=PADF?0:1-smooth(0,PADF,e);},H);
       }else{
         level(z.x-R,z.z-R,z.x+R,z.z+R,(x,zz)=>{const lb=wallLocal(z,x,zz),e=out(lb[0],lb[1])-PADM;return e<=0?1:e>=PADF?0:1-smooth(0,PADF,e);},H);
       }}
@@ -3282,8 +3282,8 @@ function createGame(opts){
           if(a<=W.coveHead+1.5&&db<=W.coveR+2.5){
             const tLat=smooth(W.coveR-1.5,W.coveR+.6,db),tHead=a>W.coveHead-1.8?smooth(W.coveHead-1.8,W.coveHead+.4,a):0,tOut=Math.max(tLat,tHead);
             if(a>W.back-8){hv[k]=Math.min(hv[k],hv[k]*tOut-2.4*(1-tOut));for(const [da,db0] of [[0,0],[-1,0],[0,-1],[-1,-1]])touched.add((j+db0)*GW+(i+da));}}
-          if(a>=W.coveHead-2&&a<=13.8&&db<=4.4){
-            const tLatS=smooth(2.8,4.3,db),tBackS=a>12.2?smooth(12.2,13.8,a):0,tOutS=Math.max(tLatS,tBackS);
+          if(a>=W.coveHead-2&&a<=16.2&&db<=5.4){
+            const tLatS=smooth(3.9,5.3,db),tBackS=a>14.5?smooth(14.5,16.1,a):0,tOutS=Math.max(tLatS,tBackS);
             hv[k]=Math.min(hv[k],hv[k]*tOutS-2.4*(1-tOutS));for(const [da,db0] of [[0,0],[-1,0],[0,-1],[-1,-1]])touched.add((j+db0)*GW+(i+da));}
           if(a<W.back-2.0&&a>W.back-16&&b>-hL-4&&b<hR+4&&!G.zones.some(o=>o!==z&&Math.hypot(o.x-x,o.z-zz)<o.r+16)){
             const tA=a>W.back-8?smooth(W.back-8,W.back-2.0,a):0,tL=b<-hL+1?smooth(-hL+1,-hL-4,b):b>hR-1?smooth(hR-1,hR+4,b):0,tSea=Math.max(tA,tL);
@@ -3307,7 +3307,7 @@ function createGame(opts){
           if(poly){od=-1e9;for(let q=0;q<W.n;q++){const v=a*PC[q]+b*PS[q];if(v>od){od=v;fk=q;}}}   // n-gon: distance to the face it lies in front of
           const fat=poly&&W.fat&&W.fat.faces.includes(fk);
           if(oct?od>W.ap+edge:poly?od>W.ap+edge+(fat?W.fat.out:0):(a<W.back-edge||a>W.front+edge||b<-hL-edge||b>hR+edge))continue;
-          const inBasin=W.port&&((a<W.coveHead+1.2&&Math.abs(b-W.coveB)<W.coveR+1.2)||(a<13.8&&Math.abs(b-W.coveB)<4.5));
+          const inBasin=W.port&&((a<W.coveHead+1.2&&Math.abs(b-W.coveB)<W.coveR+1.2)||(a<15.2&&Math.abs(b-W.coveB)<4.5));
           const inner=oct?od<W.ap-W.inner:poly?od<W.ap-(fat?W.fat.in:W.inner):(a>W.back+W.inner&&a<W.front-W.inner&&b>-hL+W.inner&&b<hR-W.inner),lane=Math.abs(b-(W.gateB||0))<W.gateHalf&&a>0;
           const blocked=!inBasin&&((!inner&&!lane)||(inner&&(W.blocks.some(q=>a>q[0]&&a<q[1]&&b>q[2]&&b<q[3])||(W.towers&&W.towers.some(t=>Math.abs(a-t[0])<.9&&Math.abs(b-t[1])<.9)))));
           const pitB=inner&&z.type==='fortress'&&FORT_LAYOUT.v2&&FORT_LAYOUT.pits.some(q=>Math.hypot(a-q[0]*FORT_LAYOUT.k,b-q[1]*FORT_LAYOUT.k)<BALANCE.manning.battery.pitR);   // (v25.59, Keegan) the gun pits are solid: troops path round them
