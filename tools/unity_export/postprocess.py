@@ -119,7 +119,25 @@ for fn in ('terrain.json', 'height1025.raw', 'splat1024.raw'): shutil.copy(os.pa
 # ---------------- game data: the rules plus this map ----------------
 gd = J(base_gd); mp = J(os.path.join(raw, 'map.json')); extra = J(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'factions.json'))
 gd['grid'] = mp['grid']; gd['pass'] = mp['pass']; gd['wpass'] = mp['wpass']
+# (27.28) the Shipyard's own units: Boarding Marines (sim.js UNITS.bmar) and the Landing Craft, both built to order there
+U = {u['key']: u for u in gd['units']}
+if 'bmar' not in U and 'rifle' in U:
+    b = dict(U['rifle']); b.update({'key': 'bmar', 'name': 'Boarding Marine', 'hot': '', 'cost': 40, 'mp': 1, 'hp': 85, 'speed': 5.2, 'range': 12, 'dmg': 21,
+        'rof': 1.2, 'acc': 0.82, 'splash': 0, 'weapon': 'bullet', 'armor': 'inf', 'build': 14, 'mag': 12, 'reload': 3.4, 'semi': True, 'burst': [], 'hardK': 0.85,
+        'noRecruit': False, 'vision': 26, 'sight': 22})
+    gd['units'].append(b)
+if 'lcvp' in U: U['lcvp']['noRecruit'] = False
 gd['zones'] = mp['zones']
+# (27.28) ring farms: what probe_farm.js found (the walls that open when one falls, its gate road, hub, pad and decks)
+fp = os.path.join(raw, 'farms.json')
+if os.path.exists(fp):
+    F = {f['name']: f for f in J(fp)}
+    for z in gd['zones']:
+        f = F.get(z['name'])
+        if not f or not z.get('farmSize'): continue
+        z['farm2'] = {'open': f['open'], 'openV': f['openV'], 'close': f['close'], 'gate': f['gate'], 'hub': f['hub'], 'pad': f['pad'], 'gd': f['gd'],
+                      'decks': [{'x': d[0], 'z': d[1], 'h': d[2], 'lv': d[3]} for d in f['decks']],
+                      'hp': f['M']['hp'], 'cost': f['M']['rebuildCost'], 'time': f['M']['rebuildTime'], 'padR': f['M']['padR']}
 gd['factions'] = extra['factions']
 have = {z['key'] for z in gd['ztypes']}
 for k, v in extra['ztypes'].items():

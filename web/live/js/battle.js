@@ -342,15 +342,16 @@ if(!MOON){
     for(let j=Math.max(0,j0);j<=Math.min(GH-1,j1);j++)for(let i=Math.max(0,i0);i<=Math.min(GW-1,i1);i++){const k=j*GW+i;if(Math.hypot(cx(k)-x,cz(k)-z)<=r&&pen[k]!==Infinity)pen[k]+=v;}};
   for(const z of G.zones){stamp(z.x,z.z,z.r+2,60);
     // keep roads cleanly outside walled city / megawall buttresses (leaving only the gate corridor open)
-    if(z.wall){const W=z.wall,wr=W.port?Math.hypot(Math.max(W.halfL||W.half,W.halfR||W.half),Math.max(W.front,-W.back))+W.thick+6:zoneReach(z)+(W.mega?6.5:4.5),ga=z.gate||0;
+    if(z.wall){const W=z.wall,pad=W.mega?(W.ap>40?16.0:7.5):4.5,wr=W.port?Math.hypot(Math.max(W.halfL||W.half,W.halfR||W.half),Math.max(W.front,-W.back))+W.thick+6:zoneReach(z)+pad,ga=z.gate||0,cg=Math.cos(ga),sg=Math.sin(ga);
+      const e0=(W.shape==='poly'||W.shape==='oct'?W.ap:(W.front||z.r))+W.thick,gCor=(W.gateHalf||3)+(W.mega?2.6:3.0);
       const i0=Math.floor((z.x-wr-X0)/CELL),i1=Math.floor((z.x+wr-X0)/CELL),j0=Math.floor((z.z-wr-Z0)/CELL),j1=Math.floor((z.z+wr-Z0)/CELL);
       for(let j=Math.max(0,j0);j<=Math.min(GH-1,j1);j++)for(let i=Math.max(0,i0);i<=Math.min(GW-1,i1);i++){
         const k=j*GW+i;if(pen[k]===Infinity)continue;
         const dx=cx(k)-z.x,dz=cz(k)-z.z,d=Math.hypot(dx,dz);if(d>wr)continue;
-        if(W.port){const cg=Math.cos(ga),sg=Math.sin(ga),la=dx*cg+dz*sg,lb=dz*cg-dx*sg,hL=W.halfL||W.half,hR=W.halfR||W.half;
+        const la=dx*cg+dz*sg,lb=dz*cg-dx*sg;
+        if(W.port){const hL=W.halfL||W.half,hR=W.halfR||W.half;
           if(la>W.back-4.5&&la<W.front+4.5&&lb>-hL-4.5&&lb<hR+4.5&&!(la>W.front-1&&Math.abs(lb)<6.5))pen[k]+=1200;continue;}
-        const da=Math.abs(Math.atan2(Math.sin(Math.atan2(dz,dx)-ga),Math.cos(Math.atan2(dz,dx)-ga)));
-        if(da>.36)pen[k]+=1200;}}
+        if(!(la>e0-2.5&&Math.abs(lb)<=gCor))pen[k]+=W.mega?4000:1200;}}
     for(const p of z.plots.concat(z.spots||[]))stamp(p.x,p.z,4.2,30);
     for(const p of z.plots)if(p.fac)stamp(p.x,p.z,6.5,400);   // (27.00, Chris) buildings already standing: roads and railways go round them
     for(const p of z.spots||[])if(!p.used)stamp(p.x,p.z,5.5,220);   // and round the free building spots (nothing can be built on a line now)
@@ -410,6 +411,8 @@ if(!MOON){
   const facesOf=z=>z.wall?(z.wall.shape==='poly'?Array.from({length:z.wall.n},(_,k)=>k*2*Math.PI/z.wall.n):z.wall.shape==='oct'?[0,1,2,3,4,5,6,7].map(k=>k*Math.PI/4):[0,1,2,3].map(k=>k*Math.PI/2)):Array.from({length:12},(_,k)=>k*Math.PI/6);
   // the gate street, from the gate outward: country roads join its far end, so every road runs up to a gate
   function gateWay(z){const g=z.gate||0,ux=Math.cos(g),uz=Math.sin(g),e=faceExt(z,0),gB=z.wall&&z.wall.port?(z.wall.gateB||0):0,o0=zw(z,0,gB);let best=null,bs=1e9;   // (27.25) a Port's gate sits at b = gateB
+    if(z.wall&&z.wall.mega&&z.wall.ap>40){const pts=[zw(z,e-.6,gB)];for(const d of [e+8,e+16,e+24]){const q=zw(z,d,gB);if(G.heightAt(q[0],q[1])>=.6)pts.push(q);}
+      if(pts.length<2)pts.push(zw(z,e+8,gB));return pts;}
     for(const st of G.streets){if(st.zone!==z.id||st.quay||st.pts.length<2)continue;const q=st.pts[st.pts.length-1],a=Math.atan2(q[1]-o0[1],q[0]-o0[0]),d=Math.abs(Math.atan2(Math.sin(a-g),Math.cos(a-g)));if(d<bs){bs=d;best=st;}}
     let pts=[zw(z,e-(z.wall?.6:1.5),gB)];
     if(best&&bs<.7)pts=pts.concat(best.pts.filter(q=>(q[0]-z.x)*ux+(q[1]-z.z)*uz>e+1));
@@ -577,14 +580,17 @@ if(!MOON){
       for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*GW+i,d=Math.hypot(cx(k)-p.x,cz(k)-p.z);
         if(d<=R1)shared[k]=Math.min(shared[k],.08);
         else if(d<=R2){const f=.08+(d-R1)/(R2-R1)*.72;if(f<shared[k])shared[k]=f;}}}};
+  const isBigDrive=(x,z)=>{for(const zn of G.zones){const W=zn.wall;if(!W||!W.mega||!(W.ap>40))continue;
+    const ga=zn.gate||0,cg=Math.cos(ga),sg=Math.sin(ga),dx=x-zn.x,dz=z-zn.z,la=dx*cg+dz*sg,lb=dz*cg-dx*sg,e0=W.ap+W.thick;
+    if(la>=e0-2&&la<=e0+27&&Math.abs(lb)<=(W.gateHalf||3)+3.8)return true;}return false;};
   const snapShared=pts=>{if(!TRANSIT.roads.length)return pts;const out=[],snapped=[];
     for(let i=0;i<pts.length;i++){const p=pts[i],prev=pts[Math.max(0,i-1)],next=pts[Math.min(pts.length-1,i+1)],ang=Math.atan2(next[1]-prev[1],next[0]-prev[0]);
-      let best=null,bd=18;
+      let best=null,bd=18;const onBD=isBigDrive(p[0],p[1]);
       if(i>1&&i<pts.length-2)for(const E of TRANSIT.roads){for(let s0=0;s0<=E.len;s0+=3){const q=lineAt(E,s0),d=Math.hypot(q.x-p[0],q.z-p[1]);
-        if(d<bd&&Math.abs(Math.cos(ang-q.ang))>.78){bd=d;best=[q.x,q.z];}}}
+        if(d<bd&&Math.abs(Math.cos(ang-q.ang))>(onBD?.85:.78)){bd=d;best=[q.x,q.z];}}}
       out.push(best||p);snapped.push(!!best);}
     // ease transition points just outside a snapped trunk run so branch merges form smooth curves
-    for(let pass=0;pass<2;pass++)for(let i=1;i<out.length-1;i++){if(snapped[i])continue;
+    for(let pass=0;pass<2;pass++)for(let i=1;i<out.length-1;i++){if(snapped[i]||isBigDrive(out[i][0],out[i][1]))continue;
       if(snapped[i-1]||snapped[i+1])out[i]=[out[i][0]*.5+(out[i-1][0]+out[i+1][0])*.25,out[i][1]*.5+(out[i-1][1]+out[i+1][1])*.25];}
     return out;};
   // (v27.0, Andrew) a road that crosses a bridge runs straight down its middle, from APP m before the deck to APP m past it, so it meets
@@ -609,19 +615,22 @@ if(!MOON){
     for(let pass=0;pass<5;pass++){const o=[pts[0]];for(let i=1;i<pts.length-1;i++){const p0=o[o.length-1],p1=pts[i],p2=pts[i+1],ax0=p1[0]-p0[0],az0=p1[1]-p0[1],bx0=p2[0]-p1[0],bz0=p2[1]-p1[1];
       const la=Math.hypot(ax0,az0),lb=Math.hypot(bx0,bz0);if(la<.35)continue;
       const dot=lb>.01?(ax0*bx0+az0*bz0)/(la*lb):1;
+      if(isBigDrive(p1[0],p1[1])){if(dot<-.35)continue;o.push(p1);continue;}
       if(dot<.25||(dot<.55&&Math.min(la,lb)<10))continue;o.push(p1);}o.push(pts[pts.length-1]);pts=o;}
     for(let i=1;i<pts.length-1;i++){let [x,z]=pts[i];
       for(const zn of G.zones){if(!zn.wall)continue;const dx=x-zn.x,dz=z-zn.z,d=Math.hypot(dx,dz);
-        if(zn.wall.port){const ga=zn.gate||0,cg=Math.cos(ga),sg=Math.sin(ga),la=dx*cg+dz*sg,lb=dz*cg-dx*sg,W=zn.wall,hL=W.halfL||W.half,hR=W.halfR||W.half;
+        const W=zn.wall,ga=zn.gate||0,cg=Math.cos(ga),sg=Math.sin(ga),la=dx*cg+dz*sg,lb=dz*cg-dx*sg;
+        if(W.port){const hL=W.halfL||W.half,hR=W.halfR||W.half;
           if(la>W.back-4.2&&la<W.front+4.2&&lb>-hL-4.2&&lb<hR+4.2&&!(la>W.front-1&&Math.abs(lb)<6.5)){const ox=la-(W.front+4.2),oy0=-hL-4.2-lb,oy1=lb-(hR+4.2);let na=la,nb=lb;if(ox>oy0&&ox>oy1)na=W.front+4.2;else if(oy0>oy1)nb=-hL-4.2;else nb=hR+4.2;x=zn.x+na*cg-nb*sg;z=zn.z+na*sg+nb*cg;}
           continue;}
-        const minR=zoneReach(zn)+(zn.wall.mega?6.2:4.2);if(d>=minR||d<1e-3)continue;
-        const ga=zn.gate||0,da=Math.abs(Math.atan2(Math.sin(Math.atan2(dz,dx)-ga),Math.cos(Math.atan2(dz,dx)-ga)));
-        if(da>.38){x=zn.x+dx/d*minR;z=zn.z+dz/d*minR;}}
+        const minR=zoneReach(zn)+(W.mega?(W.ap>40?15.0:7.0):4.2);if(d>=minR||d<1e-3)continue;
+        const e0=(W.shape==='poly'||W.shape==='oct'?W.ap:(W.front||zn.r))+W.thick,gCor=(W.gateHalf||3)+(W.mega?2.6:3.0);
+        if(!(la>e0-2.5&&Math.abs(lb)<=gCor)){x=zn.x+dx/d*minR;z=zn.z+dz/d*minR;}}
       pts[i]=[x,z];}
     for(let pass=0;pass<4;pass++){const o=[pts[0]];for(let i=1;i<pts.length-1;i++){const p0=o[o.length-1],p1=pts[i],p2=pts[i+1],ax0=p1[0]-p0[0],az0=p1[1]-p0[1],bx0=p2[0]-p1[0],bz0=p2[1]-p1[1];
       const la=Math.hypot(ax0,az0),lb=Math.hypot(bx0,bz0);if(la<.35)continue;
       const dot=lb>.01?(ax0*bx0+az0*bz0)/(la*lb):1;
+      if(isBigDrive(p1[0],p1[1])){if(dot<-.35)continue;o.push(p1);continue;}
       if(dot<.25)continue;o.push(p1);}o.push(pts[pts.length-1]);pts=o;}
     return pts;};
   for(const [a,b] of (G.edMap?[]:plan(G.zones.filter(z=>!z.farm),true))){const A=gateWay(a),Bw=gateWay(b),pa=A[A.length-1],pb=Bw[Bw.length-1];
@@ -6026,8 +6035,8 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
     const nearHub=(x,z,extra)=>{let best=null,bd=1e9;for(const c of XINGS){const d=Math.hypot(c.x-x,c.z-z);if(d<c.r+extra&&d<bd){bd=d;best=c;}}return best;};
     const inXing=(x,z,k)=>XINGS.some(c=>Math.hypot(c.x-x,c.z-z)<c.w*k);
     // precompute smooth planar deck height for each intersection hub (above terrain + ground-level rail crossings)
-    for(const c of XINGS){const S=[],R=c.r+1.0;S.push([c.x,c.z]);
-      for(const rk of [.55,1.0])for(let k=0;k<12;k++){const a=k/12*6.2832;S.push([c.x+Math.cos(a)*R*rk,c.z+Math.sin(a)*R*rk]);}
+    for(const c of XINGS){const S=[],R=c.r+c.w*.55+1.2;S.push([c.x,c.z]);
+      for(const rk of [.35,.7,1,1.15])for(let k=0;k<24;k++){const a=k/24*6.2832;S.push([c.x+Math.cos(a)*R*rk,c.z+Math.sin(a)*R*rk]);}
       const nS=S.length,Y0=S.map(([x,z])=>{let h=surfH(x,z)+.18;
         if(railLift(x,z)<.5){const rk=RAILH.get(railKey(x,z));if(rk!==undefined)h=Math.max(h,rk+.12);}return h;});
       let sy=0,sxx=0,szz=0,sxz=0,sxy=0,szy=0;for(let k=0;k<nS;k++)sy+=Y0[k];const ym=sy/nS;
@@ -6035,7 +6044,8 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
       const det=sxx*szz-sxz*sxz;let gx=Math.abs(det)>1e-4?(szz*sxy-sxz*szy)/det:0,gz=Math.abs(det)>1e-4?(sxx*szy-sxz*sxy)/det:0;
       const gs=Math.hypot(gx,gz);if(gs>.14){gx*=0.14/gs;gz*=0.14/gs;}
       let lift=0;for(let k=0;k<nS;k++){const dx=S[k][0]-c.x,dz=S[k][1]-c.z;lift=Math.max(lift,Y0[k]-(ym+gx*dx+gz*dz));}
-      const y0=ym+lift;c.gx=gx;c.gz=gz;c.planeY=(x,z)=>y0+gx*(x-c.x)+gz*(z-c.z);}
+      const y0=ym+lift,hnl=Math.hypot(-gx,1,-gz)||1;
+      c.y0=y0;c.gx=gx;c.gz=gz;c.nx=-gx/hnl;c.ny=1/hnl;c.nz=-gz/hnl;c.planeY=(x,z)=>c.y0+c.gx*(x-c.x)+c.gz*(z-c.z);}
     // smooth sharp polyline bends (8-pass base Gaussian + adaptive local smoothing on tight hairpins so wide roads never jack-knife)
     const smoothRun=pts=>{if(pts.length<2)return pts;
       let cur=pts.map(p=>({x:p.x,z:p.z,y:p.y,ry:p.ry,ang:p.ang}));
@@ -6073,9 +6083,12 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
       const blendEnd=(idx,tgt)=>{const m=Math.min(6,n-1);
         for(let step=0;step<=m;step++){const k=idx===0?step:n-1-step,u=1-step/(m+1),b=u*u*(3-2*u);
           y[k]=Math.max(g[k],y[k]*(1-b)+tgt*b);}};
-      if(startHub)blendEnd(0,startHub.planeY(pts[0].x,pts[0].z));
+      const blendHub=(idx,hub)=>{const m=Math.min(8,n-1);
+        for(let step=0;step<=m;step++){const k=idx===0?step:n-1-step,u=1-step/(m+1),b=u*u*(3-2*u),ht=hub.planeY(pts[k].x,pts[k].z);
+          y[k]=step===0?ht:Math.max(g[k],y[k]*(1-b)+ht*b);}};
+      if(startHub)blendHub(0,startHub);
       else if(nearGatePt(pts[0].x,pts[0].z)||onBridge(pts[0]))blendEnd(0,g[0]);
-      if(endHub)blendEnd(n-1,endHub.planeY(pts[n-1].x,pts[n-1].z));
+      if(endHub)blendHub(n-1,endHub);
       else if(nearGatePt(pts[n-1].x,pts[n-1].z)||onBridge(pts[n-1]))blendEnd(n-1,g[n-1]);
       for(let k=0;k<n;k++)pts[k].ry=y[k];
       return pts;};
@@ -6087,7 +6100,8 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
         const v=80+r()*90|0;c.fillStyle=`rgba(${v},${v-2},${v-6},${a.toFixed(3)})`;c.fillRect(x,r()*h,1.5+r()*2,1.5+r()*2);}},[1,1]);
     shldFallback.wrapS=THREE.ClampToEdgeWrapping;shldFallback.wrapT=THREE.RepeatWrapping;shldFallback.anisotropy=4;
     const shldMat=new THREE.MeshPhongMaterial({map:shldFallback,color:DESERT?0xd6c0a2:ARCTIC?0xc4c8cc:0x9c9686,shininess:8,specular:0x1a1a1a,normalScale:new THREE.Vector2(1.15,1.15),transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3.5,polygonOffsetUnits:-5});
-    window.__roadShldMat=shldMat;
+    const shldSolidMat=new THREE.MeshPhongMaterial({map:shldFallback,color:DESERT?0xd6c0a2:ARCTIC?0xc4c8cc:0x9c9686,shininess:8,specular:0x1a1a1a,normalScale:new THREE.Vector2(1.15,1.15),side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3.5,polygonOffsetUnits:-5});
+    window.__roadShldMat=shldMat;window.__roadShldSolidMat=shldSolidMat;
     // Option A: Halo-style weathered military asphalt (road-aligned UVs: aggregate grit, tar cracks, tire tracks, curb grime, off-white edge lines)
     const asphRoadTex=canvasTex(256,512,(c,w,h)=>{const r=rng(43);
       const base=DESERT?[66,62,55]:ARCTIC?[56,60,64]:[50,53,55];
@@ -6142,27 +6156,34 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
       rl.load('tex/road_pad_c.jpg',t=>{prep(t);asphPadMat.map=t;asphPadMat.needsUpdate=true;roadSurfMat.map=t;roadSurfMat.needsUpdate=true;});
       rl.load('tex/road_asph_n.jpg',t=>{prep(t);asphRoadMat.normalMap=t;asphRoadMat.needsUpdate=true;asphPadMat.normalMap=t;asphPadMat.needsUpdate=true;roadSurfMat.normalMap=t;roadSurfMat.needsUpdate=true;});
       const prepS=t=>{t.wrapS=THREE.ClampToEdgeWrapping;t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t;};
-      rl.load('tex/road_shld_c.png',t=>{shldMat.map=prepS(t);shldMat.needsUpdate=true;});
-      rl.load('tex/road_shld_n.jpg',t=>{shldMat.normalMap=prepS(t);shldMat.needsUpdate=true;});}
+      rl.load('tex/road_shld_c.png',t=>{shldMat.map=prepS(t);shldMat.needsUpdate=true;shldSolidMat.map=t;shldSolidMat.needsUpdate=true;});
+      rl.load('tex/road_shld_n.jpg',t=>{shldMat.normalMap=prepS(t);shldMat.needsUpdate=true;shldSolidMat.normalMap=t;shldSolidMat.needsUpdate=true;});}
     const lineMat=new THREE.MeshLambertMaterial({map:lineTex,polygonOffset:true,polygonOffsetFactor:-7,polygonOffsetUnits:-10});
     const edgeLineMat=new THREE.MeshLambertMaterial({map:edgeLineTex,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-7,polygonOffsetUnits:-10});
     const roadNorm=(x,z)=>{const e=.65,hx=roadY(x+e,z)-roadY(x-e,z),hz=roadY(x,z+e)-roadY(x,z-e),l=Math.hypot(-hx,2*e,-hz)||1;return [-hx/l,2*e/l,-hz/l];};
     const EDGEP=[],EDGEU=[],EDGEI=[];
-    const apron=(pts,w,fadeL,rid,elev)=>{if(!pts.length||pts[0].ry==null)pts=smoothRun(pts);const P=[],U=[],C=[],N=[],F=[],I=[];let acc=0;const tot=pts.reduce((a,p,k)=>a+(k?Math.hypot(p.x-pts[k-1].x,p.z-pts[k-1].z):0),0);
+    const apron=(pts,w,fadeL,rid,elev,startHub,endHub)=>{if(!pts.length||pts[0].ry==null)pts=smoothRun(pts);const P=[],U=[],C=[],N=[],F=[],I=[];let acc=0;const tot=pts.reduce((a,p,k)=>a+(k?Math.hypot(p.x-pts[k-1].x,p.z-pts[k-1].z):0),0);
       const clear=(x,z,rad,xk)=>elev||(!nearOther(x,z,rid,rad,false)&&!inXing(x,z,xk));
       const yAt=(k,p)=>elev?p.y+.08:(p.ry!=null?p.ry:roadY(p.x,p.z));
-      // 5 vertices across the road width (-w/2, -w/4, 0, +w/4, +w/2) at one flat level cross-section height yC
+      const sm=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+      // 5 vertices across the road width (-w/2, -w/4, 0, +w/4, +w/2), smoothly welded into each hub plane
       for(let k=0;k<pts.length;k++){const p=pts[k];if(k)acc+=Math.hypot(p.x-pts[k-1].x,p.z-pts[k-1].z);const nx=-Math.sin(p.ang),nz=Math.cos(p.ang),f=Math.min(1,(tot-acc)/fadeL),fv=f*f*(3-2*f);
         const tx=Math.cos(p.ang),tz=Math.sin(p.ang),yC=yAt(k,p);
         const pPrv=pts[Math.max(0,k-1)],pNxt=pts[Math.min(pts.length-1,k+1)],ds=Math.hypot(pNxt.x-pPrv.x,pNxt.z-pPrv.z)||1;
         const slope=(yAt(Math.min(pts.length-1,k+1),pNxt)-yAt(Math.max(0,k-1),pPrv))/ds,nrm=[-tx*slope,1,-tz*slope],nl=Math.hypot(nrm[0],1,nrm[2])||1;
+        let wS=(!elev&&startHub)?sm(1-acc/6.5):0,wE=(!elev&&endHub)?sm(1-(tot-acc)/6.5):0;
+        if(wS+wE>1){const s=wS+wE;wS/=s;wE/=s;}
+        const wR=1-wS-wE;
+        let nkx=nrm[0]/nl*wR+(wS?startHub.nx*wS:0)+(wE?endHub.nx*wE:0),nky=1/nl*wR+(wS?startHub.ny*wS:0)+(wE?endHub.ny*wE:0),nkz=nrm[2]/nl*wR+(wS?startHub.nz*wS:0)+(wE?endHub.nz*wE:0);
+        const nkl=Math.hypot(nkx,nky,nkz)||1;nkx/=nkl;nky/=nkl;nkz/=nkl;
         const wEnd=Math.min(1,Math.min(acc,tot-acc)/3.8),wf=wEnd*wEnd*(3-2*wEnd);
         for(let si=0;si<5;si++){const sd=(si-2)*.5;let x=p.x+nx*sd*w/2,z=p.z+nz*sd*w/2;
           if(k){const pi=((k-1)*5+si)*3,px0=P[pi],pz0=P[pi+2],fwd=(x-px0)*tx+(z-pz0)*tz;
             if(fwd<.04){x=px0+tx*.04;z=pz0+tz*.04;}}
-          P.push(x,yC,z);U.push(x/6,z/6);F.push(fv);
+          const vy=(wS||wE)?yC*wR+(wS?startHub.planeY(x,z)*wS:0)+(wE?endHub.planeY(x,z)*wE:0):yC;
+          P.push(x,vy,z);U.push(x/6,z/6);F.push(fv);
           const sh=(si===1||si===3)?(1-.12*wf):1;C.push(sh,sh,sh);
-          if(!elev)N.push(nrm[0]/nl,1/nl,nrm[2]/nl);}
+          if(!elev)N.push(nkx,nky,nkz);}
         if(k){const a=(k-1)*5,b=k*5;for(let q=0;q<4;q++)I.push(a+q,a+q+1,b+q,a+q+1,b+q+1,b+q);}
         if(k%6===3&&f>.9)for(const sd of [-1,1]){const px=p.x+nx*sd*(w/2+.34),pz=p.z+nz*sd*(w/2+.34);if(clear(px,pz,HWYW*.5+1.1,1.15))POSTS.push([px,pz,yC-.06]);}}
       ovlMesh(P,I);
@@ -6171,13 +6192,21 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
       const pt3=idx=>[P[idx*3],P[idx*3+2]];
       const pt3y=idx=>[P[idx*3],P[idx*3+1],P[idx*3+2]];
       const nP=pts.length,e0=pts[0],e1=pts[nP-1];
-      // precompute exact outer gravel embankment vertices per vertex (two-pass width so high embankments reach solid ground!)
-      const shldSide=sd=>{const inn=[],out=[],vv=[];let vacc=0;
+      const ovlEmbProf=(A,B)=>{const x1=A[0]+(B[0]-A[0])*.24,z1=A[2]+(B[2]-A[2])*.24,g1=surfH(x1,z1),y1=Math.min(A[1]-.008,Math.max(g1+.02,A[1]*.78+Math.min(A[1]-.03,g1)*.22));
+        const x2=A[0]+(B[0]-A[0])*.56,z2=A[2]+(B[2]-A[2])*.56,g2=surfH(x2,z2),y2=Math.min(y1-.008,Math.max(g2+.015,A[1]*.10+Math.min(A[1]-.03,g2)*.90));
+        return [A,[x1,y1,z1],[x2,y2,z2]];};
+      // precompute smoothed outer gravel embankment vertices per vertex (1D width + XZ smoothing so corners never crease)
+      const shldSide=sd=>{const inn=[],dirs=[],rawSw=[],sw=[],out=[],vv=[];let vacc=0;
         for(let k=0;k<nP;k++){const a=(k*5+sd)*3,o=(k*5+(4-sd))*3,ox=P[a]-P[o],oz=P[a+2]-P[o+2],ol=Math.hypot(ox,oz)||1,nx0=ox/ol,nz0=oz/ol;
           if(k)vacc+=Math.hypot(P[a]-P[((k-1)*5+sd)*3],P[a+2]-P[((k-1)*5+sd)*3+2]);
-          const A=[P[a],P[a+1]-.008,P[a+2]],drop1=Math.max(0,A[1]-surfH(A[0]+nx0*1.25,A[2]+nz0*1.25));
-          const sw=Math.min(4.8,1.25+drop1*1.65),ax=A[0]+nx0*sw,az=A[2]+nz0*sw;
-          inn.push(A);out.push([ax,Math.min(A[1]-.03,surfH(ax,az)-.10),az]);vv.push(vacc/3.4);}
+          const A=[P[a],P[a+1]-.008,P[a+2]],drop1=Math.max(0,A[1]-surfH(A[0]+nx0*1.35,A[2]+nz0*1.35));
+          const w0=Math.min(4.8,1.35+drop1*1.65);
+          inn.push(A);dirs.push([nx0,nz0]);rawSw.push(w0);sw.push(w0);vv.push(vacc/3.4);}
+        for(let p=0;p<5;p++){const nw=sw.slice();for(let k=1;k<nP-1;k++)nw[k]=Math.max(rawSw[k]*.88,sw[k-1]*.25+sw[k]*.5+sw[k+1]*.25);for(let k=1;k<nP-1;k++)sw[k]=nw[k];}
+        for(let k=0;k<nP;k++)out.push([inn[k][0]+dirs[k][0]*sw[k],0,inn[k][2]+dirs[k][1]*sw[k]]);
+        for(let p=0;p<2;p++){const nx=out.map(q=>q[0]),nz=out.map(q=>q[2]);
+          for(let k=1;k<nP-1;k++){out[k][0]=nx[k-1]*.25+nx[k]*.5+nx[k+1]*.25;out[k][2]=nz[k-1]*.25+nz[k]*.5+nz[k+1]*.25;}}
+        for(let k=0;k<nP;k++)out[k][1]=Math.min(inn[k][1]-.04,surfH(out[k][0],out[k][2])-.06);
         return {inn,out,vv};};
       // precompute exact outer weathered-white edge line vertices locked directly to flat edge height yTop
       const edgeSide=sd=>{const e1a=[],e2a=[],vv=[];let vacc=0;const inOff=w*.052,ehw=w*.012;
@@ -6190,8 +6219,8 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
         return {e1:e1a,e2:e2a,vv};};
       const sL=!elev?shldSide(0):null,sR=!elev?shldSide(4):null;
       if(!elev){const SP=[],SI=[];for(const S of [sL,sR]){const b0=SP.length/3;
-          for(let k=0;k<nP;k++){SP.push(S.inn[k][0],S.inn[k][1],S.inn[k][2],S.out[k][0],S.out[k][1],S.out[k][2]);
-            if(k){const q=b0+(k-1)*2;SI.push(q,q+1,q+2,q+1,q+3,q+2);}}}
+          for(let k=0;k<nP;k++){for(const q of ovlEmbProf(S.inn[k],S.out[k]))SP.push(q[0],q[1],q[2]);
+            if(k){const a0=b0+(k-1)*3,b1=b0+k*3;for(let s=0;s<2;s++)SI.push(a0+s,a0+s+1,b1+s,a0+s+1,b1+s+1,b1+s);}}}
         if(SI.length)ovlMesh(SP,SI);}
       const eL=edgeSide(0),eR=edgeSide(4);
       // 5 exact 3D portal vertices ordered from right -> left (looking outward) so intersection & road meshes share identical 3D edges
@@ -6259,7 +6288,7 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
         const segLen=Math.hypot(seg[seg.length-1].x-seg[0].x,seg[seg.length-1].z-seg[0].z);
         if((segLen<16||Math.hypot(free.x-H.x,free.z-H.z)<H.r+10)&&!nearGatePt(free.x,free.z)&&!onBridge(free))return;}
       seg=gradeRun(smoothRun(seg),w,startHub,endHub);
-      const portals=apron(seg,w,.01,rid,false);centre(seg,rt,rid,w);
+      const portals=apron(seg,w,.01,rid,false,startHub,endHub);centre(seg,rt,rid,w);
       if(startHub)addArm(startHub,portals.start,w);
       if(endHub)addArm(endHub,portals.end,w);};
     for(const {run,rid,rt,w} of RUNS){
@@ -6283,6 +6312,12 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
       const dCcw=(a0,a1)=>{let d=a1-a0;while(d<=-Math.PI)d+=Math.PI*2;while(d>Math.PI)d-=Math.PI*2;return d;};
       const pushHubV=(x,y,z,nx,ny,nz)=>{JP.push(x,y,z);JU.push(x/6,z/6);JC.push(1,1,1);
         if(nx!=null){JN.push(nx,ny,nz);}else{const rn=roadNorm(x,z);JN.push(rn[0],rn[1],rn[2]);}};
+      const ovlHubEmb=(A,B)=>{const x1=A[0]+(B[0]-A[0])*.24,z1=A[2]+(B[2]-A[2])*.24,g1=surfH(x1,z1),y1=Math.min(A[1]-.008,Math.max(g1+.02,A[1]*.78+Math.min(A[1]-.03,g1)*.22));
+        const x2=A[0]+(B[0]-A[0])*.56,z2=A[2]+(B[2]-A[2])*.56,g2=surfH(x2,z2),y2=Math.min(y1-.008,Math.max(g2+.015,A[1]*.10+Math.min(A[1]-.03,g2)*.90));
+        return [A,[x1,y1,z1],[x2,y2,z2]];};
+      const pushHubEmb=(aIn,aOut)=>{const hb=HS_P.length/3;
+        for(let f=0;f<aIn.length;f++){for(const q of ovlHubEmb(aIn[f],aOut[f]))HS_P.push(q[0],q[1],q[2]);
+          if(f){const a0=hb+(f-1)*3,b1=hb+f*3;for(let s=0;s<2;s++)HS_I.push(a0+s,a0+s+1,b1+s,a0+s+1,b1+s+1,b1+s);}}};
       for(const c of XINGS){if(c.arms.length<2)continue;
         // 2-arm hubs: convex per-lane quadratic Bézier loft (mathematically impossible to pinch, fold, or bowtie at any bend angle!)
         if(c.arms.length===2){
@@ -6300,32 +6335,29 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
               if(t>.25&&s>.25&&t<c.r*1.8&&s<c.r*1.8)return [P0[0]+d1x*t,P0[2]+d1z*t];}
             return [(P0[0]+P2[0])*.5,(P0[2]+P2[2])*.5];};
           const C0=edgeCtrl(A.pts[0],Np[0]),C4=edgeCtrl(A.pts[4],Np[4]);
-          const rows=[],SEG=6;
+          const rows=[],SEG=10;
           for(let f=0;f<=SEG;f++){if(f===0){rows.push(A.pts);continue;}if(f===SEG){rows.push(Np);continue;}
             const t=f/SEG,mt=1-t,row=[];
-            const y0=A.pts[2][1],y2=Np[2][1],yRow=Math.max(y0+(y2-y0)*t,c.planeY(c.x,c.z)*.25+(y0+(y2-y0)*t)*.75);
             for(let si=0;si<5;si++){const u=si*.25,cx=C0[0]+(C4[0]-C0[0])*u,cz=C0[1]+(C4[1]-C0[1])*u;
               const p0=A.pts[si],p2=Np[si],x=mt*mt*p0[0]+2*mt*t*cx+t*t*p2[0],z=mt*mt*p0[2]+2*mt*t*cz+t*t*p2[2];
-              row.push([x,Math.max(yRow,surfH(x,z)+.18),z]);}
+              row.push([x,c.planeY(x,z),z]);}
             rows.push(row);}
           const base=JP.length/3;
           for(let f=0;f<=SEG;f++)for(let si=0;si<5;si++){const p=rows[f][si];
-            const pP=rows[Math.max(0,f-1)][2],pN=rows[Math.min(SEG,f+1)][2],dx=pN[0]-pP[0],dz=pN[2]-pP[2],ds=Math.hypot(dx,dz)||1,sl=(pN[1]-pP[1])/ds;
-            const nrm=[-dx/ds*sl,1,-dz/ds*sl],nl=Math.hypot(nrm[0],1,nrm[2])||1;
-            pushHubV(p[0],p[1],p[2],nrm[0]/nl,1/nl,nrm[2]/nl);}
+            pushHubV(p[0],p[1],p[2],c.nx,c.ny,c.nz);}
           for(let f=0;f<SEG;f++)for(let si=0;si<4;si++){const a0=base+f*5+si,a1=a0+1,b0=base+(f+1)*5+si,b1=b0+1;
             const pA=rows[f][si],pB=rows[f][si+1],pC=rows[f+1][si];
             const cr=(pB[0]-pA[0])*(pC[2]-pA[2])-(pB[2]-pA[2])*(pC[0]-pA[0]);
             if(cr<0)JI.push(a0,a1,b0,a1,b1,b0);else JI.push(a0,b0,a1,a1,b0,b1);}
           // welded gravel embankments & vertex-welded weathered white edge lines along both outer sides (si=0 and si=4)
           for(const [si,o0,o1,e0p,e1p] of [[0,A.rightOut,Nout0,A.rightE,Nedge0],[4,A.leftOut,Nout4,A.leftE,Nedge4]]){
-            const aIn=[],aOut=[],aV=[],eb=EDGEP.length/3;let vacc=0;
+            const aIn=[],aOut=[],oxA=[],ozA=[],aV=[],eb=EDGEP.length/3;let vacc=0;
             for(let f=0;f<=SEG;f++){const p=rows[f][si],pOpp=rows[f][4-si];
               if(f)vacc+=Math.hypot(p[0]-rows[f-1][si][0],p[2]-rows[f-1][si][2]);
               const ox0=p[0]-pOpp[0],oz0=p[2]-pOpp[2],ol=Math.hypot(ox0,oz0)||1,ox=ox0/ol,oz=oz0/ol;
-              const yTop=p[1],y0=yTop-.008;aIn.push([p[0],y0,p[2]]);
-              if(f===0&&o0)aOut.push(o0);else if(f===SEG&&o1)aOut.push(o1);
-              else{const d1=Math.max(0,y0-surfH(p[0]+ox*1.25,p[2]+oz*1.25)),sw=Math.min(4.8,1.25+d1*1.65),ax=p[0]+ox*sw,az=p[2]+oz*sw;aOut.push([ax,Math.min(y0-.03,surfH(ax,az)-.10),az]);}
+              const yTop=p[1],y0=yTop-.008;aIn.push([p[0],y0,p[2]]);oxA.push(ox);ozA.push(oz);
+              if(f===0&&o0)aOut.push([o0[0],o0[1],o0[2]]);else if(f===SEG&&o1)aOut.push([o1[0],o1[1],o1[2]]);
+              else{const d1=Math.max(0,y0-surfH(p[0]+ox*1.35,p[2]+oz*1.35)),sw=Math.min(4.8,1.35+d1*1.65),ax=p[0]+ox*sw,az=p[2]+oz*sw;aOut.push([ax,0,az]);}
               aV.push(vacc/3.4);
               if(f===0&&e0p){EDGEP.push(e0p[0][0],e0p[0][1],e0p[0][2],e0p[1][0],e0p[1][1],e0p[1][2]);}
               else if(f===SEG&&e1p){EDGEP.push(e1p[0][0],e1p[0][1],e1p[0][2],e1p[1][0],e1p[1][1],e1p[1][2]);}
@@ -6334,8 +6366,13 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
                 EDGEP.push(x1,yTop+.024,z1,x2,yTop+.024,z2);}
               EDGEU.push(0,vacc/4.5,1,vacc/4.5);
               if(f){const k0=eb+(f-1)*2;EDGEI.push(k0,k0+1,k0+2,k0+1,k0+3,k0+2);}}
-            for(let f=0;f<SEG;f++){const kA=aIn[f],kB=aIn[f+1],kA2=aOut[f],kB2=aOut[f+1];RKERB.P.push([kA,kB,kA2,kB2,(kA[0]+kB[0])*.5,(kA[2]+kB[2])*.5,aV[f],aV[f+1]]);
-              const hb=HS_P.length/3;HS_P.push(...kA,...kB,...kB2,...kA2);HS_I.push(hb,hb+1,hb+2,hb,hb+2,hb+3);}}
+            for(let pass=0;pass<3;pass++){const nx=aOut.map(q=>q[0]),nz=aOut.map(q=>q[2]);
+              for(let f=1;f<SEG;f++){let ax=nx[f-1]*.25+nx[f]*.5+nx[f+1]*.25,az=nz[f-1]*.25+nz[f]*.5+nz[f+1]*.25;
+                const proj=(ax-aIn[f][0])*oxA[f]+(az-aIn[f][2])*ozA[f];if(proj<.75){ax+=oxA[f]*(.75-proj);az+=ozA[f]*(.75-proj);}
+                aOut[f][0]=ax;aOut[f][2]=az;}}
+            for(let f=1;f<SEG;f++)aOut[f][1]=Math.min(aIn[f][1]-.04,surfH(aOut[f][0],aOut[f][2])-.06);
+            for(let f=0;f<SEG;f++){const kA=aIn[f],kB=aIn[f+1],kA2=aOut[f],kB2=aOut[f+1];RKERB.P.push([kA,kB,kA2,kB2,(kA[0]+kB[0])*.5,(kA[2]+kB[2])*.5,aV[f],aV[f+1]]);}
+            pushHubEmb(aIn,aOut);}
           continue;}
         // recenter hub to exact centroid of its arm portals and sort strictly by polar CCW angle (prevents bowtie twists!)
         let cx0=0,cz0=0;for(const a of c.arms){cx0+=a.x;cz0+=a.z;}cx0/=c.arms.length;cz0/=c.arms.length;
@@ -6362,22 +6399,22 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
               if(Math.hypot(cpx-c.x,cpz-c.z)>=c.r*.58&&dCcw(aP0,aC)>0&&dCcw(aC,aP2)>0)ctrl=[cpx,cpz];}}
           if(!ctrl){const mx=(P0[0]+P2[0])*.5,mz=(P0[1]+P2[1])*.5;ctrl=[mx*.85+c.x*.15,mz*.85+c.z*.15];}
           const arc=[P0];
-          for(let f=1;f<=5;f++){const t=f/6,mt=1-t;arc.push([mt*mt*P0[0]+2*mt*t*ctrl[0]+t*t*P2[0],mt*mt*P0[1]+2*mt*t*ctrl[1]+t*t*P2[1]]);}
+          for(let f=1;f<=11;f++){const t=f/12,mt=1-t;arc.push([mt*mt*P0[0]+2*mt*t*ctrl[0]+t*t*P2[0],mt*mt*P0[1]+2*mt*t*ctrl[1]+t*t*P2[1]]);}
           for(let f=1;f<arc.length;f++){const q=arc[f];B.push(q);BY.push(c.planeY(q[0],q[1]));}
           arc.push(P2);
           // continuous mitered gravel embankment welded vertex-for-vertex to A.leftOut and N.rightOut + curved white edge line
-          const aIn=[],aOut=[],aV=[],eb=EDGEP.length/3;let vacc=0;
+          const aIn=[],aOut=[],oxA=[],ozA=[],aV=[],eb=EDGEP.length/3;let vacc=0;
           for(let f=0;f<arc.length;f++){const p=arc[f],pPrev=arc[Math.max(0,f-1)],pNext=arc[Math.min(arc.length-1,f+1)];
             if(f)vacc+=Math.hypot(p[0]-arc[f-1][0],p[1]-arc[f-1][1]);
             const yTop=(f===0?yA:f===arc.length-1?yN:c.planeY(p[0],p[1])),y0=yTop-.008;
             aIn.push([p[0],y0,p[1]]);
             const dx=pNext[0]-pPrev[0],dz=pNext[1]-pPrev[1],dl=Math.hypot(dx,dz)||1;
             let ox=-dz/dl,oz=dx/dl;if(ox*(p[0]-c.x)+oz*(p[1]-c.z)<0){ox=-ox;oz=-oz;}
-            if(f===0&&A.leftOut){aOut.push(A.leftOut);}
-            else if(f===arc.length-1&&N.rightOut){aOut.push(N.rightOut);}
-            else{const d1=Math.max(0,y0-surfH(p[0]+ox*1.25,p[1]+oz*1.25)),sw=Math.min(4.8,1.25+d1*1.65);
-              const ax=p[0]+ox*sw,az=p[1]+oz*sw;
-              aOut.push([ax,Math.min(y0-.03,surfH(ax,az)-.10),az]);}
+            oxA.push(ox);ozA.push(oz);
+            if(f===0&&A.leftOut){aOut.push([A.leftOut[0],A.leftOut[1],A.leftOut[2]]);}
+            else if(f===arc.length-1&&N.rightOut){aOut.push([N.rightOut[0],N.rightOut[1],N.rightOut[2]]);}
+            else{const d1=Math.max(0,y0-surfH(p[0]+ox*1.35,p[1]+oz*1.35)),sw=Math.min(4.8,1.35+d1*1.65);
+              aOut.push([p[0]+ox*sw,0,p[1]+oz*sw]);}
             aV.push(vacc/3.4);
             // vertex-welded curved weathered off-white edge line locked to yTop
             if(f===0&&A.leftE){EDGEP.push(A.leftE[0][0],A.leftE[0][1],A.leftE[0][2],A.leftE[1][0],A.leftE[1][1],A.leftE[1][2]);}
@@ -6387,11 +6424,16 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
               EDGEP.push(x1,yTop+.024,z1,x2,yTop+.024,z2);}
             EDGEU.push(0,vacc/4.5,1,vacc/4.5);
             if(f){const k0=eb+(f-1)*2;EDGEI.push(k0,k0+1,k0+2,k0+1,k0+3,k0+2);}}
+          for(let pass=0;pass<4;pass++){const nx=aOut.map(q=>q[0]),nz=aOut.map(q=>q[2]);
+            for(let f=1;f<arc.length-1;f++){let ax=nx[f-1]*.25+nx[f]*.5+nx[f+1]*.25,az=nz[f-1]*.25+nz[f]*.5+nz[f+1]*.25;
+              const proj=(ax-aIn[f][0])*oxA[f]+(az-aIn[f][2])*ozA[f];if(proj<.75){ax+=oxA[f]*(.75-proj);az+=ozA[f]*(.75-proj);}
+              aOut[f][0]=ax;aOut[f][2]=az;}}
+          for(let f=1;f<arc.length-1;f++)aOut[f][1]=Math.min(aIn[f][1]-.04,surfH(aOut[f][0],aOut[f][2])-.06);
           for(let f=0;f<arc.length-1;f++){const kA=aIn[f],kB=aIn[f+1],kA2=aOut[f],kB2=aOut[f+1];
-            RKERB.P.push([kA,kB,kA2,kB2,(kA[0]+kB[0])*.5,(kA[2]+kB[2])*.5,aV[f],aV[f+1]]);
-            const hb=HS_P.length/3;HS_P.push(...kA,...kB,...kB2,...kA2);HS_I.push(hb,hb+1,hb+2,hb,hb+2,hb+3);}}
+            RKERB.P.push([kA,kB,kA2,kB2,(kA[0]+kB[0])*.5,(kA[2]+kB[2])*.5,aV[f],aV[f+1]]);}
+          pushHubEmb(aIn,aOut);}
         // smooth flat tilted plane across the hub interior, welded seamlessly to boundary loop BY[]
-        const hnl=Math.hypot(-c.gx,1,-c.gz)||1,hnx=-c.gx/hnl,hny=1/hnl,hnz=-c.gz/hnl;
+        const hnx=c.nx,hny=c.ny,hnz=c.nz;
         const M=B.length,base=JP.length/3;
         pushHubV(c.x,c.planeY(c.x,c.z),c.z,hnx,hny,hnz);
         for(let k=0;k<M;k++){const mx=c.x*.5+B[k][0]*.5,mz=c.z*.5+B[k][1]*.5;pushHubV(mx,c.planeY(mx,mz),mz,hnx,hny,hnz);}
@@ -6432,8 +6474,8 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
         for(let k=1;k<sr.length-1;k++){const a=sr[k-1],b=sr[k],c=sr[k+1],ax=b.x-a.x,az=b.z-a.z,bx=c.x-b.x,bz=c.z-b.z,la=Math.hypot(ax,az),lb=Math.hypot(bx,bz);
           if(la>.1&&lb>.1&&(ax*bx+az*bz)/(la*lb)<.64)sharpBends++;
           if(surfH(b.x,b.z)>(b.ry!=null?b.ry:roadY(b.x,b.z))-.02)groundPokes++;
-          for(const zn of G.zones){if(!zn.wall)continue;const dx=b.x-zn.x,dz=b.z-zn.z,d=Math.hypot(dx,dz);
-            if(d<zoneReach(zn)+(zn.wall.mega?4.5:2.5)){const ga=zn.gate||0,da=Math.abs(Math.atan2(Math.sin(Math.atan2(dz,dx)-ga),Math.cos(Math.atan2(dz,dx)-ga)));if(da>.42)wallHits++;}}}}
+          for(const zn of G.zones){const W=zn.wall;if(!W)continue;const dx=b.x-zn.x,dz=b.z-zn.z,d=Math.hypot(dx,dz);
+            if(d<zoneReach(zn)+(W.mega?(W.ap>40?15.0:7.0):2.5)){const ga=zn.gate||0,cg=Math.cos(ga),sg=Math.sin(ga),la=dx*cg+dz*sg,lb=dz*cg-dx*sg,e0=(W.shape==='poly'||W.shape==='oct'?W.ap:(W.front||zn.r))+W.thick,gCor=(W.gateHalf||3)+(W.mega?2.6:3.0);if(!(la>e0-2.5&&Math.abs(lb)<=gCor+1.5))wallHits++;}}}}
       window.__roadAudit={map:G.mapId,roads:TRANSIT.roads.length,runs:RUNS.length,hubs:XINGS.length,sharpBends,wallHits,groundPokes,stops:STOPS.length};}}
   // helper: true when (x,z) sits inside any road's carriageway (keeps railway ballast, gravel embankments and wooden sleepers off asphalt)
   const railOnRoad=(px,pz,pad)=>{pad=pad||0;
@@ -10708,26 +10750,48 @@ function rkerbRefresh(){const K=RKERB;if(!K.P.length)return;
   const GS=[];for(const id in INF.gaps)for(const run of INF.gaps[id])for(let k=1;k<run.length;k++){const [ax,az]=run[k-1],[bx,bz]=run[k];GS.push([ax,az,bx,bz,Math.min(ax,bx),Math.max(ax,bx),Math.min(az,bz),Math.max(az,bz)]);}
   const sig=GS.map(g=>g[0].toFixed(1)+','+g[1].toFixed(1)+','+g[2].toFixed(1)+','+g[3].toFixed(1)).join(';');if(K.mesh&&sig===K.sig)return;K.sig=sig;
   const dist=(x,z,m)=>{let best=1e9;for(const g of GS){if(x<g[4]-m||x>g[5]+m||z<g[6]-m||z>g[7]+m)continue;const dx=g[2]-g[0],dz=g[3]-g[1];let t=((x-g[0])*dx+(z-g[1])*dz)/(dx*dx+dz*dz||1);t=t<0?0:t>1?1:t;const d=Math.hypot(g[0]+dx*t-x,g[1]+dz*t-z);if(d<best)best=d;}return best;};
-  const KP=[],KU=[],EP=[],EU=[],lp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+  const SP=[],SU=[],FP=[],FU=[],lp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+  const profPt=(P0,P1)=>{
+    const p1x=P0[0]+(P1[0]-P0[0])*.24,p1z=P0[2]+(P1[2]-P0[2])*.24,g1=G.heightAt(p1x,p1z);
+    const y1=Math.min(P0[1]-.008,Math.max(g1+.02,P0[1]*.78+Math.min(P0[1]-.03,g1)*.22));
+    const p2x=P0[0]+(P1[0]-P0[0])*.56,p2z=P0[2]+(P1[2]-P0[2])*.56,g2=G.heightAt(p2x,p2z);
+    const y2=Math.min(y1-.008,Math.max(g2+.015,P0[1]*.10+Math.min(P0[1]-.03,g2)*.90));
+    const g3=G.heightAt(P1[0],P1[2]),y3=Math.min(y2-.005,g3+.015);
+    return [P0,[p1x,y1,p1z],[p2x,y2,p2z],[P1[0],y3,P1[2]]];};
   const pushTri=(P,U,p0,p1,p2,u0,v0,u1,v1,u2,v2)=>{const cr=(p1[0]-p0[0])*(p2[2]-p0[2])-(p1[2]-p0[2])*(p2[0]-p0[0]);
     if(cr<0){P.push(...p0,...p1,...p2);U.push(u0,v0,u1,v1,u2,v2);}
     else if(cr>0){P.push(...p0,...p2,...p1);U.push(u0,v0,u2,v2,u1,v1);}};
-  const piece=(A,B,A2,B2,v0,v1)=>{pushTri(KP,KU,A,B,B2,0,v0,0,v1,1,v1);pushTri(KP,KU,A,B2,A2,0,v0,1,v1,1,v0);
-    if(A[1]-G.heightAt(A[0],A[2])>.08||B[1]-G.heightAt(B[0],B[2])>.08){
-      const eA=[A[0],A[1]-.02,A[2]],eB=[B[0],B[1]-.02,B[2]],tA=lp(A,A2,.84),tB=lp(B,B2,.84);
-      tA[1]=Math.min(A[1]-.04,G.heightAt(tA[0],tA[2])-.14);tB[1]=Math.min(B[1]-.04,G.heightAt(tB[0],tB[2])-.14);
-      pushTri(EP,EU,eA,eB,tB,0,v0,0,v1,.84,v1);pushTri(EP,EU,eA,tB,tA,0,v0,.84,v1,.84,v0);}};
+  const US=[0,.20,.42,1.0];
+  const piece=(A,B,A2,B2,v0,v1)=>{const rA=profPt(A,A2),rB=profPt(B,B2);
+    for(let s=0;s<2;s++){const u0=US[s],u1=US[s+1];
+      pushTri(SP,SU,rA[s],rB[s],rB[s+1],u0,v0,u0,v1,u1,v1);
+      pushTri(SP,SU,rA[s],rB[s+1],rA[s+1],u0,v0,u1,v1,u1,v0);}
+    pushTri(FP,FU,rA[2],rB[2],rB[3],US[2],v0,US[2],v1,US[3],v1);
+    pushTri(FP,FU,rA[2],rB[3],rA[3],US[2],v0,US[3],v1,US[3],v0);};
   const NS=6,ok=new Array(NS+1);
   for(const [A,B,A2,B2,mx,mz,v0,v1] of K.P){if(!GS.length||dist(mx,mz,1.6)>1.6){piece(A,B,A2,B2,v0,v1);continue;}
     for(let k=0;k<=NS;k++){const p=lp(A,B,k/NS);ok[k]=dist(p[0],p[2],.6)>.45;}   // the gravel shoulder stops cleanly at driveway mouths
     let t0=-1;for(let k=1;k<=NS+1;k++){const keep=k<=NS&&ok[k-1]&&ok[k];if(keep&&t0<0)t0=k-1;if(!keep&&t0>=0){const a=t0/NS,b=(k-1)/NS;piece(lp(A,B,a),lp(A,B,b),lp(A2,B2,a),lp(A2,B2,b),v0+(v1-v0)*a,v0+(v1-v0)*b);t0=-1;}}}
-  const mkNormals=P=>{const N=[];for(let i=0;i<P.length;i+=3){const x=P[i],z=P[i+2],e=.8,hx=G.heightAt(x+e,z)-G.heightAt(x-e,z),hz=G.heightAt(x,z+e)-G.heightAt(x,z-e),l=Math.hypot(-hx,2*e,-hz)||1;N.push(-hx/l,2*e/l,-hz/l);}return N;};
-  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(KP,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(KU,2));geo.setAttribute('normal',new THREE.Float32BufferAttribute(mkNormals(KP),3));
-  if(!K.mesh){K.mesh=new THREE.Mesh(geo,window.__roadShldMat||INF_KERB);K.mesh.receiveShadow=true;scene.add(K.mesh);}else{K.mesh.geometry.dispose();K.mesh.geometry=geo;}
-  if(EP.length){const egeo=new THREE.BufferGeometry();egeo.setAttribute('position',new THREE.Float32BufferAttribute(EP,3));egeo.setAttribute('uv',new THREE.Float32BufferAttribute(EU,2));egeo.computeVertexNormals();
-    if(!K.embMesh){K.embMesh=new THREE.Mesh(egeo,new THREE.MeshLambertMaterial({map:window.__roadGravelTex||null,color:DESERT?0xd6c0a2:ARCTIC?0xc4c8cc:0x9c9686,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1.2,polygonOffsetUnits:-1.5}));K.embMesh.receiveShadow=true;scene.add(K.embMesh);}
-    else{K.embMesh.geometry.dispose();K.embMesh.geometry=egeo;}}
-  else if(K.embMesh){K.embMesh.geometry.dispose();K.embMesh.geometry=new THREE.BufferGeometry();}
+  // welded area-weighted smooth vertex normals across BOTH solid embankment (SP) and feathered skirt (FP)
+  const vAcc=new Map(),vKey=(x,y,z)=>((Math.round(x*25)+65536)*131072+(Math.round(y*25)+4096))*131072+(Math.round(z*25)+65536);
+  const accArr=P=>{for(let i=0;i<P.length;i+=9){
+    const ux=P[i+3]-P[i],uy=P[i+4]-P[i+1],uz=P[i+5]-P[i+2],vx=P[i+6]-P[i],vy=P[i+7]-P[i+1],vz=P[i+8]-P[i+2];
+    let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;if(ny<0){nx=-nx;ny=-ny;nz=-nz;}
+    for(let v=0;v<9;v+=3){const k=vKey(P[i+v],P[i+v+1],P[i+v+2]);let a=vAcc.get(k);if(!a){a=[0,0,0];vAcc.set(k,a);}a[0]+=nx;a[1]+=ny;a[2]+=nz;}}};
+  accArr(SP);accArr(FP);
+  const sampleN=(P,U,blendOuter)=>{const N=new Array(P.length);
+    for(let i=0,j=0;i<P.length;i+=3,j+=2){const a=vAcc.get(vKey(P[i],P[i+1],P[i+2]));
+      let nx=a?a[0]:0,ny=a?a[1]:1,nz=a?a[2]:0,l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
+      if(blendOuter&&U[j]>=.99){const x=P[i],z=P[i+2],e=.8,hx=G.heightAt(x+e,z)-G.heightAt(x-e,z),hz=G.heightAt(x,z+e)-G.heightAt(x,z-e),tl=Math.hypot(-hx,2*e,-hz)||1;
+        nx=nx*.3+(-hx/tl)*.7;ny=ny*.3+(2*e/tl)*.7;nz=nz*.3+(-hz/tl)*.7;const l2=Math.hypot(nx,ny,nz)||1;nx/=l2;ny/=l2;nz/=l2;}
+      N[i]=nx;N[i+1]=ny;N[i+2]=nz;}
+    return N;};
+  const SN=sampleN(SP,SU,false),FN=sampleN(FP,FU,true);
+  const fgeo=new THREE.BufferGeometry();fgeo.setAttribute('position',new THREE.Float32BufferAttribute(FP,3));fgeo.setAttribute('uv',new THREE.Float32BufferAttribute(FU,2));fgeo.setAttribute('normal',new THREE.Float32BufferAttribute(FN,3));
+  if(!K.mesh){K.mesh=new THREE.Mesh(fgeo,window.__roadShldMat||INF_KERB);K.mesh.receiveShadow=true;scene.add(K.mesh);}else{K.mesh.geometry.dispose();K.mesh.geometry=fgeo;}
+  const sgeo=new THREE.BufferGeometry();sgeo.setAttribute('position',new THREE.Float32BufferAttribute(SP,3));sgeo.setAttribute('uv',new THREE.Float32BufferAttribute(SU,2));sgeo.setAttribute('normal',new THREE.Float32BufferAttribute(SN,3));
+  if(!K.embMesh){K.embMesh=new THREE.Mesh(sgeo,window.__roadShldSolidMat||window.__roadShldMat||INF_KERB);K.embMesh.receiveShadow=true;scene.add(K.embMesh);}
+  else{K.embMesh.geometry.dispose();K.embMesh.geometry=sgeo;}
   const PS=window.__rkPosts;if(PS){const arr=PS.im.instanceMatrix.array;arr.set(PS.mats);if(GS.length)PS.list.forEach(([x,z],i)=>{if(dist(x,z,1)<.95)for(let q=0;q<16;q++)arr[i*16+q]=q===15?1:0;});PS.im.instanceMatrix.needsUpdate=true;}}   // roadM: (v27.5) pads and driveways stop this far onto a road's edge
 const INF_ASPH=canvasTex(256,256,(c,w,h)=>{const r=rng(17);c.fillStyle='#3e403d';c.fillRect(0,0,w,h);
   for(let k=0;k<9;k++){c.fillStyle=`rgba(${r()<.5?20:70},${r()<.5?22:72},20,${.05+r()*.06})`;c.beginPath();c.ellipse(r()*w,r()*h,14+r()*40,8+r()*22,r()*3,0,6.3);c.fill();}
