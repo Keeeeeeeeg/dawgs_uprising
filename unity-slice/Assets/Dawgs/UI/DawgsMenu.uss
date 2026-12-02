@@ -1,0 +1,86 @@
+/* Dawgs Uprising -> Unity: the browser game's main menu and skirmish setup, ported from its CSS.
+   Panel shapes are drawn by DawgsPanel (Painter2D); fonts are set from C# (DawgsMenu). */
+.menu-root {
+    position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+    color: #ece6d2;
+    font-size: 15px;
+}
+.screen { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+
+/* ---------- main ---------- */
+.main-col { position: absolute; left: 128px; top: 34px; width: 820px; }
+.tagline { font-size: 11px; letter-spacing: 2.4px; color: #a39c84; white-space: normal; max-width: 780px; margin-bottom: 14px; }
+.title { font-size: 126px; color: #d9dbd4; letter-spacing: 10px; -unity-font-style: normal; margin: 0; padding: 0; height: 128px; -unity-text-align: middle-left; }
+.title2 { font-size: 62px; color: #7cc94f; letter-spacing: 9px; margin-left: 104px; margin-top: -6px; -unity-font-style: bold; text-shadow: 0 0 14px rgba(124, 201, 79, 0.75); }
+.motto { font-size: 16px; color: #ece6d2; margin-top: 2px; margin-bottom: 12px; }
+.flags { flex-direction: row; margin-bottom: 20px; }
+.flag { align-items: center; margin-right: 12px; }
+.flag-chip { width: 60px; height: 38px; margin-bottom: 4px; }
+.flag-l { font-size: 10px; letter-spacing: 1.2px; color: #a39c84; }
+.mbtns { width: 230px; }
+.mbtn { height: 38px; margin-bottom: 7px; padding-left: 22px; justify-content: center; }
+.mbtn-l { font-size: 17px; letter-spacing: 3px; color: #ece6d2; }
+.mbtn.primary .mbtn-l { color: #12150e; }
+.mbtn.off .mbtn-l { color: #6b6754; }
+.mbtn-soon { position: absolute; right: 10px; top: 3px; font-size: 9px; color: #6b6754; letter-spacing: 0.5px; }
+.mbtn:hover:enabled .mbtn-l { color: #ffffff; }
+.mbtn.primary:hover .mbtn-l { color: #000000; }
+.corner-tag { position: absolute; right: 40px; top: 34px; padding: 8px 14px; font-size: 11px; letter-spacing: 1.6px; color: #a39c84; }
+
+.player { position: absolute; right: 16px; bottom: 16px; width: 230px; height: 62px; flex-direction: row; align-items: center; padding: 8px 10px; }
+.player-txt { flex-grow: 1; }
+.player-k { font-size: 9px; letter-spacing: 1.4px; color: #6b6754; }
+.player-n { font-size: 13px; color: #ece6d2; -unity-font-style: bold; }
+.player-ctl { flex-direction: row; }
+.player-b { width: 26px; height: 26px; margin-left: 5px; border-radius: 13px; border-width: 1px; border-color: #56643f; -unity-text-align: middle-center; font-size: 13px; color: #ece6d2; }
+.player-b.on { border-color: #7cc94f; color: #7cc94f; }
+.player-b:hover { border-color: #9be06a; color: #ffffff; }
+
+/* ---------- skirmish setup ---------- */
+.setup { position: absolute; left: 40px; top: 30px; right: 40px; bottom: 30px; padding: 22px 28px; }
+.setup-head { flex-direction: row; align-items: flex-end; margin-bottom: 14px; }
+.setup-k { font-size: 26px; letter-spacing: 5px; color: #7cc94f; margin-right: 18px; }
+.setup-t { font-size: 14px; color: #a39c84; letter-spacing: 1px; margin-bottom: 4px; }
+.setup-body { flex-direction: row; flex-grow: 1; }
+.setup-left { flex-grow: 1; margin-right: 26px; }
+.setup-right { width: 470px; padding-left: 22px; border-left-width: 1px; border-left-color: #38422c; }
+.map-grid { flex-direction: row; flex-wrap: wrap; }
+.map-card { width: 324px; height: 250px; margin: 0 12px 12px 0; padding: 10px 10px 8px 10px; align-items: flex-start; }
+.map-pv { width: 300px; height: 170px; background-color: #1d4b5c; -unity-background-scale-mode: scale-to-fit; align-self: center; }
+.map-n { font-size: 19px; color: #ece6d2; margin-top: 6px; -unity-font-style: bold; }
+.map-s { font-size: 11px; color: #7cc94f; }
+.map-card:hover .map-n { color: #ffffff; }
+.legend { flex-direction: row; align-items: center; margin: 2px 0 12px 0; }
+.lg-g { color: #ffd25a; font-size: 12px; margin-right: 4px; }
+.lg-t { color: #a39c84; font-size: 12px; margin-right: 16px; }
+.sect { font-size: 11px; letter-spacing: 2px; color: #a39c84; margin: 6px 0 8px 0; }
+.mode { flex-direction: row; height: 34px; margin-bottom: 16px; }
+.mode-b { flex-grow: 1; justify-content: center; align-items: center; }
+.mode-l { font-size: 13px; letter-spacing: 1.8px; color: #6b6754; }
+.mode-l.on { color: #12150e; }
+.setup-foot { flex-direction: row; }
+.setup-foot .mbtn { width: 190px; margin-right: 12px; }
+
+.army-list { margin-bottom: 8px; }
+.army { flex-direction: row; align-items: center; height: 38px; border-bottom-width: 1px; border-bottom-color: #2a3221; }
+.army-chip { width: 30px; height: 20px; margin-right: 12px; }
+.army-n { flex-grow: 1; font-size: 15px; color: #ece6d2; }
+.army-n.pick:hover { color: #9be06a; }
+.army-tag { font-size: 11px; letter-spacing: 1.5px; color: #a39c84; margin-right: 12px; }
+.army-x { width: 24px; height: 24px; -unity-text-align: middle-center; border-width: 1px; border-color: #56643f; color: #ece6d2; font-size: 14px; }
+.army-x:hover { border-color: #ff5a40; color: #ff5a40; }
+.add-ai { height: 34px; margin-top: 10px; justify-content: center; padding-left: 14px; font-size: 12px; letter-spacing: 1.6px; color: #7cc94f; }
+.add-ai:hover { color: #9be06a; }
+.army-count { font-size: 11px; color: #a39c84; margin-top: 6px; }
+.ffa-line { font-size: 15px; color: #ece6d2; margin-top: 16px; }
+.rules { font-size: 10px; letter-spacing: 1.6px; color: #a39c84; margin-top: 12px; white-space: normal; }
+.note { font-size: 12px; color: #6b6754; margin-top: 14px; white-space: normal; }
+
+/* ---------- loading ---------- */
+.load { justify-content: center; align-items: center; background-color: rgba(10, 12, 8, 0.92); }
+.load-box { width: 520px; align-items: flex-start; }
+.load-k { font-size: 12px; letter-spacing: 3px; color: #a39c84; }
+.load-t { font-size: 40px; letter-spacing: 6px; color: #7cc94f; }
+.load-m { font-size: 18px; letter-spacing: 3px; color: #ece6d2; margin-bottom: 18px; }
+.load-bar { width: 520px; height: 6px; background-color: #22281b; }
+.load-fill { height: 6px; width: 0; background-color: #7cc94f; }

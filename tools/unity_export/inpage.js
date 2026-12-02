@@ -145,6 +145,28 @@ window.__dawgsExport = function () {
     return n;
   }
 
+  // ---------- (27.28) the ports' moving parts stay out of the bake: Unity builds them itself (DawgsPorts) ----------
+  // the sea-gate doors (they slide open for the holder's ships), each Shipyard's slip boat (shown in its owner's colours, hidden
+  // while a new boat sails out) and the slip's welding glow (on while one is being built)
+  const hidden = [], portOf = {};
+  const hideObj = o => { if (o.visible) { o.visible = false; hidden.push(o); } };
+  // the sea-gate doors: the port kit's door meshes (by vertex count), each matched to its port by the gate's position
+  try {
+    const PK = window.PORT_KIT, nv = n => PK && PK.parts[n] ? atob(PK.parts[n].p).length / 6 : -1, nL = nv('seagate_doorL'), nR = nv('seagate_doorR');
+    const W = new THREE.Vector3(), doors = [];
+    S.traverse(o => { if (o.isMesh && o.userData.dynamic && o.geometry && o.geometry.attributes.position && (o.geometry.attributes.position.count === nL || o.geometry.attributes.position.count === nR)) doors.push(o); });
+    for (const o of doors) {
+      const dR = o.parent, R = dR.parent === S ? dR : dR.parent; dR.getWorldPosition(W);
+      let best = null, bd = 30;
+      for (const z of G.zones) if (z.seaGate) { const d = Math.hypot(z.seaGate.gx - W.x, z.seaGate.gz - W.z); if (d < bd) { bd = d; best = z; } }
+      if (!best) continue; hideObj(o);
+      portOf[best.id] = Object.assign(portOf[best.id] || {}, { gate: { x: R.position.x, z: R.position.z, ry: R.rotation.y, off: dR !== R ? dR.position.x : 0, n: (((portOf[best.id] || {}).gate || {}).n || 0) + 1 } });
+    }
+  } catch (e) { console.warn('sea gates', e); }
+  S.traverse(o => { const D = o.userData; if (!D) return;
+    if (D.vk && D.zid != null) { const w = new THREE.Vector3(); D.vk.getWorldPosition(w); hideObj(o);
+      const P = portOf[D.zid] = portOf[D.zid] || {}; P.slip = { x: w.x, y: w.y, z: w.z }; }
+    if (D.syFx) hideObj(o); });
   // ---------- walk the scene ----------
   const skipped = {}; let baked = 0, inst = 0;
   const skip = (o, why) => { skipped[why] = (skipped[why] || 0) + 1; };
@@ -218,6 +240,7 @@ window.__dawgsExport = function () {
     let acc = 0; for (let k = 0; k < 4; k++) { const v = k < 3 ? Math.round(w[k] / (s || 1) * 255) : 255 - acc; spl[(r * AR + c) * 4 + k] = Math.max(0, v); acc += v; }
   }
 
+  for (const o of hidden) o.visible = true;
   // ---------- lights, fog, camera, zones ----------
   const lights = [];
   S.traverse(o => {
@@ -227,8 +250,18 @@ window.__dawgsExport = function () {
       lights.push({ type: 'dir', color: hex(o.color), intensity: o.intensity, dir: [d.x, d.y, d.z] });
     }
   });
+  // (27.28) a Port's Shipyard (its plot, the water it launches to, the walled-port slip), its slip boat and its sea gate
+  function portData(z) {
+    const d = (z.plots || []).find(p => p.fac && p.fac.type === 'dockyard'), sg = z.seaGate, P = portOf[z.id] || {};
+    if (!d && !sg) return null;
+    const r = { dock: null, sea: null, gate: P.gate || null, slip: P.slip || null };
+    if (d) r.dock = { x: d.x, z: d.z, y: d.y, ang: d.ang, wx: d.water ? d.water.x : z.x, wz: d.water ? d.water.z : z.z, sy: !!d.portSy };
+    if (sg) r.sea = { gx: sg.gx, gz: sg.gz, ux: sg.ux, uz: sg.uz, cells: Array.from(z.seaGateCells || []), cove: Array.from(z.coveCells || []) };
+    return r;
+  }
   const cam = g._cam();
-  const zones = G.zones.map(z => ({ name: z.name, type: z.type, x: z.x, z: z.z, r: z.r, owner: z.owner == null ? -1 : z.owner, mega: !!z.mega, gate: z.gate || 0, port: !!z.port, y: G.heightAt(z.x, z.z) }));
+  const zones = G.zones.map(z => ({ name: z.name, type: z.type, x: z.x, z: z.z, r: z.r, owner: z.owner == null ? -1 : z.owner, mega: !!z.mega, gate: z.gate || 0, port: !!z.port, y: z.farm && z.y != null ? z.y : G.heightAt(z.x, z.z),
+    farmSize: z.farm ? z.farm.size : '', farmBio: z.farm ? z.farm.bio : '', port2: portData(z) }));   // (27.26) a ring farm: its size and biome; y = its level pad
   const bg = S.background && S.background.isColor ? hex(S.background) : (S.fog ? hex(S.fog.color) : '1b4a5c');
   const terrain = {
     x0: X0, z0: Z0, width: W, depth: H, hmin, hmax, res: RES, alphaRes: AR, water: 0.05,
@@ -239,7 +272,7 @@ window.__dawgsExport = function () {
   const u8b64 = a => b64(new Uint8Array(a.buffer, a.byteOffset, a.byteLength));
   const mapDef = { id: G.mapId, name: G.mapName, maxPlayers: window.__maxPlayers || 0,
     grid: { GW: G.GW, GH: G.GH, CELL: G.CELL, X0: G.X0, Z0: G.Z0, W: G.WORLD_W, H: G.WORLD_H },
-    pass: u8b64(G._pass), wpass: u8b64(G._wpass), zones: zones.map((z, i) => ({ id: i, name: z.name, type: z.type, x: z.x, z: z.z, r: z.r, owner: z.owner, port: z.port, y: z.y })),
+    pass: u8b64(G._pass), wpass: u8b64(G._wpass), zones: zones.map((z, i) => ({ id: i, name: z.name, type: z.type, x: z.x, z: z.z, r: z.r, owner: z.owner, port: z.port, y: z.y, gate: z.gate, farmSize: z.farmSize, farmBio: z.farmBio, dock: z.port2 && z.port2.dock, sea: z.port2 && z.port2.sea, gateVis: z.port2 && z.port2.gate, slip: z.port2 && z.port2.slip })),
     factions: G.factions.map(f => ({ name: f.name, short: f.short, css: f.css, player: !!f.player, locals: !!f.locals })) };
   return {
     entryCount: entries.length, materials: mats.map(m => { const c = Object.assign({}, m); delete c._sig; return c; }),

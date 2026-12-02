@@ -1,0 +1,139 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e7a5811dc4032ac48919e9acc96d6361, type: 3}
+  m_Name: DawgsPlantSet
+  m_EditorClassIdentifier: Assembly-CSharp::DawgsPlantSet
+  plants:
+  - id: grass_medium_02
+    meshes:
+    - {fileID: -2432090755550338912, guid: 535f54380307e0c47bddc8ae86b75ec1, type: 3}
+    - {fileID: -2432090755550338912, guid: c22e2733299d4604ca54e25d97cbfbad, type: 3}
+    - {fileID: -2432090755550338912, guid: b402be297671771429d17e30f7644a02, type: 3}
+    - {fileID: -2432090755550338912, guid: 0f1e407e4ec822a48a8ebe37c951aed7, type: 3}
+    - {fileID: -2432090755550338912, guid: 547be7b1982ee1a47b226d0d888a81e4, type: 3}
+    far:
+    - {fileID: -2432090755550338912, guid: cf42eebb75d5c4c4d97fbf3a79f4e087, type: 3}
+    - {fileID: -2432090755550338912, guid: 30d3e6e370648234c8a85b38d47c6d52, type: 3}
+    - {fileID: -2432090755550338912, guid: 03bba66d46f0c0c429fe30c83caa7470, type: 3}
+    - {fileID: -2432090755550338912, guid: 58999fee8460f5247b3abb7deea12202, type: 3}
+    - {fileID: -2432090755550338912, guid: 5086991bc19d8b64d9d3ac6303ec5cd2, type: 3}
+    material: {fileID: 2100000, guid: 8d1bbdd333ad94b4188f7aaee83abe20, type: 2}
+    scale: 2.4
+    per: 5
+    spread: 1
+    weight: 3
+    maxDistance: 100
+  - id: dandelion_01
+    meshes:
+    - {fileID: -2432090755550338912, guid: 0114ff03d1eacb24ea099f94de829056, type: 3}
+    - {fileID: -2432090755550338912, guid: 639ce4b50e780bb418d701b30a1b2587, type: 3}
+    - {fileID: -2432090755550338912, guid: 078e83b14303bab448bf95bb06490c92, type: 3}
+    - {fileID: -2432090755550338912, guid: dab22a20a6ea6d240938d8469594b0c0, type: 3}
+    - {fileID: -2432090755550338912, guid: 30d8bc8eeea213a45a07c912483ff950, type: 3}
+    far:
+    - {fileID: -2432090755550338912, guid: f4cfd8e6543d69b4dbc1fe8020c6c402, type: 3}
+    - {fileID: -2432090755550338912, guid: f4cfd8e6543d69b4dbc1fe8020c6c402, type: 3}
+    - {fileID: -2432090755550338912, guid: 0f32da4ec5f40a34c87c7914e261bd2b, type: 3}
+    - {fileID: -2432090755550338912, guid: 7449147f922ea8f4fba4b1459defac79, type: 3}
+    - {fileID: -2432090755550338912, guid: f4cfd8e6543d69b4dbc1fe8020c6c402, type: 3}
+    material: {fileID: 2100000, guid: 3dac4090924dcf44a811a7e5a1802dea, type: 2}
+    scale: 2.6
+    per: 2
+    spread: 0.7
+    weight: 1
+    maxDistance: 0
+  - id: flower_gazania
+    meshes:
+    - {fileID: -2432090755550338912, guid: 19b6049aeaa4eee469bccb0a0df8dee9, type: 3}
+    - {fileID: -2432090755550338912, guid: 45989b76922ff134da22a7d4ee57f922, type: 3}
+    - {fileID: -2432090755550338912, guid: 55dee271a9bd7f747b62f0506ce95e08, type: 3}
+    - {fileID: -2432090755550338912, guid: cbdf8d72d2fa6d34d89863921da6ec85, type: 3}
+    - {fileID: -2432090755550338912, guid: c16d24b85e5d156438930c1aff7ea6e5, type: 3}
+    - {fileID: -2432090755550338912, guid: a15e67f414977f946a8755f1fa726411, type: 3}
+    - {fileID: -2432090755550338912, guid: d1f2e2abbbee9d942b04947b77c43f3c, type: 3}
+    - {fileID: -2432090755550338912, guid: 968fde4c46735da41b9568ee386f5ac9, type: 3}
+    far:
+    - {fileID: -2432090755550338912, guid: 49dbef3ef6753a549941c3c6916ada37, type: 3}
+    - {fileID: -2432090755550338912, guid: 87ef42afce27a434e83b81fd7836373b, type: 3}
+    - {fileID: -2432090755550338912, guid: a32204f758874954e8b535621d07b99a, type: 3}
+    - {fileID: -2432090755550338912, guid: c0140388be6659f4698f081b671a652f, type: 3}
+    - {fileID: -2432090755550338912, guid: c0140388be6659f4698f081b671a652f, type: 3}
+    - {fileID: -2432090755550338912, guid: c0140388be6659f4698f081b671a652f, type: 3}
+    - {fileID: -2432090755550338912, guid: c0140388be6659f4698f081b671a652f, type: 3}
+    - {fileID: -2432090755550338912, guid: a32204f758874954e8b535621d07b99a, type: 3}
+    material: {fileID: 2100000, guid: 8819221163604b049af7490ed9ed4010, type: 2}
+    scale: 2.6
+    per: 2
+    spread: 0.7
+    weight: 1
+    maxDistance: 0
+  - id: weed_plant_02
+    meshes:
+    - {fileID: -2432090755550338912, guid: 608874b90890bd64182b976cfacf1498, type: 3}
+    - {fileID: -2432090755550338912, guid: 6f6b7c9865f4d4d4fa3d9a7a970bb183, type: 3}
+    - {fileID: -2432090755550338912, guid: cdbc5f3e4586293499ae90bc0f3a1dea, type: 3}
+    - {fileID: -2432090755550338912, guid: 44838b3ad1d211e4f8de7fb593b4793f, type: 3}
+    - {fileID: -2432090755550338912, guid: 859722c93a289f04a870705ac3a54773, type: 3}
+    far:
+    - {fileID: -2432090755550338912, guid: 41fd2bff2d0091044922c323e1dc5b7c, type: 3}
+    - {fileID: -2432090755550338912, guid: c36f8bebc2e04a54188e19dd4a32d115, type: 3}
+    - {fileID: -2432090755550338912, guid: 612632b745585df448bff276a4d78071, type: 3}
+    - {fileID: -2432090755550338912, guid: 4ae946fd5ea02e348971e221a6a40cd1, type: 3}
+    - {fileID: -2432090755550338912, guid: aa5da4643dcb19a44ae3eebbf822f2c8, type: 3}
+    material: {fileID: 2100000, guid: d90ff13fdbfbf8c4fa641dd1662b6a37, type: 2}
+    scale: 4
+    per: 2
+    spread: 0.8
+    weight: 1
+    maxDistance: 0
+  - id: nettle_plant
+    meshes:
+    - {fileID: -2432090755550338912, guid: 1cf3f6facf26b5b4297ba007b91145eb, type: 3}
+    - {fileID: -2432090755550338912, guid: 7e357d67a99cf3b4783404e0f37e9506, type: 3}
+    - {fileID: -2432090755550338912, guid: 2924ac04a6296c543bb5bbcb45fe185f, type: 3}
+    - {fileID: -2432090755550338912, guid: 84d3021fcb0417d4481c2bbe4add9372, type: 3}
+    - {fileID: -2432090755550338912, guid: ab3f4725d7f192d428668c6712243f25, type: 3}
+    - {fileID: -2432090755550338912, guid: d070df2f7c5174e42843be98e9a7a9ac, type: 3}
+    far:
+    - {fileID: -2432090755550338912, guid: 1cf3f6facf26b5b4297ba007b91145eb, type: 3}
+    - {fileID: -2432090755550338912, guid: 7e357d67a99cf3b4783404e0f37e9506, type: 3}
+    - {fileID: -2432090755550338912, guid: 0ba2eb0d1fab86f49a92e79990a3b7fa, type: 3}
+    - {fileID: -2432090755550338912, guid: 0ba2eb0d1fab86f49a92e79990a3b7fa, type: 3}
+    - {fileID: -2432090755550338912, guid: ab3f4725d7f192d428668c6712243f25, type: 3}
+    - {fileID: -2432090755550338912, guid: d070df2f7c5174e42843be98e9a7a9ac, type: 3}
+    material: {fileID: 2100000, guid: 19a774d04f22a134abdfdb309ca1a6d7, type: 2}
+    scale: 4
+    per: 2
+    spread: 0.6
+    weight: 1
+    maxDistance: 0
+  - id: fern_02
+    meshes:
+    - {fileID: -2432090755550338912, guid: 6a052c925c5d6e84d9c03f09e8e8c24c, type: 3}
+    - {fileID: -2432090755550338912, guid: 350bc2a4576434f4c8f06267222ce618, type: 3}
+    - {fileID: -2432090755550338912, guid: 12f5de806abb4b443806c07fc4745dc0, type: 3}
+    - {fileID: -2432090755550338912, guid: bb52cc1cb013d3a44aa37702d4bdb5db, type: 3}
+    far:
+    - {fileID: -2432090755550338912, guid: 0ad6a279040207648980da4d0e632ac5, type: 3}
+    - {fileID: -2432090755550338912, guid: 6f1f3952ff19b8749b38d9bc168ca97a, type: 3}
+    - {fileID: -2432090755550338912, guid: cf66eeda7ccf7824ab3f4203825cb7aa, type: 3}
+    - {fileID: -2432090755550338912, guid: 57959e58a3936394d88325a7e8ca116c, type: 3}
+    material: {fileID: 2100000, guid: 7f89db863b47348478ce5457b3639070, type: 2}
+    scale: 1.4
+    per: 1
+    spread: 0.5
+    weight: 1
+    maxDistance: 0
+  drawDistance: 240
+  thinDistance: 120
+  lodDistance: 45
+  shadowDistance: 70

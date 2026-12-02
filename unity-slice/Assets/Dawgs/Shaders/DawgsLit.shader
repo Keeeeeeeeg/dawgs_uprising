@@ -39,6 +39,7 @@ Shader "Dawgs/Lit"
         _Grime ("Grime at the foot of walls", Range(0,1)) = 0
         [Toggle] _GlassFromAlpha ("Base Map alpha marks glass", Float) = 0
         _GlassSmoothness ("Glass Smoothness", Range(0,1)) = 0.86
+        _CardUp ("Plant card: light as ground cover (normal bent up)", Range(0,1)) = 0
         [NoScaleOffset] _GroundHeight ("Ground Height (set by Dawgs > Upgrade Ground and Buildings)", 2D) = "black" {}
         _GroundRect ("Ground Rect", Vector) = (0,0,0,0)
         _GroundRange ("Ground Range", Vector) = (0,0,0,0)
@@ -113,6 +114,8 @@ Shader "Dawgs/Lit"
 
                 float3 nWS = normalize(i.normalWS);
                 nWS = front ? nWS : -nWS;
+                // cut-out plant cards: light them like the ground they grow from, not as upright walls
+                if (_CardUp > 0.001h) nWS = normalize(lerp(nWS, float3(0, 1, 0), _CardUp));
 
                 half smooth = _Smoothness;
                 if (_GlassFromAlpha > 0.5h) { smooth = lerp(_GlassSmoothness, _Smoothness, saturate(c.a)); c.a = 1.0h; }
@@ -336,6 +339,7 @@ Shader "Dawgs/Lit"
                 if (_Cutoff > 0.001h) clip(DawgsBaseColor(i.uv, i.color).a - _Cutoff);
                 float3 n = normalize(i.normalWS);
                 n = front ? n : -n;
+                if (_CardUp > 0.001h) n = normalize(lerp(n, float3(0, 1, 0), _CardUp));
                 #if defined(_GBUFFER_NORMALS_OCT)
                     float2 oct = PackNormalOctQuadEncode(n);
                     float2 rm = saturate(oct * 0.5 + 0.5);

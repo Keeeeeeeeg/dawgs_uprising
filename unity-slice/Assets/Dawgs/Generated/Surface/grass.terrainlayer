@@ -7,15 +7,15 @@ TerrainLayer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: grass
-  m_DiffuseTexture: {fileID: 2800000, guid: a1d0da8fa5ed6bc409ba05d8bfdbb7a1, type: 3}
-  m_NormalMapTexture: {fileID: 2800000, guid: 29b1b35d5a8a7304999794ec84fc72fa, type: 3}
-  m_MaskMapTexture: {fileID: 2800000, guid: 64efdcde51e0a84469a4dd77e5203934, type: 3}
-  m_TileSize: {x: 6, y: 6}
+  m_DiffuseTexture: {fileID: 2800000, guid: 3fdf8c6ece2eb244e914d4a6c15c10dc, type: 3}
+  m_NormalMapTexture: {fileID: 2800000, guid: 3ee996864da291e4082cc61b4186eb61, type: 3}
+  m_MaskMapTexture: {fileID: 2800000, guid: 03e2b7067d136d247933ef47df912078, type: 3}
+  m_TileSize: {x: 7, y: 7}
   m_TileOffset: {x: 0, y: 0}
   m_Specular: {r: 0, g: 0, b: 0, a: 0}
   m_Metallic: 0
-  m_Smoothness: 0.12
-  m_NormalScale: 0.45
+  m_Smoothness: 0.1
+  m_NormalScale: 1
   m_DiffuseRemapMin: {x: 0, y: 0, z: 0, w: 0}
   m_DiffuseRemapMax: {x: 1, y: 1, z: 1, w: 1}
   m_MaskMapRemapMin: {x: 0, y: 0, z: 0, w: 0}

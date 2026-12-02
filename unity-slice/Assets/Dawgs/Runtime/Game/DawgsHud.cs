@@ -67,18 +67,7 @@ public class DawgsHud : MonoBehaviour
 
     void LoadFonts()
     {
-        FontAsset Sys(string fam, string st) { try { return FontAsset.CreateFontAsset(fam, st, 90); } catch { return null; } }
-        var legacy = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        var bahn = Sys("Bahnschrift", "Regular"); var cons = Sys("Consolas", "Regular");
-        var sym = Sys("Segoe UI Symbol", "Regular");   // glyphs the game's fonts lack (⇧, ▾, ‹ ›)
-        if (sym != null)
-        {
-            if (bahn != null) bahn.fallbackFontAssetTable = new List<FontAsset> { sym };
-            if (cons != null) cons.fallbackFontAssetTable = new List<FontAsset> { sym };
-        }
-        fDisplay = bahn ? FontDefinition.FromSDFFont(bahn) : FontDefinition.FromFont(legacy);
-        fBody = fDisplay;
-        fMono = cons ? FontDefinition.FromSDFFont(cons) : fDisplay;
+        fDisplay = DawgsFonts.Display; fBody = fDisplay; fMono = DawgsFonts.Mono;   // made once, kept across scene loads
     }
 
     // ---------------------------------------------------------------- building blocks
@@ -467,8 +456,9 @@ public class DawgsHud : MonoBehaviour
         OrderButton("Hold ground", "", DawgsIcon.Kind.Hold, () => All(DStance.Hold), () => game.SetStance(game.selection, DStance.Hold));
         OrderButton("Return fire", "", DawgsIcon.Kind.ReturnFire, () => All(DStance.ReturnFire), () => game.SetStance(game.selection, DStance.ReturnFire));
         OrderButton("Wave the flag", "Y", DawgsIcon.Kind.Flag, () => false, null, false);
-        OrderButton("Unload", "", DawgsIcon.Kind.Unload, () => false, null, false);
-        OrderButton("Man walls", "", DawgsIcon.Kind.Walls, () => false, null, false);
+        bool lc = sel.Any(u => u && u.alive && game.IsLandingCraft(u));
+        OrderButton("Unload", "", DawgsIcon.Kind.Unload, () => false, () => { int n = game.OrderUnload(game.selection); Toast(n > 0 ? "Unloading" : "Nobody aboard to unload", n == 0); }, lc);
+        OrderButton("Man walls", "", DawgsIcon.Kind.Walls, () => false, () => { int n = game.ManWalls(game.selection); Toast(n > 0 ? $"{n} soldier{(n == 1 ? "" : "s")} to the farm's fighting decks" : "No free fighting deck on a farm of yours nearby", n == 0); }, game.CanManWalls(sel));
     }
 
     void BuildRecruit(DawgsGame.Zone dz)
@@ -485,7 +475,8 @@ public class DawgsHud : MonoBehaviour
         {
             int k = fi; var g = DawgsGame.RecruitGroups[fi];
             var tb = Btn(E(fi == recruitFac ? "fac-tab on" : "fac-tab", tabs), _ => { recruitFac = k; cardSig = ""; });
-            L(g[0].ToUpperInvariant(), null, tb, F.Display); L($"{g.Length - 1} units", "fac-tab-n", tb);
+            int nU = g[0] == "Shipyard" ? game.NavalRoster(dz).Length : g.Length - 1;
+            L(g[0].ToUpperInvariant(), null, tb, F.Display); L(g[0] == "Shipyard" && nU == 0 ? "no shipyard" : $"{nU} units", "fac-tab-n", tb);
             foreach (var c in tb.Children()) c.pickingMode = PickingMode.Ignore;
         }
         {
@@ -507,13 +498,21 @@ public class DawgsHud : MonoBehaviour
     {
         foreach (var (type, tile, q, pb) in recruitTiles)
         {
-            tile.EnableInClassList("off", !game.CanRecruit(game.player, type, out _));
+            tile.EnableInClassList("off", !game.CanRecruit(game.player, type, out _) || !game.CanRecruitAt(dz, type, out _));
             int n = dz != null ? dz.queue.Count(x => x.type == type) : 0;
             q.text = n > 0 ? $"×{n}" : "";
             var head = dz != null && dz.queue.Count > 0 && dz.queue[0].type == type ? dz.queue[0] : null;
             pb.style.width = Length.Percent(head != null ? (1f - head.left / head.total) * 100f : 0f);
         }
         if (dz == null) { cardHint.text = "You hold no bases to recruit at."; return; }
+        if (DawgsGame.RecruitGroups[Mathf.Clamp(recruitFac, 0, DawgsGame.RecruitGroups.Length - 1)][0] == "Shipyard" && dz.queue.Count == 0)
+        {
+            var ports = game.zones.Where(z => z.owner == game.player && game.HasShipyard(z)).Select(z => z.name).ToList();
+            cardHint.text = game.HasShipyard(dz)
+                ? $"{dz.name}'s Shipyard launches boats into the harbour{(game.NavalRoster(dz).Length < 4 ? " (Monitors and Landing Craft: a Port Fortress or HQ)" : "")}. Right-click a Landing Craft with infantry selected to board it."
+                : ports.Count > 0 ? $"{dz.name} has no Shipyard. Your ports: {string.Join(", ", ports)} (use ‹ › to deploy there)." : "You hold no port with a Shipyard.";
+            return;
+        }
         cardHint.text = dz.queue.Count == 0
             ? $"Units train at {dz.name} and walk out to the front. Hotkeys train from anywhere."
             : $"Training at {dz.name}: " + string.Join(", ", dz.queue.Select((x, i) => i == 0 ? $"{game.R.unit[x.type].name} {Mathf.CeilToInt(x.left)}s" : game.R.unit[x.type].name));
@@ -568,7 +567,7 @@ public class DawgsHud : MonoBehaviour
         if (cam && root.panel != null)
             foreach (var u in game.units)
             {
-                if (!u.alive) continue;
+                if (!u.alive || u.carrier != null) continue;
                 bool hurt = u.hp < u.maxHp - 0.01f;
                 if (!(u.selected || hurt || (always && !u.def.isStatic))) continue;
                 // the browser's heights over the feet (infantry 1.65, vehicles 2, buildings 3.6), never inside a taller model
@@ -665,7 +664,7 @@ public class DawgsHud : MonoBehaviour
         var box = new DawgsPanel(); box.AddToClassList(which == "score" ? "score" : "bigmap"); overlayBg.Add(box);
         var head = E("ov-head", box); var hl = E(null, head);
         L(which == "score" ? "SCOREBOARD" : "MAP", "modal-kick", hl, F.Display);
-        L(which == "score" ? "Armies" : game.zones.Count > 0 ? "Test Town island" : "Map", "ov-title", hl, F.Display);
+        L(which == "score" ? "Armies" : game.zones.Count > 0 ? game.MapName : "Map", "ov-title", hl, F.Display);
         if (which == "score")
         {
             scoreStats = L("", "ov-stats", head, F.Mono);
@@ -724,7 +723,8 @@ public class DawgsHud : MonoBehaviour
         CloseOverlays();
         OpenModal("PAUSED", "Battle paused", "", new (string, Action, bool)[]
         {
-            ("RESUME", (Action)CloseModal, true), ("RESTART", (Action)(() => { CloseModal(); Restart(); }), false), ("QUIT", (Action)Quit, false)
+            ("RESUME", (Action)CloseModal, true), ("RESTART", (Action)(() => { CloseModal(); Restart(); }), false),
+            DawgsLaunch.HasMenu ? ("MAIN MENU", (Action)ToMenu, false) : ("QUIT", (Action)Quit, false)
         }, true, true);
     }
 
@@ -811,9 +811,11 @@ public class DawgsHud : MonoBehaviour
     {
         CloseOverlays(); endShown = true;
         bool won = game.winner == game.player; var A = game.armies[game.player];
-        OpenModal($"TEST TOWN · {Clock(game.time)}", won ? "VICTORY" : "DEFEAT",
-            $"{(won ? "Every zone flies your flag." : "The Legion holds the island.")} {A.kills} kills, {A.losses} lost.",
-            new (string, Action, bool)[] { ("PLAY AGAIN", (Action)(() => { endShown = false; CloseModal(); Restart(); }), true), ("QUIT", (Action)Quit, false) }, false);
+        OpenModal($"{game.MapName.ToUpperInvariant()} · {Clock(game.time)}", won ? "VICTORY" : "DEFEAT",
+            $"{(won ? "Every zone flies your flag." : $"{game.armies[Mathf.Max(0, game.winner)].name} holds the field.")} {A.kills} kills, {A.losses} lost.",
+            DawgsLaunch.HasMenu
+                ? new (string, Action, bool)[] { ("PLAY AGAIN", (Action)(() => { endShown = false; CloseModal(); Restart(); }), true), ("MAIN MENU", (Action)ToMenu, false), ("QUIT", (Action)Quit, false) }
+                : new (string, Action, bool)[] { ("PLAY AGAIN", (Action)(() => { endShown = false; CloseModal(); Restart(); }), true), ("QUIT", (Action)Quit, false) }, false);
         Time.timeScale = 1f;
     }
 
@@ -824,6 +826,8 @@ public class DawgsHud : MonoBehaviour
         zoneTags.Clear(); foreach (var z in game.zones) MakeZoneTag(z);
         logShown = -1; SetSpeed(1);
     }
+
+    void ToMenu() { Time.timeScale = 1f; DawgsLaunch.ToMenu(); }
 
     void Quit()
     {

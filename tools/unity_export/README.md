@@ -11,6 +11,7 @@ cd tools/unity_export
 npm install && npx playwright install chromium
 # 1. run the game headless on the map with every slot filled, dump the battlefield
 node export.js isthmus 7 out/isthmus                       # map id, AI armies (max players - 1), output dir
+node probe_farm.js isthmus 7 out/isthmus/farms.json        # ring farms: breaches, gate road, hub, pad, decks (27.28)
 # 2. match the Devtest slice's material ids and prototype keys, slim the textures, write game_data.json
 python3 postprocess.py out/isthmus final/isthmus ../../web/live ../../unity-slice/Assets/Dawgs/Data/game_data.json <orig>
 #    <orig>: a folder with the slice's materials.json, textures.json, Baked/*.png and props.tsv (see postprocess.py)
@@ -23,3 +24,8 @@ DAWGS_ROOT=$PWD/root python3 ../../unity-slice/DawgsRig/du_grass_mask.py
 
 Maps: twinvalleys (2 players), fourcrowns (4), hexfall (6), isthmus "Great Clench" (8).
 The page needs two test hooks the published game doesn't have; serve.js patches them in as it serves the files.
+
+Since 27.28 the export leaves a port's moving parts out of the baked world (the sea-gate doors, the Shipyard's slip boat and
+its welding glow): the Unity game builds those itself (DawgsPortVis), and each zone carries its Shipyard (`dock`), sea gate
+(`sea`, with its water-grid cells and cove), the doors' placement (`gateVis`) and the slip boat (`slip`). postprocess.py adds
+the Shipyard's Boarding Marines (`bmar`) to the rules and lets the Landing Craft be built there.

@@ -2,6 +2,7 @@
 //   Dawgs > Build Test Town Slice      materials, meshes, prop prefabs, terrain, lighting, camera, music -> new scene
 // Everything lands under Assets/Dawgs/Generated and Assets/Dawgs/Scenes/DawgsTestTown.unity. Re-running rebuilds it.
 // Axes: the game's (x, y, z) is Unity's (x, y, -z); the exporter already converted every mesh and transform.
+// The same builder makes the skirmish maps (DawgsMapBuilder sets DawgsMapCtx to a map's folders first).
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -15,8 +16,9 @@ using UnityEngine.Rendering.Universal;
 public static class DawgsSliceBuilder
 {
     const string Root = "Assets/Dawgs";
-    const string Gen = Root + "/Generated";
-    const string ScenePath = Root + "/Scenes/DawgsTestTown.unity";
+    static string Gen => DawgsMapCtx.Gen;                 // per map: Generated/Maps/<id> (see DawgsMapCtx)
+    static string ScenePath => DawgsMapCtx.Scene;
+    static string DataDir => DawgsMapCtx.Data;
 
     // ---------- data shapes (JsonUtility) ----------
     [Serializable] class MatDef { public int id; public bool unlit; public string color; public float[] col; public float[] emi; public int tex; public int emap = -1; public bool vc; public bool transparent; public float opacity; public string emissive; public float emissiveIntensity; public bool doubleSided; public float alphaTest; public float shininess; public bool additive; public string type; }
@@ -34,10 +36,10 @@ public static class DawgsSliceBuilder
     [Serializable] class EntryHead { public string key; public int mat; public int tx; public int tz; public string proto; public int nv; public int ni; }
 
     static string Abs(string assetPath) => Path.Combine(Path.GetDirectoryName(Application.dataPath), assetPath);
-    static T Json<T>(string assetPath) => JsonUtility.FromJson<T>(File.ReadAllText(Abs(assetPath)));
+    static T Json<T>(string assetPath) => JsonUtility.FromJson<T>(DawgsMapCtx.ReadText(assetPath));
     static Color Hex(string h, float a = 1f) { ColorUtility.TryParseHtmlString("#" + h, out var c); c.a = a; return c; }
     static void Dir(string p) { if (!AssetDatabase.IsValidFolder(p)) { var parent = Path.GetDirectoryName(p).Replace('\\', '/'); Dir(parent); AssetDatabase.CreateFolder(parent, Path.GetFileName(p)); } }
-    static void Progress(string what, float t) { EditorUtility.DisplayProgressBar("Dawgs: building Test Town", what, t); }
+    static void Progress(string what, float t) { EditorUtility.DisplayProgressBar("Dawgs: building " + (DawgsMapCtx.IsMap ? DawgsMapCtx.MapId : "Test Town"), what, t); }
 
     [MenuItem("Dawgs/Build Test Town Slice")]
     public static void BuildMenu() { Build(); }
@@ -47,7 +49,7 @@ public static class DawgsSliceBuilder
         var log = new System.Text.StringBuilder();
         try
         {
-            Dir(Gen + "/Materials"); Dir(Gen + "/Props"); Dir(Gen + "/Terrain"); Dir(Root + "/Scenes");
+            Dir(Gen + "/Materials"); Dir(Gen + "/Props"); Dir(Gen + "/Terrain"); Dir(Path.GetDirectoryName(ScenePath).Replace('\\', '/'));
             Progress("textures", 0.02f);
             FixTextureImports();
             Progress("materials", 0.08f);
@@ -59,7 +61,7 @@ public static class DawgsSliceBuilder
             Progress("units", 0.5f);
             var units = BuildUnits(log);
             Progress("terrain", 0.55f);
-            var meta = Json<TerrainMeta>(Root + "/Data/terrain.json");
+            var meta = Json<TerrainMeta>(DataDir + "/terrain.json");
             var tdata = BuildTerrainData(meta, log);
             Progress("scene", 0.7f);
             BuildScene(meta, tdata, meshes, mats, prefabs, log);
@@ -97,8 +99,8 @@ public static class DawgsSliceBuilder
     // ---------- materials: one per distinct game material ----------
     static Dictionary<int, Material> BuildMaterials(System.Text.StringBuilder log)
     {
-        var defs = Json<MatList>(Root + "/Data/materials.json").mats;
-        var texs = Json<TexList>(Root + "/Data/textures.json").texs.ToDictionary(t => t.i);
+        var defs = Json<MatList>(DataDir + "/materials.json").mats;
+        var texs = Json<TexList>(DataDir + "/textures.json").texs.ToDictionary(t => t.i);
         Shader lit = Shader.Find("Dawgs/Lit"), unlit = Shader.Find("Dawgs/Unlit");
         if (lit == null || unlit == null) throw new Exception("Dawgs shaders did not compile (check the Console)");
         var res = new Dictionary<int, Material>();
@@ -115,11 +117,11 @@ public static class DawgsSliceBuilder
             m.SetFloat("_VertexColor", d.vc ? 1 : 0);
             Texture2D tex = null;
             if (d.tex >= 0 && texs.TryGetValue(d.tex, out var td) && !string.IsNullOrEmpty(td.file))
-                tex = AssetDatabase.LoadAssetAtPath<Texture2D>($"{Root}/Textures/Baked/{td.file}");
+                tex = AssetDatabase.LoadAssetAtPath<Texture2D>($"{DawgsMapCtx.Baked}/{td.file}");
             m.SetTexture("_BaseMap", tex);
             Texture2D etex = null;
             if (d.emap >= 0 && texs.TryGetValue(d.emap, out var ed) && !string.IsNullOrEmpty(ed.file))
-                etex = AssetDatabase.LoadAssetAtPath<Texture2D>($"{Root}/Textures/Baked/{ed.file}");
+                etex = AssetDatabase.LoadAssetAtPath<Texture2D>($"{DawgsMapCtx.Baked}/{ed.file}");
             if (!d.unlit) m.SetTexture("_EmissionMap", etex);
             m.SetFloat("_Cull", d.doubleSided ? (float)CullMode.Off : (float)CullMode.Back);
             m.SetFloat("_Cutoff", d.alphaTest);
@@ -158,14 +160,14 @@ public static class DawgsSliceBuilder
 
     // ---------- meshes: world.bytes -> one mesh per (96 m tile, material), one per (prop prototype, material) ----------
     class MeshEntry { public EntryHead h; public Mesh mesh; }
-    static List<MeshEntry> BuildMeshes(System.Text.StringBuilder log) => ReadBank(Root + "/Data/world.bytes", Gen + "/WorldMeshes.asset", log);
+    static List<MeshEntry> BuildMeshes(System.Text.StringBuilder log) => ReadBank(DataDir + "/world.bytes", Gen + "/WorldMeshes.asset", log);
     static List<MeshEntry> ReadBank(string dataPath, string container, System.Text.StringBuilder log)
     {
         AssetDatabase.DeleteAsset(container);
         var holder = ScriptableObject.CreateInstance<DawgsMeshBank>();
         AssetDatabase.CreateAsset(holder, container);
         var list = new List<MeshEntry>();
-        var bytes = File.ReadAllBytes(Abs(dataPath));
+        var bytes = DawgsMapCtx.Read(dataPath);
         int o = 0;
         if (bytes[0] != 'D' || bytes[1] != 'W' || bytes[2] != 'G' || bytes[3] != '1') throw new Exception(dataPath + ": bad header");
         o = 4; int count = BitConverter.ToInt32(bytes, o); o += 4;
@@ -191,6 +193,7 @@ public static class DawgsSliceBuilder
             mesh.indexFormat = nv > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16;
             mesh.SetVertices(pos); mesh.SetNormals(nor); mesh.SetColors(col); mesh.SetUVs(0, uv);
             mesh.SetTriangles(idx, 0, true);
+            if (DawgsMapCtx.IsMap) MeshUtility.SetMeshCompression(mesh, ModelImporterMeshCompression.Low);
             AssetDatabase.AddObjectToAsset(mesh, holder);
             list.Add(new MeshEntry { h = h, mesh = mesh });
             tris += ni / 3;
@@ -230,12 +233,12 @@ public static class DawgsSliceBuilder
     {
         Dir(Gen + "/Units");
         var res = new Dictionary<string, GameObject>();
-        if (!File.Exists(Abs(Root + "/Data/units.bytes"))) return res;
+        if (DawgsMapCtx.IsMap || !File.Exists(Abs(DataDir + "/units.bytes"))) return res;   // maps reuse the slice's unit models
         var mp = Gen + "/Materials/Unit.mat";
         var um = AssetDatabase.LoadAssetAtPath<Material>(mp);
         if (um == null) { um = new Material(Shader.Find("Dawgs/Lit")); AssetDatabase.CreateAsset(um, mp); }
         um.SetFloat("_VertexColor", 1); um.SetFloat("_Smoothness", 0.32f); um.SetFloat("_Metallic", 0.08f); um.enableInstancing = true; EditorUtility.SetDirty(um);
-        foreach (var me in ReadBank(Root + "/Data/units.bytes", Gen + "/UnitMeshes.asset", log))
+        foreach (var me in ReadBank(DataDir + "/units.bytes", Gen + "/UnitMeshes.asset", log))
         {
             var go = new GameObject(me.h.proto);
             var body = new GameObject("body"); body.transform.SetParent(go.transform, false);
@@ -251,8 +254,9 @@ public static class DawgsSliceBuilder
     // ---------- the recorded 1v1: units, tracers, blasts and the game's own weapon sounds ----------
     static void AddReplay(Dictionary<string, GameObject> units, System.Text.StringBuilder log)
     {
-        var rb = AssetDatabase.LoadAssetAtPath<TextAsset>(Root + "/Data/replay.bytes");
-        var rm = AssetDatabase.LoadAssetAtPath<TextAsset>(Root + "/Data/replay_meta.json");
+        if (DawgsMapCtx.IsMap) return;
+        var rb = AssetDatabase.LoadAssetAtPath<TextAsset>(DataDir + "/replay.bytes");
+        var rm = AssetDatabase.LoadAssetAtPath<TextAsset>(DataDir + "/replay_meta.json");
         if (rb == null || rm == null) { log.AppendLine("no replay data"); return; }
         string tp = Gen + "/Materials/Tracer.mat";
         var tm = AssetDatabase.LoadAssetAtPath<Material>(tp);
@@ -283,13 +287,13 @@ public static class DawgsSliceBuilder
     // ---------- terrain: the game's heights and its grass / sand / rock / soil splat ----------
     static TerrainData BuildTerrainData(TerrainMeta meta, System.Text.StringBuilder log)
     {
-        string path = Gen + "/Terrain/TestTownTerrain.asset";
+        string path = Gen + "/Terrain/" + (DawgsMapCtx.IsMap ? DawgsMapCtx.MapId : "TestTown") + "Terrain.asset";
         AssetDatabase.DeleteAsset(path);
         var td = new TerrainData();
         int res = meta.res;
         td.heightmapResolution = res;
         td.size = new Vector3(meta.width, meta.hmax - meta.hmin, meta.depth);
-        var raw = File.ReadAllBytes(Abs(Root + "/Data/height1025.raw"));
+        var raw = DawgsMapCtx.Read(DataDir + "/height1025.raw");
         var h = new float[res, res];
         for (int r = 0; r < res; r++) for (int c = 0; c < res; c++) h[r, c] = BitConverter.ToUInt16(raw, (r * res + c) * 2) / 65535f;
         td.SetHeights(0, 0, h);
@@ -314,7 +318,7 @@ public static class DawgsSliceBuilder
         td.terrainLayers = layers.ToArray();
         int ar = meta.alphaRes;
         td.alphamapResolution = ar;
-        var sp = File.ReadAllBytes(Abs(Root + "/Data/splat1024.raw"));
+        var sp = DawgsMapCtx.Read(DataDir + "/splat1024.raw");
         var a = new float[ar, ar, 4];
         for (int r = 0; r < ar; r++) for (int c = 0; c < ar; c++) for (int k = 0; k < 4; k++) a[r, c, k] = sp[(r * ar + c) * 4 + k] / 255f;
         td.SetAlphamaps(0, 0, a);
@@ -349,6 +353,7 @@ public static class DawgsSliceBuilder
         AssetDatabase.DeleteAsset(Gen + "/WaterQuad.asset"); AssetDatabase.CreateAsset(wm, Gen + "/WaterQuad.asset");
         water.AddComponent<MeshFilter>().sharedMesh = wm;
         water.AddComponent<MeshRenderer>().sharedMaterial = WaterMaterial();
+        DawgsWaterSetup.Attach(water);   // the realistic sea (DawgsWater) on top of the plain plane
 
         // world: baked static geometry by 96 m tile
         var world = new GameObject("World");
@@ -365,10 +370,11 @@ public static class DawgsSliceBuilder
 
         // props: prefab instances with the game's per-instance tint (tints share a handful of material variants)
         var props = new GameObject("Props");
-        var pl = Json<ProtoList>(Root + "/Data/instances.json");
+        var pl = Json<ProtoList>(DataDir + "/instances.json");
         var variants = new Dictionary<string, Material>();
         int placed = 0;
-        foreach (var p in pl.protos)
+        if (DawgsMapCtx.IsMap) placed = Instanced(props, pl, prefabs);   // a map's tens of thousands of props: GPU instanced
+        else foreach (var p in pl.protos)
         {
             if (!prefabs.TryGetValue(p.key, out var pf)) continue;
             var parent = new GameObject(p.key).transform; parent.SetParent(props.transform, false);
@@ -432,7 +438,7 @@ public static class DawgsSliceBuilder
         camGo.AddComponent<AudioListener>();
         var ucd = cam.GetUniversalAdditionalCameraData(); ucd.renderPostProcessing = true; ucd.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing; ucd.antialiasingQuality = AntialiasingQuality.High;
         var rts = camGo.AddComponent<DawgsRtsCamera>();
-        var town = meta.zones.FirstOrDefault(z => z.name == "Test Town") ?? meta.zones[0];
+        var town = meta.zones.FirstOrDefault(z => z.name == "Test Town") ?? meta.zones.FirstOrDefault(z => z.owner == 0) ?? meta.zones[0];
         rts.target = new Vector3(town.x + 8f, 0f, -(town.z - 14f)); rts.distance = 150f; rts.pitch = 0.9f; rts.yaw = 0.35f;
         rts.boundsMin = new Vector2(meta.x0, -(meta.z0 + meta.depth)); rts.boundsMax = new Vector2(meta.x0 + meta.width, -meta.z0);
         rts.Apply();
@@ -447,6 +453,8 @@ public static class DawgsSliceBuilder
         var vg = prof.Add<Vignette>(true); vg.intensity.Override(0.2f);
         foreach (var c in prof.components) AssetDatabase.AddObjectToAsset(c, prof);
         vol.sharedProfile = prof;
+        DawgsGraphicsSetup.ConfigureProfile(prof);           // the Unity grade: HDR colour, shadow/highlight tint, depth of field when close
+        vol.gameObject.AddComponent<DawgsPostFx>();
 
         // an RTS camera sits 100-300 m up: shadows have to reach that far (the URP template stops them at 50 m)
         if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp && urp.shadowDistance < 400f)
@@ -459,6 +467,35 @@ public static class DawgsSliceBuilder
 
         EditorSceneManager.SaveScene(scene, ScenePath);
         log.AppendLine($"scene: {tiles.Count} tiles, {placed} props, {variants.Count} tint variants");
+    }
+
+    // a map's props: one DawgsPropInstancer drawing them all from Data/Maps/<id>_props.bytes, not a GameObject each
+    static int Instanced(GameObject props, ProtoList pl, Dictionary<string, GameObject> prefabs)
+    {
+        Dir(Root + "/Data/Maps");
+        string path = $"{Root}/Data/Maps/{DawgsMapCtx.MapId}_props.bytes";
+        int n = 0;
+        var list = pl.protos.Where(p => prefabs.ContainsKey(p.key)).ToList();
+        using (var fs = File.Create(Abs(path)))
+        using (var bw = new BinaryWriter(fs))
+        {
+            bw.Write(list.Count);
+            foreach (var p in list)
+            {
+                var kb = System.Text.Encoding.UTF8.GetBytes(p.key); bw.Write(kb.Length); bw.Write(kb); bw.Write(p.n);
+                for (int i = 0; i < p.n * 13; i++) bw.Write(p.data[i]);
+                n += p.n;
+            }
+        }
+        AssetDatabase.ImportAsset(path);
+        var inst = props.AddComponent<DawgsPropInstancer>();
+        inst.data = AssetDatabase.LoadAssetAtPath<TextAsset>(path);
+        foreach (var kv in prefabs)
+        {
+            var mfs = kv.Value.GetComponentsInChildren<MeshFilter>();
+            inst.protos.Add(new DawgsPropInstancer.Proto { key = kv.Key, meshes = mfs.Select(m => m.sharedMesh).ToArray(), materials = mfs.Select(m => m.GetComponent<MeshRenderer>().sharedMaterial).ToArray() });
+        }
+        return n;
     }
 
     static Material WaterMaterial()

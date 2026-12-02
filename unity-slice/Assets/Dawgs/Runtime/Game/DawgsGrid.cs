@@ -1,6 +1,9 @@
 // Dawgs Uprising -> Unity: the browser game's walk grid (2.5 m cells over the whole map: open ground 1, blocked 0 -
 // buildings, walls, cliffs and water) with 8-way A* and line-of-sight smoothing, like the game's own findPath.
 // Grid cells are in the game's axes; positions here are Unity's (game z = -Unity z).
+// (27.28) A cell can be locked to one army (a ring farm's gate road, a port's sea gate and cove): only that army may use it, so
+// set asArmy to the army a query is for before asking (DawgsUnit does for its own moves). The same class runs the water grid
+// (wpass: where ships can sail), and SetPass opens or closes a cell (a ring farm's walls when it falls to rubble).
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -10,6 +13,8 @@ public class DawgsGrid
     public readonly int GW, GH;
     public readonly float cell, x0, z0;
     readonly byte[] pass;
+    int[] lockFor;                       // per cell: -1 open to all, else the only army that may pass
+    public int asArmy = -1;              // the army the next queries are for
     // A* scratch
     readonly float[] g; readonly int[] parent; readonly int[] stamp; readonly bool[] closed; int gen;
     readonly int[] heap; readonly float[] heapKey; int heapN;
@@ -31,7 +36,17 @@ public class DawgsGrid
         return j * GW + i;
     }
     public Vector3 Center(int c) { int i = c % GW, j = c / GW; return new Vector3(x0 + (i + 0.5f) * cell, 0f, -(z0 + (j + 0.5f) * cell)); }
-    public bool Open(int c) => c >= 0 && pass[c] == 1;
+    public bool Open(int c) => c >= 0 && pass[c] == 1 && (lockFor == null || lockFor[c] < 0 || lockFor[c] == asArmy);
+    bool OpenK(int k) => pass[k] == 1 && (lockFor == null || lockFor[k] < 0 || lockFor[k] == asArmy);
+    public bool Raw(int c) => c >= 0 && pass[c] == 1;
+    public void SetPass(int c, bool open) { if (c >= 0 && c < pass.Length) pass[c] = (byte)(open ? 1 : 0); }
+    /// lock cells to one army (army < 0: open them to everyone again)
+    public void Lock(int[] cells, int army)
+    {
+        if (cells == null) return;
+        if (lockFor == null) { if (army < 0) return; lockFor = new int[pass.Length]; for (int i = 0; i < lockFor.Length; i++) lockFor[i] = -1; }
+        foreach (int c in cells) if (c >= 0 && c < lockFor.Length) lockFor[c] = army;
+    }
     public bool Passable(Vector3 p) => Open(CellOf(p));
 
     public int NearestOpen(int c, int maxR = 30)
@@ -48,7 +63,7 @@ public class DawgsGrid
                     if (Mathf.Abs(di) != r && Mathf.Abs(dj) != r) continue;
                     int i = ci + di, j = cj + dj;
                     if (i < 0 || j < 0 || i >= GW || j >= GH) continue;
-                    int k = j * GW + i; if (pass[k] != 1) continue;
+                    int k = j * GW + i; if (!OpenK(k)) continue;
                     float d = di * di + dj * dj; if (d < bd) { bd = d; best = k; }
                 }
             if (best >= 0) return best;
@@ -56,10 +71,10 @@ public class DawgsGrid
         return -1;
     }
 
-    public Vector3 Snap(Vector3 p)
+    public Vector3 Snap(Vector3 p, int maxR = 30)
     {
         int c = CellOf(p); if (Open(c)) return p;
-        int k = NearestOpen(c); return k >= 0 ? Center(k) : p;
+        int k = NearestOpen(c, maxR); return k >= 0 ? Center(k) : p;
     }
 
     /// true if a walker can go straight from a to b (samples the segment, plus a little either side of it)
@@ -128,8 +143,8 @@ public class DawgsGrid
                 int i = ci + DI[k], j = cj + DJ[k];
                 if (i < 0 || j < 0 || i >= GW || j >= GH) continue;
                 int nb = j * GW + i;
-                if (pass[nb] != 1) continue;
-                if (k >= 4 && (pass[cj * GW + i] != 1 || pass[j * GW + ci] != 1)) continue;   // no corner cutting
+                if (!OpenK(nb)) continue;
+                if (k >= 4 && (!OpenK(cj * GW + i) || !OpenK(j * GW + ci))) continue;   // no corner cutting
                 float ng = g[c] + DC[k];
                 if (stamp[nb] != gen) { stamp[nb] = gen; g[nb] = ng; parent[nb] = c; closed[nb] = false; HPush(nb, ng + Heur(i, j, ti, tj)); }
                 else if (!closed[nb] && ng < g[nb]) { g[nb] = ng; parent[nb] = c; HDecrease(nb, ng + Heur(i, j, ti, tj)); }

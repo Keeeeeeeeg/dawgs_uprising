@@ -1,0 +1,2 @@
+Ground plants from Poly Haven (polyhaven.com), CC0: grass_medium_02, dandelion_01, flower_gazania, weed_plant_02, nettle_plant, fern_02.
+Simplified for the game (glTF 1k -> OBJ variants, alpha rebuilt from the colour/roughness maps). Public domain; credit not required.

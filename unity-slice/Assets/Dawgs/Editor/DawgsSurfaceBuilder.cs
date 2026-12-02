@@ -136,14 +136,15 @@ public static class DawgsSurfaceBuilder
     // ------------------------------------------------------------------ the terrain's heights, for the building shader
     static Texture2D HeightMap(out Vector4 rect, out Vector4 range)
     {
-        var meta = JsonUtility.FromJson<TerrainMeta>(File.ReadAllText(Abs(Root + "/Data/terrain.json")));
+        var meta = JsonUtility.FromJson<TerrainMeta>(DawgsMapCtx.ReadText(DawgsMapCtx.Data + "/terrain.json"));
         rect = new Vector4(meta.x0, -(meta.z0 + meta.depth), 1f / meta.width, 1f / meta.depth);
         range = new Vector4(meta.hmin, meta.hmax - meta.hmin, 0f, 0f);
-        string p = Out + "/GroundHeight.asset";
-        var raw = File.ReadAllBytes(Abs(Root + "/Data/height1025.raw"));
+        string p = (DawgsMapCtx.IsMap ? DawgsMapCtx.Gen + "/Surface" : Out) + "/GroundHeight.asset";   // each map its own ground heights
+        Dir(Path.GetDirectoryName(p).Replace('\\', '/'));
+        var raw = DawgsMapCtx.Read(DawgsMapCtx.Data + "/height1025.raw");
         int res = (int)Math.Round(Math.Sqrt(raw.Length / 2));
         var t = Load<Texture2D>(p);
-        if (t == null || t.width != res)
+        if (t == null || t.width != res || DawgsMapCtx.IsMap)
         {
             AssetDatabase.DeleteAsset(p);
             t = new Texture2D(res, res, TextureFormat.R16, false, true) { name = "GroundHeight", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
@@ -157,8 +158,8 @@ public static class DawgsSurfaceBuilder
     // ------------------------------------------------------------------ ground
     static string Ground_(Terrain terrain)
     {
-        string sp = Abs(Root + "/Data/ground_splat.raw");
-        if (!File.Exists(sp)) return "ground: no ground_splat.raw";
+        string sp = DawgsMapCtx.Data + "/ground_splat.raw";
+        if (!DawgsMapCtx.Exists(sp)) return "ground: no ground_splat.raw";
         var td = terrain.terrainData;
         var layers = new TerrainLayer[Ground.Length];
         for (int i = 0; i < Ground.Length; i++)
@@ -180,7 +181,7 @@ public static class DawgsSurfaceBuilder
             layers[i] = tl;
         }
         td.terrainLayers = layers;
-        var bytes = File.ReadAllBytes(sp);
+        var bytes = DawgsMapCtx.Read(sp);
         int res = (int)Math.Round(Math.Sqrt(bytes.Length / 4));
         td.alphamapResolution = res;
         var a = new float[res, res, 4];
@@ -205,6 +206,7 @@ public static class DawgsSurfaceBuilder
         terrain.drawInstanced = true;
         terrain.basemapDistance = 2000f;
         EditorUtility.SetDirty(terrain);
+        DawgsGroundSetup.Apply();                                   // the realistic Rugged ground and the Dawgs terrain shader, if installed
         return $"ground: {layers.Length} layers ({string.Join(", ", Ground.Select(g => g.name))}), splat {res}x{res}, height blend on";
     }
 
@@ -220,7 +222,7 @@ public static class DawgsSurfaceBuilder
         var missing = new List<int>();
         foreach (var s in Surfaces)
         {
-            var m = Load<Material>($"{Root}/Generated/Materials/M{s.id:000}.mat");
+            var m = Load<Material>($"{DawgsMapCtx.Gen}/Materials/M{s.id:000}.mat");
             if (m == null || !m.HasProperty("_TopStrength")) { missing.Add(s.id); continue; }
             m.SetTexture("_DetailMap", wall); m.SetColor("_DetailMean", wm); m.SetFloat("_DetailScale", 8f);
             m.SetFloat("_DetailStrength", s.wall); m.SetFloat("_DetailMacro", s.wall > 0f ? Mathf.Min(1f, 0.35f + 0.55f * s.wall) : 0f);
@@ -236,7 +238,7 @@ public static class DawgsSurfaceBuilder
         }
         // facades: the redrawn window layouts, glass from their alpha
         string glass = "";
-        var city = Load<Material>($"{Root}/Generated/Materials/M{CityFacade:000}.mat");
+        var city = Load<Material>($"{DawgsMapCtx.Gen}/Materials/M{CityFacade:000}.mat");
         var t8 = Load<Texture2D>(Tex + "/Facade/t8.png"); var t9 = Load<Texture2D>(Tex + "/Facade/t9.png");
         if (city && t8)
         {
@@ -244,7 +246,7 @@ public static class DawgsSurfaceBuilder
             city.SetFloat("_GlassFromAlpha", 1f); city.SetFloat("_GlassSmoothness", 0.84f); city.SetFloat("_Smoothness", 0.14f);
             EditorUtility.SetDirty(city); glass += " city";
         }
-        var house = Load<Material>($"{Root}/Generated/Materials/M{HouseFacade:000}.mat");
+        var house = Load<Material>($"{DawgsMapCtx.Gen}/Materials/M{HouseFacade:000}.mat");
         var t12 = Load<Texture2D>(Tex + "/Facade/t12.png");
         if (house && t12)
         {
@@ -252,7 +254,7 @@ public static class DawgsSurfaceBuilder
             house.SetFloat("_GlassFromAlpha", 1f); house.SetFloat("_GlassSmoothness", 0.82f); house.SetFloat("_Smoothness", 0.1f);
             EditorUtility.SetDirty(house); glass += " houses";
         }
-        var dark = Load<Material>($"{Root}/Generated/Materials/M{DarkGlass:000}.mat");
+        var dark = Load<Material>($"{DawgsMapCtx.Gen}/Materials/M{DarkGlass:000}.mat");
         if (dark) { dark.SetFloat("_Smoothness", 0.8f); EditorUtility.SetDirty(dark); glass += " windows";
         }
         return $"buildings: {done} materials weathered{(missing.Count > 0 ? " (missing: " + string.Join(",", missing) + ")" : "")}, glass:{glass}";

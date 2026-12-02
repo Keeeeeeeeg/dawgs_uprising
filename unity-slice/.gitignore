@@ -44,3 +44,17 @@ crashlytics-buildid.txt
 *.blend1
 *.blend2
 __pycache__/
+
+# The map builder's output: rebuild it from MapData/ with Dawgs > Build Skirmish Maps (about 1 GB, never commit it)
+/Assets/Dawgs/Generated/Maps/
+/Assets/Dawgs/Generated/Maps.meta
+/Assets/Dawgs/Scenes/Maps/
+/Assets/Dawgs/Scenes/Maps.meta
+
+# local leftovers: Unity's crash recovery, backups, Claude's scratch
+/Assets/_Recovery/
+/Assets/_Recovery.meta
+/Backups/
+/Claude outputs/
+/Assets/Dawgs/Editor/DawgsGitTemp.cs
+/Assets/Dawgs/Editor/DawgsGitTemp.cs.meta

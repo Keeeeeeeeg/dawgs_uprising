@@ -30,7 +30,14 @@ public class DawgsFx
         root = new GameObject("Effects").transform; root.SetParent(parent, false);
         this.additive = additive; this.ringMat = ringMat; this.ringMesh = ringMesh;
         foreach (var s in sounds) if (s != null && s.clip) sfx[s.key] = s;
-        for (int i = 0; i < 24; i++)
+        // recorded variants (the browser's sound bank): w_rifle1..5 all join bank "w_rifle"
+        foreach (var s in sfx.Values)
+        {
+            string b = s.key.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9');
+            if (!bank.TryGetValue(b, out var l)) bank[b] = l = new List<Sfx>();
+            l.Add(s);
+        }
+        for (int i = 0; i < 32; i++)
         {
             var a = new GameObject("voice" + i).AddComponent<AudioSource>(); a.transform.SetParent(root, false);
             a.playOnAwake = false; a.spatialBlend = 0.85f; a.rolloffMode = AudioRolloffMode.Linear; a.minDistance = 30f; a.maxDistance = 600f; a.dopplerLevel = 0f;
@@ -84,6 +91,9 @@ public class DawgsFx
 
     public void Blast(Vector3 at, float size, bool big)
     {
+        if (DawgsWater.Instance && DawgsWater.Instance.TrySplash(at, size, big)) return;      // landed in the water: a splash
+        if (DawgsDecals.Instance) DawgsDecals.Instance.Scorch(at, size, big);                    // a crater or scorch mark where it hit the ground
+        if (DawgsExplosions.Instance && DawgsExplosions.Instance.Blast(at, size, big)) return;   // the browser's explosion sheets
         var s = GameObject.CreatePrimitive(PrimitiveType.Sphere); UnityEngine.Object.Destroy(s.GetComponent<Collider>());
         s.name = "blast"; s.transform.SetParent(root, false); s.transform.position = at; s.transform.localScale = Vector3.one * size * 0.3f;
         var r = s.GetComponent<MeshRenderer>(); r.sharedMaterial = additive; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -100,23 +110,85 @@ public class DawgsFx
         marks.Add((g.transform, Time.unscaledTime, life, size, col, mr));
     }
 
-    public void Play(string key, Vector3 at, float vol)
+    // ---- the browser's recorded sound bank (v25.65): banks of variants, and per gun class the layers it plays ----
+    readonly Dictionary<string, List<Sfx>> bank = new Dictionary<string, List<Sfx>>();
+    readonly Dictionary<string, float> bankLast = new Dictionary<string, float>();
+    // GUNS (menus.js): bank, volume, delay (s), playback rate
+    static readonly Dictionary<string, (string b, float v, float at, float rate)[]> Guns = new Dictionary<string, (string b, float v, float at, float rate)[]>
     {
-        if (!sfx.TryGetValue(key, out var s)) return;
-        AudioSource best = null; foreach (var v in voices) if (!v.isPlaying) { best = v; break; }
-        if (best == null) return;
-        best.transform.position = at; best.clip = s.clip; best.volume = vol * s.volume * DawgsAudio.UnitGain; best.pitch = s.pitch * UnityEngine.Random.Range(0.94f, 1.06f) * Mathf.Clamp(Time.timeScale, 0.5f, 1.4f);
-        best.Play();
+        ["rifle"] = new[] { ("w_rifle", 0.55f, 0f, 1f) },
+        ["sniper"] = new[] { ("w_sniper", 0.75f, 0f, 1f) },
+        ["mg"] = new[] { ("w_mg", 0.5f, 0f, 1f) },
+        ["pistol"] = new[] { ("w_pistol", 0.4f, 0f, 1f) },
+        ["shotgun"] = new[] { ("w_shot", 0.62f, 0f, 1f), ("r_pump", 0.25f, 0.42f, 1f) },
+        ["hmg"] = new[] { ("w_hmg", 0.5f, 0f, 0.85f) },
+        ["cannon"] = new[] { ("w_cannon", 0.75f, 0f, 1f), ("x_far", 0.18f, 0.05f, 1.2f) },
+        ["auto75"] = new[] { ("w_cannon", 0.6f, 0f, 1.2f) },
+        ["node"] = new[] { ("w_node", 0.45f, 0f, 1f) },
+        ["rocket"] = new[] { ("w_rocket", 0.55f, 0f, 1f) },
+        ["sam"] = new[] { ("w_sam", 0.7f, 0f, 1f) },
+        ["arty"] = new[] { ("w_cannonbig", 0.8f, 0f, 0.85f), ("x_far", 0.3f, 0.05f, 1f) },
+        ["aa"] = new[] { ("w_hmg", 0.4f, 0f, 1.25f) },
+        ["flak"] = new[] { ("w_cannon", 0.38f, 0f, 1.45f) },
+        ["autoc"] = new[] { ("w_hmg", 0.5f, 0f, 0.75f) },
+        // impacts and wrecks
+        ["pop"] = new[] { ("x_pop", 0.5f, 0f, 1f) },
+        ["boom"] = new[] { ("x_boom", 0.8f, 0f, 1f) },
+        ["artyhit"] = new[] { ("x_artyhit", 0.8f, 0f, 1f), ("x_boom", 0.35f, 0.02f, 0.9f) },
+        ["wreck"] = new[] { ("x_boom", 0.9f, 0f, 0.9f), ("m_metal", 0.45f, 0.15f, 1f), ("m_debris", 0.4f, 0.35f, 1f) },
+    };
+    // the clips the Unity slice shipped with, used when a bank is missing
+    static string Legacy(string kind) =>
+        kind == "mg" ? "mg_burst" : kind == "cannon" || kind == "auto75" || kind == "arty" ? "mac_fire" :
+        kind == "boom" || kind == "artyhit" || kind == "wreck" ? "collapse" : kind == "pop" ? "" :
+        kind == "rifle" || kind == "pistol" || kind == "shotgun" ? "rifle" : kind == "sniper" ? "sniper" : "zep_autocannon";
+
+    Sfx Pick(string b)
+    {
+        if (!bank.TryGetValue(b, out var l) || l.Count == 0) return null;
+        if (bankLast.TryGetValue(b, out var t) && Time.unscaledTime - t < 0.03f) return null;   // SFXV.gap
+        bankLast[b] = Time.unscaledTime;
+        return l[UnityEngine.Random.Range(0, l.Count)];
     }
 
+    void Voice(Sfx s, Vector3 at, float vol, float delay, float rate)
+    {
+        if (s == null || vol <= 0.001f) return;
+        AudioSource best = null; foreach (var v in voices) if (!v.isPlaying) { best = v; break; }
+        if (best == null) return;
+        best.transform.position = at; best.clip = s.clip; best.volume = Mathf.Clamp01(vol * s.volume * DawgsAudio.UnitGain);
+        best.pitch = rate * s.pitch * UnityEngine.Random.Range(0.96f, 1.04f) * Mathf.Clamp(Time.timeScale, 0.5f, 1.4f);
+        if (delay > 0f) best.PlayDelayed(delay); else best.Play();
+    }
+
+    /// a gun class or impact from the bank (layered as in the browser), else a single clip by its key
+    public void Play(string key, Vector3 at, float vol)
+    {
+        if (Guns.TryGetValue(key, out var layers))
+        {
+            if (bank.ContainsKey(layers[0].b)) { foreach (var L in layers) Voice(Pick(L.b), at, vol * L.v * 1.6f, L.at, L.rate); return; }
+            key = Legacy(key); if (key.Length == 0) return;
+        }
+        if (sfx.TryGetValue(key, out var s)) Voice(s, at, vol, 0f, 1f);
+    }
+
+    /// the browser's gun class for a unit type and weapon (battle.js gunSnd / rifleShot / mgBurst / sniperShot)
     public static string SoundFor(string type, string w)
     {
         if (type == "sniper") return "sniper";
-        if (type == "mg") return "mg_burst";
+        if (type == "mg") return "mg";
         if (w == "cas") return "cas_brrt";
-        if (w == "bomb") return "collapse";
-        if (w == "shell" || w == "apshell" || w == "artillery") return "mac_fire";
-        if (w == "autocannon" || w == "flak" || w == "aa" || w == "rocket" || w == "hrocket" || w == "sam") return "zep_autocannon";
+        if (w == "bomb") return "boom";
+        if (w == "artillery") return "arty";
+        if (w == "shell" || w == "apshell") return type == "mtank" ? "auto75" : "cannon";
+        if (w == "hmg") return "hmg";
+        if (w == "autocannon") return "autoc";
+        if (w == "flak") return "flak";
+        if (w == "aa") return type == "aagun" ? "rocket" : "aa";
+        if (w == "rocket" || w == "hrocket") return "rocket";
+        if (w == "sam" || w == "aam") return "sam";
+        if (w == "shotgun") return "shotgun";
+        if (w == "pistol") return "pistol";
         return "rifle";
     }
 

@@ -1,0 +1,372 @@
+{
+ "x0": -590,
+ "z0": -590,
+ "width": 1180,
+ "depth": 1180,
+ "hmin": -5.0013715997338295,
+ "hmax": 14.683135227765888,
+ "res": 1025,
+ "alphaRes": 1024,
+ "water": 0.05,
+ "layers": [
+  {
+   "name": "grass",
+   "tint": [
+    1.14,
+    0.997,
+    1.01
+   ],
+   "tile": 11
+  },
+  {
+   "name": "sand",
+   "tint": [
+    0.82,
+    0.867,
+    0.877
+   ],
+   "tile": 9
+  },
+  {
+   "name": "rock",
+   "tint": [
+    0.94,
+    0.967,
+    0.726
+   ],
+   "tile": 9
+  },
+  {
+   "name": "soil",
+   "tint": [
+    0.941,
+    1.025,
+    0.948
+   ],
+   "tile": 11
+  }
+ ],
+ "lights": [
+  {
+   "type": "hemi",
+   "sky": "c9d4dc",
+   "ground": "2e271e",
+   "intensity": 0.62
+  },
+  {
+   "type": "dir",
+   "color": "fdf1d2",
+   "intensity": 1.18,
+   "dir": [
+    259.1454193566948,
+    -388.7181290350421,
+    -178.16247580772765
+   ]
+  }
+ ],
+ "fog": {
+  "color": "6c7c88",
+  "near": 320,
+  "far": 780
+ },
+ "bg": "6c7c88",
+ "cam": {
+  "x": -388,
+  "z": -424,
+  "d": 110,
+  "yaw": 0,
+  "pitch": 0.98
+ },
+ "zones": [
+  {
+   "name": "Northwatch",
+   "type": "hq",
+   "x": -410,
+   "z": -410,
+   "r": 18,
+   "owner": 0,
+   "mega": false,
+   "gate": 0
+  },
+  {
+   "name": "Kesten",
+   "type": "town",
+   "x": -478,
+   "z": -238,
+   "r": 10,
+   "owner": -1,
+   "mega": false,
+   "gate": 0.5236073464102068
+  },
+  {
+   "name": "Northwatch Field",
+   "type": "airbase",
+   "x": -238,
+   "z": -470,
+   "r": 13,
+   "owner": 0,
+   "mega": false,
+   "gate": 2.0943963267948966
+  },
+  {
+   "name": "Fort Rime",
+   "type": "fortress",
+   "x": -288,
+   "z": -288,
+   "r": 21,
+   "owner": 0,
+   "mega": false,
+   "gate": 0
+  },
+  {
+   "name": "Eastgate",
+   "type": "hq",
+   "x": 410,
+   "z": -410,
+   "r": 18,
+   "owner": 2,
+   "mega": false,
+   "gate": 0
+  },
+  {
+   "name": "Harlow",
+   "type": "town",
+   "x": 238,
+   "z": -478,
+   "r": 10,
+   "owner": -1,
+   "mega": false,
+   "gate": 2.0944073464102066
+  },
+  {
+   "name": "Eastgate Field",
+   "type": "airbase",
+   "x": 470,
+   "z": -238,
+   "r": 13,
+   "owner": 2,
+   "mega": false,
+   "gate": -3.14158898038469
+  },
+  {
+   "name": "Fort Ember",
+   "type": "fortress",
+   "x": 288,
+   "z": -288,
+   "r": 21,
+   "owner": 2,
+   "mega": false,
+   "gate": 0
+  },
+  {
+   "name": "Southmoor",
+   "type": "hq",
+   "x": 410,
+   "z": 410,
+   "r": 18,
+   "owner": 1,
+   "mega": false,
+   "gate": 0
+  },
+  {
+   "name": "Dorran",
+   "type": "town",
+   "x": 478,
+   "z": 238,
+   "r": 10,
+   "owner": -1,
+   "mega": false,
+   "gate": -2.617992653589793
+  },
+  {
+   "name": "Southmoor Field",
+   "type": "airbase",
+   "x": 238,
+   "z": 470,
+   "r": 13,
+   "owner": 1,
+   "mega": false,
+   "gate": -0.7853889803846898
+  },
+  {
+   "name": "Fort Dune",
+   "type": "fortress",
+   "x": 288,
+   "z": 288,
+   "r": 21,
+   "owner": 1,
+   "mega": false,
+   "gate": 0
+  },
+  {
+   "name": "Westreach",
+   "type": "hq",
+   "x": -410,
+   "z": 410,
+   "r": 18,
+   "owner": 3,
+   "mega": false,
+   "gate": 0.34906666666666664
+  },
+  {
+   "name": "Maple Cross",
+   "type": "town",
+   "x": -238,
+   "z": 478,
+   "r": 10,
+   "owner": -1,
+   "mega": false,
+   "gate": -1.0471926535897935
+  },
+  {
+   "name": "Westreach Field",
+   "type": "airbase",
+   "x": -470,
+   "z": 238,
+   "r": 13,
+   "owner": 3,
+   "mega": false,
+   "gate": 0.7854110196153099
+  },
+  {
+   "name": "Fort Larch",
+   "type": "fortress",
+   "x": -288,
+   "z": 288,
+   "r": 21,
+   "owner": 3,
+   "mega": false,
+   "gate": 0
+  },
+  {
+   "name": "Frostholm",
+   "type": "town",
+   "x": -70,
+   "z": -418,
+   "r": 10,
+   "owner": -1,
+   "mega": false,
+   "gate": -3.141592653589793
+  },
+  {
+   "name": "Fort Skerry",
+   "type": "fortress",
+   "x": 72,
+   "z": -418,
+   "r": 21,
+   "owner": -1,
+   "mega": false,
+   "gate": 2.792533333333333
+  },
+  {
+   "name": "Copperport",
+   "type": "town",
+   "x": 418,
+   "z": -70,
+   "r": 10,
+   "owner": -1,
+   "mega": false,
+   "gate": -1.8325926535897934
+  },
+  {
+   "name": "Fort Cinder",
+   "type": "fortress",
+   "x": 418,
+   "z": 72,
+   "r": 21,
+   "owner": -1,
+   "mega": false,
+   "gate": 4.537866666666667
+  },
+  {
+   "name": "Palmport",
+   "type": "town",
+   "x": 70,
+   "z": 418,
+   "r": 10,
+   "owner": -1,
+   "mega": false,
+   "gate": -0.2617926535897933
+  },
+  {
+   "name": "Fort Mirage",
+   "type": "fortress",
+   "x": -72,
+   "z": 418,
+   "r": 21,
+   "owner": -1,
+   "mega": false,
+   "gate": 0
+  },
+  {
+   "name": "Reedport",
+   "type": "town",
+   "x": -418,
+   "z": 70,
+   "r": 10,
+   "owner": -1,
+   "mega": false,
+   "gate": 1.3090073464102072
+  },
+  {
+   "name": "Fort Alder",
+   "type": "fortress",
+   "x": -418,
+   "z": -72,
+   "r": 21,
+   "owner": -1,
+   "mega": false,
+   "gate": 1.2217333333333333
+  },
+  {
+   "name": "Crown",
+   "type": "town",
+   "x": 0,
+   "z": 0,
+   "r": 18.9,
+   "owner": -1,
+   "mega": false,
+   "gate": 0
+  },
+  {
+   "name": "Granary Ring",
+   "type": "farm",
+   "x": 506,
+   "z": -83,
+   "r": 27.3,
+   "owner": -1,
+   "mega": false,
+   "gate": 2.39
+  },
+  {
+   "name": "Stubble Farm",
+   "type": "farm",
+   "x": -150,
+   "z": 535,
+   "r": 17.6,
+   "owner": -1,
+   "mega": false,
+   "gate": 2.7
+  },
+  {
+   "name": "Furrow Farm",
+   "type": "farm",
+   "x": -500,
+   "z": -119,
+   "r": 17.6,
+   "owner": -1,
+   "mega": false,
+   "gate": 2.57
+  },
+  {
+   "name": "Millrace Farm",
+   "type": "farm",
+   "x": 355,
+   "z": 504,
+   "r": 17.6,
+   "owner": -1,
+   "mega": false,
+   "gate": 2.28
+  }
+ ]
+}

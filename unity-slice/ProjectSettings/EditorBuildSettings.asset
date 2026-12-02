@@ -6,8 +6,23 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Dawgs/Scenes/DawgsMainMenu.unity
+    guid: 9587f126b1f618444a214b579961db4c
+  - enabled: 1
     path: Assets/Dawgs/Scenes/DawgsSkirmish.unity
     guid: 6258395a8e125484a8c80815f3f78bb0
+  - enabled: 1
+    path: Assets/Dawgs/Scenes/Maps/twinvalleys.unity
+    guid: c4b42100eb3fc134ea095c72df7655a0
+  - enabled: 1
+    path: Assets/Dawgs/Scenes/Maps/fourcrowns.unity
+    guid: 57e0e422884bdcb459d5ba95536e91e8
+  - enabled: 1
+    path: Assets/Dawgs/Scenes/Maps/hexfall.unity
+    guid: 5603ba2b2c1896945b52a4ba61bc4eb4
+  - enabled: 1
+    path: Assets/Dawgs/Scenes/Maps/isthmus.unity
+    guid: 96aaa15b3e68e0b4b9001238c6a9dcf7
   - enabled: 1
     path: Assets/Scenes/SampleScene.unity
     guid: 99c9720ab356a0642a771bea13969a05

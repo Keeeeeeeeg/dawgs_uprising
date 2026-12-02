@@ -116,6 +116,9 @@ public class DawgsMinimap : VisualElement
         game = g; name = "mini";
         var gd = g.R.D.grid; x0 = gd.X0; W = gd.W; H = gd.H; zTop = -gd.Z0;   // Unity z at the top edge (the game's -z)
         if (g.minimap) style.backgroundImage = new StyleBackground(g.minimap);
+        // fit the map's own shape in the 290 x 150 box (Test Town is a wide strip, the skirmish maps squarer)
+        float k = Mathf.Min(290f / W, 150f / H);
+        style.width = Mathf.Round(W * k); style.height = Mathf.Round(H * k);
         generateVisualContent += Draw;
         RegisterCallback<PointerDownEvent>(e => { if (e.button == 0) { dragging = true; this.CapturePointer(e.pointerId); Jump(e.localPosition); e.StopPropagation(); } });
         RegisterCallback<PointerMoveEvent>(e => { if (dragging) Jump(e.localPosition); });

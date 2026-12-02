@@ -1,5 +1,29 @@
 # Dawgs Uprising: Unity 6 port
 
+## Getting started (Unity port, December 2026)
+
+What's here: the four skirmish maps exported from the web game (Twin Valleys, Four Crowns, Hexfall, Isthmus) with their
+ring farms (destroyable, rebuilt by a Construction Rover, fighting decks, gates locked to the holder), shipyards and ships
+(Gunboats, Monitors, Boarding Marines, Landing Craft, sea gates, calm harbour water), the graphics upgrade (post-processing,
+SSAO, decals, depth of field), the Poly Haven plant mix and the "Rugged" ground.
+
+1. **Pull** `main` in GitHub Desktop. The first pull downloads about 2 GB through Git LFS.
+2. **Unity Hub > Add > Add project from disk >** this `unity-slice/` folder (Unity **6000.3.27f2**). The first open builds
+   `Library/` and takes a while.
+3. **Build the maps once.** Their sources are already in the repo, in `unity-slice/MapData/` (one folder per map, about
+   350 MB): there is nothing else to download. In Unity's menu bar choose **Dawgs > Build Skirmish Maps**. It takes about
+   five minutes and writes
+   - the map scenes to `Assets/Dawgs/Scenes/Maps/` (twinvalleys, fourcrowns, hexfall, isthmus),
+   - their baked meshes, terrain and textures to `Assets/Dawgs/Generated/Maps/` (about 1 GB),
+   - and the main menu.
+
+   Those outputs are git-ignored (they're rebuilt from `MapData/`), so they never show up as changes to commit.
+4. Open `Assets/Dawgs/Scenes/DawgsMainMenu.unity` (or a scene in `Scenes/Maps/`) and press **Play**.
+
+When the web game's maps change, re-export them with `tools/unity_export` (see its README), replace the map's folder in
+`MapData/`, and run **Dawgs > Build Skirmish Maps** again.
+
+
 A playable Unity version of the browser RTS: the Test Town map, a skirmish against the Crimson Legion AI, the game's
 HUD and its unit orders and movement, Blender-made infantry (with idle animations), trees, grass, railway, and
 weathered ground and building surfaces. Everything here is built from data exported out of the web game
