@@ -118,6 +118,7 @@ public partial class DawgsGame
         {
             float sdt = baseT; baseT = 0f;
             foreach (var z in zones) { if (z.wall != null) WallTick(z.wall); ProductionTick(z, sdt); }
+            RoversTick(sdt);
         }
         if (healT >= 1f) { HealTick(healT); healT = 0f; }
         if (flagT >= 0.5f) { flagT = 0f; FlagTick(); }
@@ -164,6 +165,47 @@ public partial class DawgsGame
         W.lockedFor = want; Grid.Lock(W.d.cells, want);
     }
 
+    // (27.28 "more5") Construction Rovers can't be recruited: every base keeps one (BALANCE.build roverPerBase / roverAtHQ 1). Each
+    // army's HQ starts with its rover; a base without one (it was lost, or the base was just taken) gets the next a minute
+    // later (roverRespawn 60). Not for ring farms or the Locals.
+    const float RoverRespawn = 60f;
+    void SetupRovers()
+    {
+        foreach (var z in zones)
+        {
+            z.roverT = RoverRespawn;
+            if (z.owner < 0 || IsFarm(z) || IsLocals(z.owner) || z.d.type != "hq") continue;
+            SpawnBaseRover(z);
+        }
+    }
+    DawgsUnit SpawnBaseRover(Zone z)
+    {
+        if (!R.unit.ContainsKey("rover")) return null;
+        Grid.asArmy = z.owner;
+        Vector3 dirIn = -z.pos; dirIn.y = 0f; dirIn = dirIn.sqrMagnitude > 1e-4f ? dirIn.normalized : Vector3.right;
+        var p = Grid.Snap(z.pos + dirIn * z.r * 0.25f + Random.insideUnitSphere.WithY(0f) * 3f, 10);
+        var u = Spawn("rover", z.owner, p, Mathf.Atan2(-dirIn.z, dirIn.x)); if (u != null) u.roverHome = z;
+        z.roverT = RoverRespawn;
+        return u;
+    }
+    void RoversTick(float dt)
+    {
+        foreach (var u in units)   // rovers from before this rule (or a captured base's): home at the nearest base of their army
+            if (u.alive && u.def.builder && (u.roverHome == null || u.roverHome.owner != u.army))
+            {
+                Zone best = null; float bd = 1e9f;
+                foreach (var q in zones) if (q.owner == u.army && !IsFarm(q) && !units.Any(o => o != u && o.alive && o.def.builder && o.roverHome == q)) { float d = Flat(q.pos, u.Pos); if (d < bd) { bd = d; best = q; } }
+                u.roverHome = best;
+            }
+        foreach (var z in zones)
+        {
+            if (z.owner < 0 || IsFarm(z) || IsLocals(z.owner)) { z.roverT = RoverRespawn; continue; }
+            if (units.Any(u => u.alive && u.def.builder && u.army == z.owner && u.roverHome == z)) { z.roverT = RoverRespawn; continue; }
+            z.roverT -= dt; if (z.roverT > 0f) continue;
+            if (SpawnBaseRover(z) != null && z.owner == player) Msg($"{z.name}: Construction Rover ready", player);
+        }
+    }
+
     /// a base raises a unit of its own every so often, up to its cap, who stays home
     void ProductionTick(Zone z, float dt)
     {
@@ -197,7 +239,7 @@ public partial class DawgsGame
                     var Rz = RulesOf(z); if (!u.infantry && !Rz.repairs) continue;
                     rate = IsLocals(u.army) ? 0.02f : Rz.heal; break;
                 }
-            if (rate > 0f) u.hp = Mathf.Min(u.maxHp, u.hp + u.maxHp * rate * dt);
+            if (rate > 0f) { u.hp = Mathf.Min(u.maxHp, u.hp + u.maxHp * rate * dt); u.healedAt = time; }
         }
     }
 

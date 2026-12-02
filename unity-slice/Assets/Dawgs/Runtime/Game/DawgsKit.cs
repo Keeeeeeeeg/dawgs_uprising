@@ -51,18 +51,11 @@ public static class DawgsKit
         return flat[c] = m;
     }
 
-    /// an additive glow (motor flares, warning lamps)
+    /// a soft glow sprite (motor flares): the built-in sprite shader, alpha blended, which URP draws as it is
     public static Material Glow()
     {
         if (glowMat) return glowMat;
-        var sh = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Sprites/Default");
-        glowMat = new Material(sh) { name = "Kit glow" };
-        if (glowMat.HasProperty("_Surface")) { glowMat.SetFloat("_Surface", 1f); glowMat.SetFloat("_Blend", 2f); }   // transparent, additive
-        glowMat.SetColor("_BaseColor", new Color(1f, 0.8f, 0.5f, 1f));
-        if (glowMat.HasProperty("_BaseMap")) glowMat.SetTexture("_BaseMap", GlowTex()); glowMat.mainTexture = GlowTex();
-        glowMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); glowMat.EnableKeyword("_BLENDMODE_ADD");
-        glowMat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha); glowMat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.One);
-        glowMat.SetInt("_ZWrite", 0); glowMat.renderQueue = 3100;
+        glowMat = new Material(Shader.Find("Sprites/Default")) { name = "Kit glow", mainTexture = GlowTex(), color = new Color(1f, 0.85f, 0.6f, 1f), renderQueue = 3100 };
         return glowMat;
     }
 

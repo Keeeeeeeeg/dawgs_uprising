@@ -411,6 +411,8 @@ public partial class DawgsGame
     {
         why = null;
         if (IsHelipadType(type) || IsHangarType(type)) return AirAt(z, type, out why);
+        if (z != null && z.d.type == "airbase" && System.Array.IndexOf(RecruitGroups[1], type) > 0)
+        { why = $"{(R.unit.TryGetValue(type, out var md) ? md.name : type)}: an Airbase has no Motor Pool"; return false; }
         if (!IsShipyardType(type)) return true;
         if (System.Array.IndexOf(NavalRoster(z), type) >= 0) return true;
         string n = R.unit.TryGetValue(type, out var d) ? d.name : type;

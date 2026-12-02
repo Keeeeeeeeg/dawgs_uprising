@@ -3,7 +3,7 @@ const serve=require('./serve');
 module.exports=async function boot(mapId,nAI,{render=false}={}){
   const {chromium}=require('playwright');
   const srv=await serve(),url='http://127.0.0.1:'+srv.address().port+'/index.html';
-  const b=await chromium.launch({args:['--js-flags=--max-old-space-size=6144','--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+  const b=await chromium.launch({executablePath:process.env.CHROME||undefined,args:['--js-flags=--max-old-space-size=6144','--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
   const p=await b.newPage({viewport:{width:1280,height:720}});
   await p.addInitScript(([m,n,nr])=>{window.__dawgsTest=true;if(nr)window.__noRender=true;window.__errs=[];
     addEventListener('error',e=>window.__errs.push(String(e.error&&e.error.stack||e.message)));

@@ -49,9 +49,9 @@ public partial class DawgsGame : MonoBehaviour
     public static readonly string[][] RecruitGroups =
     {
         new[] { "Barracks", "rifle", "mg", "at", "sniper", "flagb" },
-        new[] { "Motor Pool", "tech", "ltank", "mtank", "htank", "qaa", "flak", "sam", "rover" },
+        new[] { "Motor Pool", "tech", "ltank", "mtank", "htank", "qaa", "flak", "sam" },   // not at an Airbase (27.28 "more5"); Construction Rovers come with each base
         new[] { "Artillery Foundry", "spg", "how" },
-        new[] { "Helipad", "lheli", "heli", "vtol", "airship" },   // an HQ or a Fortress
+        new[] { "Helipad", "lheli", "heli", "vtol", "airship" },   // an HQ, a Fortress or (27.28 "more5") an Airbase
         new[] { "Hangar", "intc", "cas", "bomb" },                 // an Airbase
         new[] { "Shipyard", "boat", "monitor", "bmar", "lcvp" },   // (27.28) only at a port's Shipyard (DawgsGame.Naval: NavalRoster)
     };
@@ -74,6 +74,7 @@ public partial class DawgsGame : MonoBehaviour
         public float threatT = -1e9f;         // the last time an enemy stood in it
         public Wall wall;                     // a walled base's gate and wall posts
         public float prodT; public int prodI; // its own production (DawgsGameBases)
+        public float roverT;                  // (27.28 "more5") seconds until its next Construction Rover
         public bool silo; public float siloUp = -1f; public int msl; public float mslT; public Vector3 siloAt; public DawgsSiloVis siloVis;   // an HQ's Nuke Silo (DawgsGameMissiles)
     }
     public class QItem { public string type; public float left, total; }
@@ -167,6 +168,7 @@ public partial class DawgsGame : MonoBehaviour
         SetupPortsAndFarms();
         SetupBases();
         SetupSilos();
+        SetupRovers();
         SetupCranes();
         Msg("Every army is your enemy. Take every zone.", -1, true);
         aiT = 3f; aiWaveT.Clear();

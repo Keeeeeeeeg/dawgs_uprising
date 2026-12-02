@@ -1,1 +1,138 @@
-{"factions":[{"name":"Free Militia","short":"Militia","css":"#7cc94f","blurb":"You. Green flashes on olive kit. Stubborn."},{"name":"Crimson Legion","short":"Legion","css":"#e8705f","blurb":"Red shock troops. Heavy tanks and gunships. Storms Fortresses."},{"name":"Worshippers of the Tribal Skull","short":"The Tribal Skull","css":"#e6b54a","blurb":"Desert tribes of the god-king Ra, who wear the skulls of their enemies under masks of beaten gold. His foremost general, Vincent, leads the host. They take captives alive for the rites beneath the pyramids, and none of them come back. Heavy armour first, questions never. Storms HQs."},{"name":"Iron Covenant","short":"Covenant","css":"#b27be6","blurb":"Violet fanatics who worship the Mange. They preach that the Fallen Star is a god come down to scour the world clean, walk into its crater to be taken, and make war to feed everyone else to it. Rocket teams and howitzers. Goes for Fortresses."},{"name":"The Ear Gaugers","short":"Ear Gaugers","css":"#5a6ed0","blurb":"Motor-cult wreckers of the Bavarian works, every one wearing ear gauges you could pass a fist through. They worship the straight-six, paint the twin grille on every hull and drive like they want to die: half their losses are their own crashes. Paratroops, helicopters and fighters everywhere. Hunts Airbases."},{"name":"Crimson Legion II","short":"Legion II","css":"#ef9b8f","blurb":"Red shock troops. Heavy tanks and gunships. Storms Fortresses."},{"name":"Worshippers of the Tribal Skull II","short":"The Tribal Skull II","css":"#eecb80","blurb":"Desert tribes of the god-king Ra, who wear the skulls of their enemies under masks of beaten gold. His foremost general, Vincent, leads the host. They take captives alive for the rites beneath the pyramids, and none of them come back. Heavy armour first, questions never. Storms HQs."},{"name":"Iron Covenant II","short":"Covenant II","css":"#c9a3ee","blurb":"Violet fanatics who worship the Mange. They preach that the Fallen Star is a god come down to scour the world clean, walk into its crater to be taken, and make war to feed everyone else to it. Rocket teams and howitzers. Goes for Fortresses."},{"name":"The Ear Gaugers II","short":"Ear Gaugers II","css":"#8c9ade","blurb":"Motor-cult wreckers of the Bavarian works, every one wearing ear gauges you could pass a fist through. They worship the straight-six, paint the twin grille on every hull and drive like they want to die: half their losses are their own crashes. Paratroops, helicopters and fighters everywhere. Hunts Airbases."},{"name":"Crimson Legion III","short":"Legion III","css":"#9e4c41","blurb":"Red shock troops. Heavy tanks and gunships. Storms Fortresses."},{"name":"Worshippers of the Tribal Skull III","short":"The Tribal Skull III","css":"#9c7b32","blurb":"Desert tribes of the god-king Ra, who wear the skulls of their enemies under masks of beaten gold. His foremost general, Vincent, leads the host. They take captives alive for the rites beneath the pyramids, and none of them come back. Heavy armour first, questions never. Storms HQs."},{"name":"Iron Covenant III","short":"Covenant III","css":"#79549c","blurb":"Violet fanatics who worship the Mange. They preach that the Fallen Star is a god come down to scour the world clean, walk into its crater to be taken, and make war to feed everyone else to it. Rocket teams and howitzers. Goes for Fortresses."},{"name":"The Ear Gaugers III","short":"Ear Gaugers III","css":"#3d4b8d","blurb":"Motor-cult wreckers of the Bavarian works, every one wearing ear gauges you could pass a fist through. They worship the straight-six, paint the twin grille on every hull and drive like they want to die: half their losses are their own crashes. Paratroops, helicopters and fighters everywhere. Hunts Airbases."},{"name":"Crimson Legion IV","short":"Legion IV","css":"#f4bab2","blurb":"Red shock troops. Heavy tanks and gunships. Storms Fortresses."},{"name":"Worshippers of the Tribal Skull IV","short":"The Tribal Skull IV","css":"#f3dba8","blurb":"Desert tribes of the god-king Ra, who wear the skulls of their enemies under masks of beaten gold. His foremost general, Vincent, leads the host. They take captives alive for the rites beneath the pyramids, and none of them come back. Heavy armour first, questions never. Storms HQs."},{"name":"Iron Covenant IV","short":"Covenant IV","css":"#dac0f3","blurb":"Violet fanatics who worship the Mange. They preach that the Fallen Star is a god come down to scour the world clean, walk into its crater to be taken, and make war to feed everyone else to it. Rocket teams and howitzers. Goes for Fortresses."},{"name":"The Ear Gaugers IV","short":"Ear Gaugers IV","css":"#b0b9e8","blurb":"Motor-cult wreckers of the Bavarian works, every one wearing ear gauges you could pass a fist through. They worship the straight-six, paint the twin grille on every hull and drive like they want to die: half their losses are their own crashes. Paratroops, helicopters and fighters everywhere. Hunts Airbases."}],"ztypes":{"hq":{"label":"HQ","income":18,"mp":1},"fortress":{"label":"Fortress","income":6,"mp":0.6},"town":{"label":"Town","income":15,"mp":2.5},"airbase":{"label":"Airbase","income":10,"mp":1}}}
+{
+ "factions": [
+  {
+   "name": "Free Militia",
+   "short": "Militia",
+   "css": "#7cc94f",
+   "blurb": "You. Green flashes on olive kit. Stubborn."
+  },
+  {
+   "name": "Crimson Legion",
+   "short": "Legion",
+   "css": "#e8705f",
+   "blurb": "Red shock troops. Heavy tanks and gunships. Storms Fortresses."
+  },
+  {
+   "name": "Worshippers of the Tribal Skull",
+   "short": "The Tribal Skull",
+   "css": "#e6b54a",
+   "blurb": "Desert tribes of the god-king Ra, who wear the skulls of their enemies under masks of beaten gold. His foremost general, Vincent, leads the host. They take captives alive for the rites beneath the pyramids, and none of them come back. Heavy armour first, questions never. Storms HQs."
+  },
+  {
+   "name": "Iron Covenant",
+   "short": "Covenant",
+   "css": "#b27be6",
+   "blurb": "Violet fanatics who worship the Mange. They preach that the Fallen Star is a god come down to scour the world clean, walk into its crater to be taken, and make war to feed everyone else to it. Rocket teams and howitzers. Goes for Fortresses."
+  },
+  {
+   "name": "The Ear Gaugers",
+   "short": "Ear Gaugers",
+   "css": "#5a6ed0",
+   "blurb": "Motor-cult wreckers of the Bavarian works, every one wearing ear gauges you could pass a fist through. They worship the straight-six, paint the twin grille on every hull and drive like they want to die: half their losses are their own crashes. Paratroops, helicopters and fighters everywhere. Hunts Airbases."
+  },
+  {
+   "name": "Crimson Legion II",
+   "short": "Legion II",
+   "css": "#ef9b8f",
+   "blurb": "Red shock troops. Heavy tanks and gunships. Storms Fortresses."
+  },
+  {
+   "name": "Worshippers of the Tribal Skull II",
+   "short": "The Tribal Skull II",
+   "css": "#eecb80",
+   "blurb": "Desert tribes of the god-king Ra, who wear the skulls of their enemies under masks of beaten gold. His foremost general, Vincent, leads the host. They take captives alive for the rites beneath the pyramids, and none of them come back. Heavy armour first, questions never. Storms HQs."
+  },
+  {
+   "name": "Iron Covenant II",
+   "short": "Covenant II",
+   "css": "#c9a3ee",
+   "blurb": "Violet fanatics who worship the Mange. They preach that the Fallen Star is a god come down to scour the world clean, walk into its crater to be taken, and make war to feed everyone else to it. Rocket teams and howitzers. Goes for Fortresses."
+  },
+  {
+   "name": "The Ear Gaugers II",
+   "short": "Ear Gaugers II",
+   "css": "#8c9ade",
+   "blurb": "Motor-cult wreckers of the Bavarian works, every one wearing ear gauges you could pass a fist through. They worship the straight-six, paint the twin grille on every hull and drive like they want to die: half their losses are their own crashes. Paratroops, helicopters and fighters everywhere. Hunts Airbases."
+  },
+  {
+   "name": "Crimson Legion III",
+   "short": "Legion III",
+   "css": "#9e4c41",
+   "blurb": "Red shock troops. Heavy tanks and gunships. Storms Fortresses."
+  },
+  {
+   "name": "Worshippers of the Tribal Skull III",
+   "short": "The Tribal Skull III",
+   "css": "#9c7b32",
+   "blurb": "Desert tribes of the god-king Ra, who wear the skulls of their enemies under masks of beaten gold. His foremost general, Vincent, leads the host. They take captives alive for the rites beneath the pyramids, and none of them come back. Heavy armour first, questions never. Storms HQs."
+  },
+  {
+   "name": "Iron Covenant III",
+   "short": "Covenant III",
+   "css": "#79549c",
+   "blurb": "Violet fanatics who worship the Mange. They preach that the Fallen Star is a god come down to scour the world clean, walk into its crater to be taken, and make war to feed everyone else to it. Rocket teams and howitzers. Goes for Fortresses."
+  },
+  {
+   "name": "The Ear Gaugers III",
+   "short": "Ear Gaugers III",
+   "css": "#3d4b8d",
+   "blurb": "Motor-cult wreckers of the Bavarian works, every one wearing ear gauges you could pass a fist through. They worship the straight-six, paint the twin grille on every hull and drive like they want to die: half their losses are their own crashes. Paratroops, helicopters and fighters everywhere. Hunts Airbases."
+  },
+  {
+   "name": "Crimson Legion IV",
+   "short": "Legion IV",
+   "css": "#f4bab2",
+   "blurb": "Red shock troops. Heavy tanks and gunships. Storms Fortresses."
+  },
+  {
+   "name": "Worshippers of the Tribal Skull IV",
+   "short": "The Tribal Skull IV",
+   "css": "#f3dba8",
+   "blurb": "Desert tribes of the god-king Ra, who wear the skulls of their enemies under masks of beaten gold. His foremost general, Vincent, leads the host. They take captives alive for the rites beneath the pyramids, and none of them come back. Heavy armour first, questions never. Storms HQs."
+  },
+  {
+   "name": "Iron Covenant IV",
+   "short": "Covenant IV",
+   "css": "#dac0f3",
+   "blurb": "Violet fanatics who worship the Mange. They preach that the Fallen Star is a god come down to scour the world clean, walk into its crater to be taken, and make war to feed everyone else to it. Rocket teams and howitzers. Goes for Fortresses."
+  },
+  {
+   "name": "The Ear Gaugers IV",
+   "short": "Ear Gaugers IV",
+   "css": "#b0b9e8",
+   "blurb": "Motor-cult wreckers of the Bavarian works, every one wearing ear gauges you could pass a fist through. They worship the straight-six, paint the twin grille on every hull and drive like they want to die: half their losses are their own crashes. Paratroops, helicopters and fighters everywhere. Hunts Airbases."
+  }
+ ],
+ "ztypes": {
+  "hq": {
+   "label": "HQ",
+   "income": 18,
+   "mp": 1
+  },
+  "fortress": {
+   "label": "Fortress",
+   "income": 6,
+   "mp": 0.6
+  },
+  "town": {
+   "label": "Town",
+   "income": 15,
+   "mp": 2.5
+  },
+  "airbase": {
+   "label": "Airbase",
+   "income": 10,
+   "mp": 1
+  },
+  "farm": {
+   "label": "Ring Farm",
+   "income": 8,
+   "mp": 1.2
+  },
+  "farmc": {
+   "label": "Small Ring Farm",
+   "income": 5,
+   "mp": 0.6
+  }
+ }
+}

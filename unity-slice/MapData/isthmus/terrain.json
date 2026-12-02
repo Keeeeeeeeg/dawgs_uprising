@@ -4,7 +4,7 @@
  "width": 2200,
  "depth": 1600,
  "hmin": -5.001346915960312,
- "hmax": 75.92533814907074,
+ "hmax": 34.92847502231598,
  "res": 1025,
  "alphaRes": 1024,
  "water": 0.05,
@@ -83,17 +83,17 @@
    "type": "hq",
    "x": -920,
    "z": -55,
-   "r": 18,
+   "r": 38,
    "owner": 0,
    "mega": false,
-   "gate": 0.17453333333333332
+   "gate": 1.0472
   },
   {
    "name": "Fort Sleet",
    "type": "fortress",
    "x": -760,
    "z": -45,
-   "r": 21,
+   "r": 40,
    "owner": -1,
    "mega": false,
    "gate": 0
@@ -113,27 +113,27 @@
    "type": "airbase",
    "x": -840,
    "z": -135,
-   "r": 13,
+   "r": 17,
    "owner": 0,
    "mega": false,
-   "gate": -1.3089889803846904
+   "gate": 1.5707963267948966
   },
   {
    "name": "Westmere",
    "type": "hq",
    "x": -900,
    "z": 235,
-   "r": 18,
+   "r": 38,
    "owner": 6,
    "mega": false,
-   "gate": 0.17453333333333332
+   "gate": 0
   },
   {
    "name": "Fort Hail",
    "type": "fortress",
    "x": -745,
    "z": 195,
-   "r": 21,
+   "r": 40,
    "owner": -1,
    "mega": false,
    "gate": 0
@@ -153,27 +153,27 @@
    "type": "airbase",
    "x": -849,
    "z": 134,
-   "r": 13,
+   "r": 17,
    "owner": 6,
    "mega": false,
-   "gate": -2.61798898038469
+   "gate": 1.30901101961531
   },
   {
    "name": "Snowgate",
    "type": "hq",
    "x": -760,
    "z": 495,
-   "r": 18,
+   "r": 38,
    "owner": 4,
    "mega": false,
-   "gate": 0
+   "gate": 1.7453333333333334
   },
   {
    "name": "Fort Tundra",
    "type": "fortress",
    "x": -626,
    "z": 408,
-   "r": 21,
+   "r": 40,
    "owner": -1,
    "mega": false,
    "gate": 0
@@ -193,17 +193,17 @@
    "type": "airbase",
    "x": -744,
    "z": 383,
-   "r": 13,
+   "r": 17,
    "owner": 4,
    "mega": false,
-   "gate": 0.000011019615309842456
+   "gate": 1.04721101961531
   },
   {
    "name": "Wolfsden",
    "type": "hq",
    "x": -420,
    "z": 615,
-   "r": 18,
+   "r": 38,
    "owner": 2,
    "mega": false,
    "gate": 0
@@ -213,7 +213,7 @@
    "type": "fortress",
    "x": -330,
    "z": 483,
-   "r": 21,
+   "r": 40,
    "owner": -1,
    "mega": false,
    "gate": 0
@@ -233,17 +233,17 @@
    "type": "airbase",
    "x": -448,
    "z": 505,
-   "r": 13,
+   "r": 17,
    "owner": 2,
    "mega": false,
-   "gate": 1.30901101961531
+   "gate": 0.7854110196153099
   },
   {
    "name": "Icefall",
    "type": "hq",
    "x": 920,
    "z": 55,
-   "r": 18,
+   "r": 38,
    "owner": 1,
    "mega": false,
    "gate": 0
@@ -253,7 +253,7 @@
    "type": "fortress",
    "x": 760,
    "z": 45,
-   "r": 21,
+   "r": 40,
    "owner": -1,
    "mega": false,
    "gate": 0
@@ -273,27 +273,27 @@
    "type": "airbase",
    "x": 840,
    "z": 135,
-   "r": 13,
+   "r": 17,
    "owner": 1,
    "mega": false,
-   "gate": -0.5235889803846903
+   "gate": -1.57078898038469
   },
   {
    "name": "Eastmere",
    "type": "hq",
    "x": 900,
    "z": -235,
-   "r": 18,
+   "r": 38,
    "owner": 7,
    "mega": false,
-   "gate": 0.6981333333333333
+   "gate": 0.17453333333333332
   },
   {
    "name": "Fort Boreal",
    "type": "fortress",
    "x": 745,
    "z": -195,
-   "r": 21,
+   "r": 40,
    "owner": -1,
    "mega": false,
    "gate": 0
@@ -313,27 +313,27 @@
    "type": "airbase",
    "x": 849,
    "z": -134,
-   "r": 13,
+   "r": 17,
    "owner": 7,
    "mega": false,
-   "gate": 1.04721101961531
+   "gate": -2.09438898038469
   },
   {
    "name": "Northgate",
    "type": "hq",
    "x": 760,
    "z": -495,
-   "r": 18,
+   "r": 38,
    "owner": 5,
    "mega": false,
-   "gate": 0
+   "gate": 0.17453333333333332
   },
   {
    "name": "Fort Talus",
    "type": "fortress",
    "x": 626,
    "z": -408,
-   "r": 21,
+   "r": 40,
    "owner": -1,
    "mega": false,
    "gate": 0
@@ -353,17 +353,17 @@
    "type": "airbase",
    "x": 744,
    "z": -383,
-   "r": 13,
+   "r": 17,
    "owner": 5,
    "mega": false,
-   "gate": -1.57078898038469
+   "gate": -2.09438898038469
   },
   {
    "name": "Bearpeak",
    "type": "hq",
    "x": 420,
    "z": -615,
-   "r": 18,
+   "r": 38,
    "owner": 3,
    "mega": false,
    "gate": 0
@@ -373,7 +373,7 @@
    "type": "fortress",
    "x": 330,
    "z": -483,
-   "r": 21,
+   "r": 40,
    "owner": -1,
    "mega": false,
    "gate": 0
@@ -393,10 +393,10 @@
    "type": "airbase",
    "x": 448,
    "z": -505,
-   "r": 13,
+   "r": 17,
    "owner": 3,
    "mega": false,
-   "gate": -2.35618898038469
+   "gate": -1.83258898038469
   },
   {
    "name": "Ashwick Docks",
@@ -406,14 +406,14 @@
    "r": 10,
    "owner": -1,
    "mega": false,
-   "gate": 1.3090073464102072
+   "gate": 1.4399073464102068
   },
   {
    "name": "Westwind Field",
    "type": "airbase",
    "x": -640,
    "z": -60,
-   "r": 13,
+   "r": 17,
    "owner": -1,
    "mega": false,
    "gate": 1.30901101961531
@@ -426,7 +426,7 @@
    "r": 10,
    "owner": -1,
    "mega": false,
-   "gate": -2.748892653589793
+   "gate": -2.617992653589793
   },
   {
    "name": "Fairholt",
@@ -443,7 +443,7 @@
    "type": "fortress",
    "x": -560,
    "z": 170,
-   "r": 21,
+   "r": 40,
    "owner": -1,
    "mega": false,
    "gate": 0
@@ -466,14 +466,14 @@
    "r": 10,
    "owner": -1,
    "mega": false,
-   "gate": -1.8325926535897934
+   "gate": -1.7016926535897934
   },
   {
    "name": "Eastwind Field",
    "type": "airbase",
    "x": 640,
    "z": 60,
-   "r": 13,
+   "r": 17,
    "owner": -1,
    "mega": false,
    "gate": -1.57078898038469
@@ -503,7 +503,7 @@
    "type": "fortress",
    "x": 560,
    "z": -170,
-   "r": 21,
+   "r": 40,
    "owner": -1,
    "mega": false,
    "gate": 0
@@ -526,7 +526,7 @@
    "r": 18.9,
    "owner": -1,
    "mega": false,
-   "gate": 0
+   "gate": 0.8726666666666667
   },
   {
    "name": "Granary Ring",
@@ -551,8 +551,8 @@
   {
    "name": "Furrow Farm",
    "type": "farm",
-   "x": 605,
-   "z": -281,
+   "x": 573,
+   "z": -291,
    "r": 17.6,
    "owner": -1,
    "mega": false,
@@ -561,8 +561,8 @@
   {
    "name": "Haybarn Farm",
    "type": "farm",
-   "x": -222,
-   "z": 520,
+   "x": -219,
+   "z": 518,
    "r": 17.6,
    "owner": -1,
    "mega": false,

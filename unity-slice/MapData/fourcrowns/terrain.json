@@ -83,10 +83,10 @@
    "type": "hq",
    "x": -410,
    "z": -410,
-   "r": 18,
+   "r": 38,
    "owner": 0,
    "mega": false,
-   "gate": 0
+   "gate": 0.34906666666666664
   },
   {
    "name": "Kesten",
@@ -103,17 +103,17 @@
    "type": "airbase",
    "x": -238,
    "z": -470,
-   "r": 13,
+   "r": 17,
    "owner": 0,
    "mega": false,
-   "gate": 2.0943963267948966
+   "gate": 2.8797963267948967
   },
   {
    "name": "Fort Rime",
    "type": "fortress",
    "x": -288,
    "z": -288,
-   "r": 21,
+   "r": 40,
    "owner": 0,
    "mega": false,
    "gate": 0
@@ -123,10 +123,10 @@
    "type": "hq",
    "x": 410,
    "z": -410,
-   "r": 18,
+   "r": 38,
    "owner": 2,
    "mega": false,
-   "gate": 0
+   "gate": 0.8726666666666667
   },
   {
    "name": "Harlow",
@@ -143,17 +143,17 @@
    "type": "airbase",
    "x": 470,
    "z": -238,
-   "r": 13,
+   "r": 17,
    "owner": 2,
    "mega": false,
-   "gate": -3.14158898038469
+   "gate": -1.83258898038469
   },
   {
    "name": "Fort Ember",
    "type": "fortress",
    "x": 288,
    "z": -288,
-   "r": 21,
+   "r": 40,
    "owner": 2,
    "mega": false,
    "gate": 0
@@ -163,7 +163,7 @@
    "type": "hq",
    "x": 410,
    "z": 410,
-   "r": 18,
+   "r": 38,
    "owner": 1,
    "mega": false,
    "gate": 0
@@ -183,17 +183,17 @@
    "type": "airbase",
    "x": 238,
    "z": 470,
-   "r": 13,
+   "r": 17,
    "owner": 1,
    "mega": false,
-   "gate": -0.7853889803846898
+   "gate": -0.5235889803846903
   },
   {
    "name": "Fort Dune",
    "type": "fortress",
    "x": 288,
    "z": 288,
-   "r": 21,
+   "r": 40,
    "owner": 1,
    "mega": false,
    "gate": 0
@@ -203,10 +203,10 @@
    "type": "hq",
    "x": -410,
    "z": 410,
-   "r": 18,
+   "r": 38,
    "owner": 3,
    "mega": false,
-   "gate": 0.34906666666666664
+   "gate": 0
   },
   {
    "name": "Maple Cross",
@@ -223,17 +223,17 @@
    "type": "airbase",
    "x": -470,
    "z": 238,
-   "r": 13,
+   "r": 17,
    "owner": 3,
    "mega": false,
-   "gate": 0.7854110196153099
+   "gate": 1.04721101961531
   },
   {
    "name": "Fort Larch",
    "type": "fortress",
    "x": -288,
    "z": 288,
-   "r": 21,
+   "r": 40,
    "owner": 3,
    "mega": false,
    "gate": 0
@@ -253,10 +253,10 @@
    "type": "fortress",
    "x": 72,
    "z": -418,
-   "r": 21,
+   "r": 40,
    "owner": -1,
    "mega": false,
-   "gate": 2.792533333333333
+   "gate": 2.2689333333333335
   },
   {
    "name": "Copperport",
@@ -273,10 +273,10 @@
    "type": "fortress",
    "x": 418,
    "z": 72,
-   "r": 21,
+   "r": 40,
    "owner": -1,
    "mega": false,
-   "gate": 4.537866666666667
+   "gate": 3.8397333333333337
   },
   {
    "name": "Palmport",
@@ -293,10 +293,10 @@
    "type": "fortress",
    "x": -72,
    "z": 418,
-   "r": 21,
+   "r": 40,
    "owner": -1,
    "mega": false,
-   "gate": 0
+   "gate": 0.8726666666666667
   },
   {
    "name": "Reedport",
@@ -313,10 +313,10 @@
    "type": "fortress",
    "x": -418,
    "z": -72,
-   "r": 21,
+   "r": 40,
    "owner": -1,
    "mega": false,
-   "gate": 1.2217333333333333
+   "gate": 0.5236
   },
   {
    "name": "Crown",
@@ -326,7 +326,7 @@
    "r": 18.9,
    "owner": -1,
    "mega": false,
-   "gate": 0
+   "gate": 0.17453333333333332
   },
   {
    "name": "Granary Ring",
@@ -351,8 +351,8 @@
   {
    "name": "Furrow Farm",
    "type": "farm",
-   "x": -500,
-   "z": -119,
+   "x": -494,
+   "z": -142,
    "r": 17.6,
    "owner": -1,
    "mega": false,

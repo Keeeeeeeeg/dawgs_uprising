@@ -83,10 +83,10 @@
    "type": "hq",
    "x": -375,
    "z": 0,
-   "r": 18,
+   "r": 38,
    "owner": 0,
    "mega": false,
-   "gate": 0
+   "gate": 0.8726666666666667
   },
   {
    "name": "Aldwick",
@@ -103,7 +103,7 @@
    "type": "fortress",
    "x": -238,
    "z": 22,
-   "r": 21,
+   "r": 40,
    "owner": 0,
    "mega": false,
    "gate": 0
@@ -113,17 +113,17 @@
    "type": "airbase",
    "x": -330,
    "z": 165,
-   "r": 13,
+   "r": 17,
    "owner": -1,
    "mega": false,
-   "gate": 0.5236110196153099
+   "gate": 1.04721101961531
   },
   {
    "name": "Eastmarch",
    "type": "hq",
    "x": 375,
    "z": 0,
-   "r": 18,
+   "r": 38,
    "owner": 1,
    "mega": false,
    "gate": 0
@@ -143,7 +143,7 @@
    "type": "fortress",
    "x": 238,
    "z": 22,
-   "r": 21,
+   "r": 40,
    "owner": 1,
    "mega": false,
    "gate": 0
@@ -153,20 +153,20 @@
    "type": "airbase",
    "x": 330,
    "z": 165,
-   "r": 13,
+   "r": 17,
    "owner": -1,
    "mega": false,
-   "gate": -1.3089889803846904
+   "gate": 0.000011019615309842456
   },
   {
    "name": "Frostridge",
    "type": "fortress",
    "x": 0,
    "z": -232,
-   "r": 21,
+   "r": 40,
    "owner": -1,
    "mega": false,
-   "gate": 4.886933333333333
+   "gate": 0.8726666666666667
   },
   {
    "name": "Coldwater",
@@ -193,10 +193,10 @@
    "type": "fortress",
    "x": 0,
    "z": -74,
-   "r": 21,
+   "r": 40,
    "owner": -1,
    "mega": false,
-   "gate": 0
+   "gate": 0.17453333333333332
   },
   {
    "name": "Midvale",
@@ -213,10 +213,10 @@
    "type": "airbase",
    "x": 0,
    "z": 236,
-   "r": 13,
+   "r": 17,
    "owner": -1,
    "mega": false,
-   "gate": 1.04721101961531
+   "gate": 0.000011019615309842456
   },
   {
    "name": "Dunmore",

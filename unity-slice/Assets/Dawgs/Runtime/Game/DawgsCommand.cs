@@ -196,7 +196,23 @@ public class DawgsCommand : MonoBehaviour
             return;
         }
         var u = UnitAt(sp);
-        if (u == null) { if (!shift) Select(new List<DawgsUnit>()); return; }
+        if (u == null)
+        {
+            if (!shift) Select(new List<DawgsUnit>());
+            // (27.28 "more5") empty ground inside a base: someone else's opens its Intel card, yours becomes the base you recruit at
+            if (!shift && GroundAt(sp, out var g0))
+            {
+                DawgsGame.Zone best = null; float bd = 1e9f;
+                foreach (var z in game.zones)
+                {
+                    if (z.farm != null) continue;
+                    float d = new Vector2(g0.x - z.pos.x, g0.z - z.pos.z).magnitude;
+                    if (d <= z.r + 2f && d < bd) { bd = d; best = z; }
+                }
+                if (best != null) { if (best.owner == game.player) hud?.SetDeployZone(best); else hud?.InspectZone(best); }
+            }
+            return;
+        }
         bool dbl = Time.unscaledTime - lastClickT < 0.35f && lastClickType == u.type;
         lastClickT = Time.unscaledTime; lastClickType = u.type;
         if (u.army != game.player) { Select(new List<DawgsUnit> { u }); return; }

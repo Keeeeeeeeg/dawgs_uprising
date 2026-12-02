@@ -357,10 +357,11 @@ public static class DawgsNukeFx
         X.Spawn("l", at + Vector3.up * 6f, R * 2.0f, 1.3f, 1.9f, 0.3f);
         for (int i = 0; i < 10; i++)
         {
-            float a = i / 10f * Mathf.PI * 2f; var o = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * R * 0.8f;
-            X.Spawn("m", at + o + Vector3.up * 1.2f, R * 0.9f, 1.1f, 1.3f, 0.8f);
+            float a = (i + Random.value * 0.6f) / 10f * Mathf.PI * 2f; var o = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * R * Random.Range(0.6f, 1f);
+            X.Spawn("m", at + o + Vector3.up * 1.2f, R * Random.Range(0.75f, 1.05f), 1.1f, Random.Range(1.1f, 1.5f), 0.8f);
         }
-        for (int i = 0; i < 4; i++) X.Spawn("l", at + Vector3.up * (10f + i * 7f), R * (1.6f - i * 0.15f), 0.25f, 2.6f + i * 0.4f, 0.25f);   // the column
+        for (int i = 0; i < 7; i++)   // the column: overlapping puffs, thinning as it climbs
+            X.Spawn("l", at + new Vector3(Random.Range(-1f, 1f), 7f + i * 4.5f, Random.Range(-1f, 1f)), R * (1.7f - i * 0.12f), 0.2f, 2.4f + i * 0.3f, 0.25f);
     }
 }
 

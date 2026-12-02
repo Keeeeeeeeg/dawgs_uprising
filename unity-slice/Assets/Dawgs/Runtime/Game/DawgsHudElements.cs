@@ -224,3 +224,199 @@ public class DawgsSlider : VisualElement
         knob.style.left = Length.Percent(value * 100f);
     }
 }
+
+/// (27.28 "more5") a unit's health bar, the web game's Concept 3: a chamfered olive-steel frame round a recessed trough, the
+/// fill (enemies red; yours green, amber, then a pulsing red under 30%), a pale "damage just taken" trail that drains after
+/// it, a tick every 200/500/1,000 hp on big units (a notch per soldier on squads), a bright leading edge, a team-coloured
+/// diamond crest docked on the left, a capped right end on heavy armour, corner brackets when selected and veterancy pips
+/// above. Left of it a red cross while it is being healed; right of it a hammer on Construction Rovers and a pennant in the
+/// army's colour on base garrisons. Drawn about its own origin: the top-centre of the trough.
+public class DawgsHpBar : VisualElement
+{
+    public float w = 26f, h = 4f, k = 1f, trail = 1f, maxHp = 100f, pulse;
+    public bool foe, sel, heavy, med, healing, builder, pennant;
+    public int rank, sqN;
+    public Color team = Color.white;
+    string sig = "";
+
+    static Color H(string s) { ColorUtility.TryParseHtmlString(s, out var c); return c; }
+    static Color A(Color c, float a) { c.a = a; return c; }
+    static readonly Color Contour = new Color(7 / 255f, 9 / 255f, 6 / 255f, .92f), Trough = new Color(14 / 255f, 17 / 255f, 12 / 255f, .94f),
+        BezT = H("#5f6956"), BezM = H("#3b4335"), BezB = H("#272c22"), SelT = H("#8ca07d"), SelM = H("#525f49"), SelB = H("#363e30"),
+        TrailC = new Color(1f, 228 / 255f, 168 / 255f, .76f), Tick = new Color(8 / 255f, 10 / 255f, 7 / 255f, .70f), TickMaj = new Color(6 / 255f, 8 / 255f, 5 / 255f, .90f),
+        Edge = H("#ffffef"), DiaBg = H("#6b7561"), DiaBgB = H("#373e31"), DiaSel = H("#9db08c"), DiaSelB = H("#4c5744"), DiaIn = H("#11150f");
+    static readonly Color[] FoeP = { H("#ff8070"), H("#e63426"), H("#8b1810") }, FoeCrit = { H("#ffb09e"), H("#ff3b28"), H("#9e150c") },
+        Good = { H("#a8ff75"), H("#56d44b"), H("#267a29") }, Mid = { H("#ffe27a"), H("#ef9c24"), H("#9c530e") },
+        Low = { H("#ff9580"), H("#f03828"), H("#94160e") }, LowP = { H("#ffb09e"), H("#ff402c"), H("#a3180e") };
+
+    public DawgsHpBar()
+    {
+        pickingMode = PickingMode.Ignore; style.position = Position.Absolute; style.width = 0; style.height = 0;
+        generateVisualContent += Draw;
+    }
+
+    /// redraw only when something visible changed
+    public void Commit()
+    {
+        string s = $"{w:0.0}|{h:0.0}|{k:0.000}|{trail:0.000}|{foe}|{sel}|{heavy}|{med}|{rank}|{sqN}|{healing}|{builder}|{pennant}|{team}|{(k <= .3f ? (pulse > .45f ? 1 : 0) : 0)}";
+        if (s != sig) { sig = s; MarkDirtyRepaint(); }
+    }
+
+    Color[] Palette()
+    {
+        bool crit = k <= .3f, p = crit && pulse > .45f;
+        if (foe) return p ? FoeCrit : FoeP;
+        if (k > .6f) return Good; if (k > .3f) return Mid; return p ? LowP : Low;
+    }
+
+    static void Cham(Painter2D p, float x, float y, float w, float h, float c)
+    {
+        float c0 = Mathf.Max(.5f, Mathf.Min(c, Mathf.Min(h * .48f, w * .35f)));
+        p.BeginPath();
+        p.MoveTo(new Vector2(x + c0, y)); p.LineTo(new Vector2(x + w - c0, y)); p.LineTo(new Vector2(x + w, y + c0)); p.LineTo(new Vector2(x + w, y + h - c0));
+        p.LineTo(new Vector2(x + w - c0, y + h)); p.LineTo(new Vector2(x + c0, y + h)); p.LineTo(new Vector2(x, y + h - c0)); p.LineTo(new Vector2(x, y + c0));
+        p.ClosePath();
+    }
+    static void Fill(Painter2D p, Color c) { p.fillColor = c; p.Fill(); }
+    static void Box(Painter2D p, float x, float y, float w, float h, Color c)
+    {
+        if (w <= 0f || h <= 0f) return;
+        p.BeginPath(); p.MoveTo(new Vector2(x, y)); p.LineTo(new Vector2(x + w, y)); p.LineTo(new Vector2(x + w, y + h)); p.LineTo(new Vector2(x, y + h)); p.ClosePath(); Fill(p, c);
+    }
+    static void Dia(Painter2D p, float cx, float cy, float r)
+    {
+        p.BeginPath(); p.MoveTo(new Vector2(cx, cy - r)); p.LineTo(new Vector2(cx + r, cy)); p.LineTo(new Vector2(cx, cy + r)); p.LineTo(new Vector2(cx - r, cy)); p.ClosePath();
+    }
+    /// a vertical three-tone band standing in for the browser's linear gradients
+    static void Bands(Painter2D p, float x, float y, float w, float h, float c, Color t, Color m, Color b)
+    {
+        Cham(p, x, y, w, h, c); Fill(p, m);
+        Box(p, x + Mathf.Min(c, w * .35f) * .5f, y, w - Mathf.Min(c, w * .35f), h * .3f, Color.Lerp(m, t, .8f));
+        Box(p, x + Mathf.Min(c, w * .35f) * .5f, y + h * .72f, w - Mathf.Min(c, w * .35f), h * .28f, Color.Lerp(m, b, .8f));
+    }
+
+    void Draw(MeshGenerationContext mgc)
+    {
+        var p = mgc.painter2D;
+        float bx = Mathf.Round(-w / 2f), by = 0f, padO = heavy ? 2.1f : 1.6f, padB = heavy ? 1.4f : 1.0f;
+        float bw = w + padB * 2f, bh = h + padB * 2f, cham = Mathf.Max(1.5f, Mathf.Min(4.2f, bh * .42f));
+        float diamR = Mathf.Max(4f, Mathf.Min(9.5f, bh * (heavy ? .98f : med ? .95f : .92f)));
+        float dcx = bx - diamR * .65f, dcy = by + h / 2f;
+
+        // the dark contour, the olive-steel bezel and its top hairline
+        Cham(p, bx - padO, by - padO, w + padO * 2f, h + padO * 2f, cham + .6f); Fill(p, Contour);
+        Bands(p, bx - padB, by - padB, bw, bh, cham, sel ? SelT : BezT, sel ? SelM : BezM, sel ? SelB : BezB);
+        p.strokeColor = sel ? new Color(220 / 255f, 235 / 255f, 205 / 255f, .55f) : new Color(220 / 255f, 235 / 255f, 205 / 255f, .26f); p.lineWidth = .75f;
+        p.BeginPath(); p.MoveTo(new Vector2(bx - padB + cham, by - padB + .5f)); p.LineTo(new Vector2(bx + w + padB - cham, by - padB + .5f)); p.Stroke();
+
+        // the trough, the trail, the fill
+        float innerC = Mathf.Max(1f, cham - 1.1f);
+        Cham(p, bx, by, w, h, innerC); Fill(p, Trough);
+        if (trail > k + .012f) Box(p, bx + w * k, by + .3f, w * (trail - k) - .3f, h - .6f, TrailC);
+        if (k > 0f)
+        {
+            float fw = w * k; var pal = Palette();
+            Cham(p, bx, by, fw, h, Mathf.Min(innerC, fw * .5f)); Fill(p, pal[1]);
+            Box(p, bx + .5f, by, fw - 1f, Mathf.Max(1f, h * .28f), Color.Lerp(pal[0], Color.white, .22f));
+            Box(p, bx + .5f, by + h * .74f, fw - 1f, h * .26f - .3f, pal[2]);
+        }
+        if (sqN > 1)
+        {   // a slanted notch between soldiers
+            float sk = Mathf.Min(1.6f, h * .26f);
+            for (int i = 1; i < sqN; i++)
+            {
+                float sx = bx + w * i / sqN;
+                p.BeginPath(); p.MoveTo(new Vector2(sx + .7f, by)); p.LineTo(new Vector2(sx + 1.8f, by)); p.LineTo(new Vector2(sx + 1.8f - sk, by + h)); p.LineTo(new Vector2(sx + .7f - sk, by + h)); p.ClosePath();
+                Fill(p, new Color(8 / 255f, 10 / 255f, 7 / 255f, .85f));
+            }
+        }
+        else if (maxHp > 200f)
+        {   // a tick every 200 hp (500 or 1,000 when they would crowd), heavier on every 1,000
+            float step = maxHp >= 3000f ? 1000f : 200f;
+            if (step == 200f && w * step / maxHp < 3.5f) step = 500f;
+            if (w * step / maxHp < 3.5f) step = 1000f;
+            if (w * step / maxHp >= 3.5f)
+                for (float hp = step; hp < maxHp - 1f; hp += step)
+                {
+                    float tx = Mathf.Round(bx + w * hp / maxHp); bool major = Mathf.Abs(hp % 1000f) < .01f;
+                    Box(p, tx - (major ? .9f : .5f), by, major ? 1.8f : 1f, h, major ? TickMaj : Tick);
+                }
+        }
+        if (k > .02f && k < .995f)
+        {   // the leading edge
+            float lx = bx + w * k;
+            Box(p, lx - 4f, by, 3.2f, h, new Color(1f, 1f, 235 / 255f, .18f));
+            Box(p, lx - .75f, by, 1.5f, h, Edge);
+        }
+
+        // heavy armour: a capped right end
+        float capExtra = 0f;
+        if (heavy && w >= 24f)
+        {
+            capExtra = 2.2f;
+            float cx0 = bx + w + padB - .5f, cy0 = by - padB - .5f, ch0 = bh + 1f, cc0 = cham + .5f;
+            p.BeginPath();
+            p.MoveTo(new Vector2(cx0 - cc0, cy0)); p.LineTo(new Vector2(cx0 + capExtra, cy0)); p.LineTo(new Vector2(cx0 + capExtra, cy0 + ch0)); p.LineTo(new Vector2(cx0 - cc0, cy0 + ch0));
+            p.LineTo(new Vector2(cx0 - cc0, cy0 + ch0 - 1.4f)); p.LineTo(new Vector2(cx0 + capExtra - 1.4f, cy0 + ch0 - 1.4f)); p.LineTo(new Vector2(cx0 + capExtra - 1.4f, cy0 + 1.4f)); p.LineTo(new Vector2(cx0 - cc0, cy0 + 1.4f));
+            p.ClosePath(); Fill(p, new Color(7 / 255f, 9 / 255f, 6 / 255f, .9f));
+            p.strokeColor = sel ? new Color(205 / 255f, 230 / 255f, 185 / 255f, .85f) : new Color(128 / 255f, 142 / 255f, 115 / 255f, .65f); p.lineWidth = .95f; p.Stroke();
+        }
+
+        // the team diamond
+        Dia(p, dcx, dcy, diamR + 1.35f); Fill(p, Contour);
+        Dia(p, dcx, dcy, diamR + .3f); Fill(p, Color.Lerp(sel ? DiaSel : DiaBg, sel ? DiaSelB : DiaBgB, .45f));
+        if (heavy && diamR >= 5.2f) { p.strokeColor = sel ? new Color(210 / 255f, 235 / 255f, 190 / 255f, .78f) : new Color(135 / 255f, 150 / 255f, 122 / 255f, .48f); p.lineWidth = .9f; p.Stroke(); }
+        Dia(p, dcx, dcy, diamR * .73f); Fill(p, DiaIn);
+        Dia(p, dcx, dcy, diamR * .55f); Fill(p, team);
+        Dia(p, dcx - diamR * .07f, dcy - diamR * .07f, diamR * .26f); Fill(p, new Color(1f, 1f, 1f, .68f));
+
+        float leftEdge = Mathf.Min(dcx - diamR - 1.5f, bx - padO), rightEdge = bx + w + padO + capExtra, cy = dcy;
+        if (sel && w >= 16f)
+        {   // corner brackets
+            float cl = Mathf.Max(3f, Mathf.Min(5.5f, bh * .6f)), xl = leftEdge - 2.2f, xr = rightEdge + 2.2f, yt = by - padO - 1.5f, yb = by + h + padO + 1.5f;
+            p.strokeColor = new Color(218 / 255f, 1f, 190 / 255f, .88f); p.lineWidth = 1.2f;
+            p.BeginPath(); p.MoveTo(new Vector2(xl + cl, yt)); p.LineTo(new Vector2(xl, yt)); p.LineTo(new Vector2(xl, yt + cl)); p.Stroke();
+            p.BeginPath(); p.MoveTo(new Vector2(xl, yb - cl)); p.LineTo(new Vector2(xl, yb)); p.LineTo(new Vector2(xl + cl, yb)); p.Stroke();
+            p.BeginPath(); p.MoveTo(new Vector2(xr - cl, yt)); p.LineTo(new Vector2(xr, yt)); p.LineTo(new Vector2(xr, yt + cl)); p.Stroke();
+            p.BeginPath(); p.MoveTo(new Vector2(xr, yb - cl)); p.LineTo(new Vector2(xr, yb)); p.LineTo(new Vector2(xr - cl, yb)); p.Stroke();
+        }
+        if (rank > 0)
+        {   // veterancy pips over the bar
+            float pipR = Mathf.Max(1.8f, Mathf.Min(3.1f, h * .42f)), gap = pipR * 2.55f, rw = rank * gap + 5f, rh = pipR * 2f + 3f, rx = bx + w / 2f - rw / 2f, ry = by - padO - rh - 1.2f;
+            Cham(p, rx, ry, rw, rh, Mathf.Min(2.2f, rh * .4f)); Fill(p, H("#1b2017"));
+            p.strokeColor = rank >= 3 ? H("#a88732") : H("#57614e"); p.lineWidth = 1f; p.Stroke();
+            float px0 = bx + w / 2f - (rank - 1) * gap / 2f, py0 = ry + rh / 2f;
+            for (int i = 0; i < rank; i++)
+            {
+                Dia(p, px0 + i * gap, py0, pipR); Fill(p, rank >= 3 ? H("#ffd64f") : H("#e6ebe0"));
+                Dia(p, px0 + i * gap, py0, pipR * .45f); Fill(p, rank >= 3 ? H("#fff6cc") : Color.white);
+            }
+        }
+        float s = Mathf.Clamp(w / 36f, .55f, 1.55f);
+        if (healing)
+        {   // a red cross in a chamfered tile, left of the crest
+            float bs = Mathf.Max(7f, Mathf.Round(9f * s)), hx = leftEdge - bs / 2f - 3f, t = Mathf.Max(1.4f, bs * .25f), arm = bs * .34f;
+            Cham(p, hx - bs / 2f, cy - bs / 2f, bs, bs, Mathf.Max(1.5f, bs * .26f)); Fill(p, H("#161b14"));
+            p.strokeColor = H("#4e5c46"); p.lineWidth = 1f; p.Stroke();
+            Box(p, hx - t / 2f, cy - arm, t, arm * 2f, H("#ff4c3b")); Box(p, hx - arm, cy - t / 2f, arm * 2f, t, H("#ff4c3b"));
+        }
+        float rc = rightEdge + 3f;
+        if (builder)
+        {   // the rover's hammer badge
+            float bs = Mathf.Max(8f, Mathf.Round(10.5f * s)), hx = rc + bs / 2f;
+            Cham(p, hx - bs / 2f, cy - bs / 2f, bs, bs, Mathf.Max(1.5f, bs * .28f)); Fill(p, H("#1b1912"));
+            p.strokeColor = H("#b88730"); p.lineWidth = 1.1f; p.Stroke();
+            float q = bs / 11f;
+            Box(p, hx - .85f * q, cy - 1.2f * q, 1.7f * q, 5.2f * q, H("#b8874a"));
+            Box(p, hx - 3.4f * q, cy - 3.8f * q, 6.8f * q, 2.6f * q, H("#f2c230"));
+            rc += bs + 3f;
+        }
+        if (pennant)
+        {   // a garrison's pennant in its army's colour
+            float fs = Mathf.Min(1.6f, Mathf.Max(.75f, s)), fx0 = rc, fy = cy + h * .3f;
+            Box(p, fx0 - 1f, fy - 7f * fs - 1f, 2.6f, 9f * fs + 2f, new Color(0, 0, 0, .7f));
+            Box(p, fx0, fy - 7f * fs, 1f, 9f * fs, H("#d9d4c0"));
+            p.BeginPath(); p.MoveTo(new Vector2(fx0 + 1f, fy - 7f * fs)); p.LineTo(new Vector2(fx0 + 7f * fs, fy - 4.5f * fs)); p.LineTo(new Vector2(fx0 + 1f, fy - 2f * fs)); p.ClosePath(); Fill(p, team);
+        }
+    }
+}
