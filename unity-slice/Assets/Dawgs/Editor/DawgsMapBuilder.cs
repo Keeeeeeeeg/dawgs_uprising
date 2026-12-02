@@ -122,7 +122,7 @@ public static class DawgsMapBuilder
             tracer = g.tracerMaterial, ring = g.ringMaterial,
         };
         var hud = UnityEngine.Object.FindFirstObjectByType<DawgsHud>(); if (hud) { s.hudStyle = hud.style; s.panel = hud.GetComponent<UIDocument>().panelSettings; }
-        if (!s.panel) s.panel = AssetDatabase.LoadAssetAtPath<PanelSettings>(Root + "/UI/DawgsPanelSettings.asset");
+        var psAsset = AssetDatabase.LoadAssetAtPath<PanelSettings>(Root + "/UI/DawgsPanelSettings.asset"); if (psAsset) s.panel = psAsset;   // the project's HUD panel, never an empty one from the open scene
         if (!s.hudStyle) s.hudStyle = AssetDatabase.LoadAssetAtPath<StyleSheet>(Root + "/UI/DawgsHud.uss");
         var rot = UnityEngine.Object.FindFirstObjectByType<DawgsMusicRotation>(); if (rot) s.tracks = new List<DawgsMusicRotation.Track>(rot.tracks);
         var amb = UnityEngine.Object.FindFirstObjectByType<DawgsAmbience>(); if (amb) { s.wind = amb.wind; s.birds = amb.birds; s.gust = amb.gust; }
