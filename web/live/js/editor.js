@@ -32,8 +32,8 @@ const ASSETS=[
   {cat:'Military',items:[['checkpoint','Checkpoint'],['nest','Sandbag nest'],['watch','Watchtower'],['truck','Truck'],['containers','Containers'],['hull','Dropship wreck']].map(([s,n])=>({id:s,n,k:'site',site:s}))},
   {cat:'Walls',items:[['wall','Field wall'],['hedge','Hedgerow']].map(([s,n])=>({id:s,n,k:'site',site:s}))}];
 const ASSET=id=>{for(const c of ASSETS)for(const a of c.items)if(a.id===id)return a;return null;};
-const BASES=[{t:'hq',n:'HQ (army start)',port:false},{t:'town',n:'Town'},{t:'town',n:'City',city:true},{t:'fortress',n:'Fortress'},{t:'airbase',n:'Airbase'},{t:'town',n:'Port town',port:true},{t:'fortress',n:'Port fortress',port:true}];
-const BASE_COL={hq:0xd8463a,town:0x4f8fd8,fortress:0x9aa0a8,airbase:0x5ad0e8};
+const BASES=[{t:'hq',n:'HQ (army start)',port:false},{t:'town',n:'Town'},{t:'town',n:'City',city:true},{t:'fortress',n:'Fortress'},{t:'airbase',n:'Airbase'},{t:'port',n:'Port',port:true}];
+const BASE_COL={hq:0xd8463a,town:0x4f8fd8,fortress:0x9aa0a8,airbase:0x5ad0e8,port:0x36a6c9};
 const ZR=t=>(SIM.ZTYPES[t]||{r:18}).r;
 // a prop's look in the editor: the Blender meshes for ruins and the biome homes, a sized block for the rest
 const MCOL={brick:0x8a6650,plaster:0x9e9484,conc:0x8e8a82,concdk:0x63605a,wood:0x6a5442,char:0x2a231e,tiles:0x8e5a44,metal:0x6a6e6a,rust:0x8a5636,corr:0x74767a,sand:0x9a8662,rubble:0x6a5442,
@@ -165,7 +165,7 @@ function rebuildObjects(){if(!scene)return;OG=new WeakMap();if(objRoot){scene.re
     const hq=z.type==='hq',hgt=hq?9:z.type==='fortress'?6:z.type==='airbase'?3:5;const b=new THREE.Mesh(new THREE.CylinderGeometry(hq?3:2.4,hq?4:3,hgt,z.type==='fortress'?8:6),new THREE.MeshLambertMaterial({color:c}));b.position.y=hgt/2;g.add(b);
     if(z.type==='airbase'){const rw=new THREE.Mesh(new THREE.BoxGeometry(r*1.8,.3,5),new THREE.MeshLambertMaterial({color:0x3a3c3e}));rw.position.y=.4;g.add(rw);}
     if(ST.sel&&ST.sel.o===z){const s=new THREE.Mesh(new THREE.RingGeometry(r+1,r+2.4,48).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false}));s.position.y=.5;s.renderOrder=6;g.add(s);}
-    objRoot.add(g);label(z.name+(z.type==='hq'?' · HQ':z.city?' · City':'')+(z.port?' · Port':''),z.x,y+12,z.z,'b_'+z.type);OG.set(z,{g,l:LBL[LBL.length-1]});}
+    objRoot.add(g);label(z.name+(z.type==='hq'?' · HQ':z.type==='port'?' · Port':z.city?' · City':'')+(z.port&&z.type!=='port'?' · Port':''),z.x,y+12,z.z,'b_'+z.type);OG.set(z,{g,l:LBL[LBL.length-1]});}
   for(const f of M.forests){const g=new THREE.Group();g.position.set(f.x,0,f.z);
     if(LOOK.on){forestGame(f,g);if(ST.sel&&ST.sel.o===f)selRing(g,f.r,Math.max(0,hAt(f.x,f.z))+.7);objRoot.add(g);OG.set(f,{g});continue;}
     const disc=new THREE.Mesh(new THREE.CircleGeometry(f.r,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x2f6a2a,transparent:true,opacity:.35,depthWrite:false}));disc.position.y=Math.max(0,hAt(f.x,f.z))+.5;g.add(disc);
@@ -523,7 +523,7 @@ function onDown(e){if(e.button===2||e.button===1){drag={kind:e.button===2?'orbit
   // select / move
   const s=nearest(h);select(s);if(s&&s.kind!=='road'&&s.kind!=='rail'){push();drag={kind:'move',o:s.o,dx:s.o.x-h.x,dz:s.o.z-h.z,moved:false};}}
 const NAMES=['Ashford','Brine','Calder','Dunmore','Elkhorn','Fallow','Garrick','Hollin','Ironbridge','Juniper','Kestrel','Larch','Marrow','Northgate','Orrin','Pike','Quarry','Redmoor','Saltash','Tarn','Umber','Vane','Wick','Yarrow'];
-function baseName(B,n){const used=new Set(M.zones.map(z=>z.name));if(B.t==='hq')return 'Army HQ '+n;for(let k=0;k<NAMES.length;k++){const nm=NAMES[(M.zones.length*7+k)%NAMES.length]+(B.t==='fortress'?' Fort':B.t==='airbase'?' Airfield':'');if(!used.has(nm))return nm;}return B.n+' '+n;}
+function baseName(B,n){const used=new Set(M.zones.map(z=>z.name));if(B.t==='hq')return 'Army HQ '+n;for(let k=0;k<NAMES.length;k++){const nm=NAMES[(M.zones.length*7+k)%NAMES.length]+(B.t==='fortress'?' Fort':B.t==='airbase'?' Airfield':B.t==='port'?' Port':'');if(!used.has(nm))return nm;}return B.n+' '+n;}
 function onMove(e){mouse.x=e.clientX;mouse.y=e.clientY;
   if(drag&&(drag.kind==='orbit'||drag.kind==='pan')){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
     if(drag.kind==='orbit'){V.yaw=drag.yaw-dx*.006;V.pitch=Math.max(.25,Math.min(1.45,drag.pitch+dy*.005));}
@@ -637,7 +637,7 @@ function zoneGame(z,g,y0){const W0=SIM.BALANCE.walls,key=z.type==='town'?(z.city
     const m2=inst(S[4]?gc('glRoof',()=>new THREE.ConeGeometry(.72,1,4).translate(0,.5,0)):box,lmc(S[2]),rf);if(m2)g.add(m2);
     const m3=inst(box,lmc(0x6c7884),tb);if(m3)inner.add(m3);}
   // a port's piers, out to the nearest water
-  if(z.port){let best=null;for(let k=0;k<24;k++){const a=k/24*Math.PI*2;for(let d=ZR(z.type);d<ZR(z.type)+70;d+=4){if(hAt(z.x+Math.cos(a)*d,z.z+Math.sin(a)*d)<0){if(!best||d<best.d)best={a,d};break;}}}
+  if(z.port||z.type==='port'){let best=null;for(let k=0;k<24;k++){const a=k/24*Math.PI*2;for(let d=ZR(z.type);d<ZR(z.type)+70;d+=4){if(hAt(z.x+Math.cos(a)*d,z.z+Math.sin(a)*d)<0){if(!best||d<best.d)best={a,d};break;}}}
     if(best){const pl=[];for(const o of [-9,0,9]){const px=Math.cos(best.a)*(best.d+6)-Math.sin(best.a)*o,pz=Math.sin(best.a)*(best.d+6)+Math.cos(best.a)*o;pl.push(mat4(px,.6-y0,pz,-best.a,18,.5,3));}
       const m=inst(box,lmc(0x6a5a46),pl);if(m)g.add(m);}}}
 // trees in a forest, by the biome under each tree
@@ -714,8 +714,8 @@ function panel(){if(!root)return;const P=$('#edPanel');let h='';
   // the selected object
   const s=ST.sel;if(s){h+=`<div class="edSel"><p class="edH">Selected</p>`;
     if(s.kind==='zone'){const z=s.o;h+=`<label class="edRow"><span>Name</span><input id="edZn" value="${esc(z.name)}"></label>
-        <label class="edRow"><span>Type</span><select id="edZt">${[['hq','HQ (start)'],['town','Town'],['fortress','Fortress'],['airbase','Airbase']].map(([k,n])=>`<option value="${k}" ${z.type===k?'selected':''}>${n}</option>`).join('')}</select></label>
-        ${z.type!=='airbase'?`<label class="edChk"><input type="checkbox" id="edZp" ${z.port?'checked':''}> Port (on the water)</label>`:''}${z.type==='town'?`<label class="edChk"><input type="checkbox" id="edZc" ${z.city?'checked':''}> City</label>`:''}
+        <label class="edRow"><span>Type</span><select id="edZt">${[['hq','HQ (start)'],['town','Town'],['fortress','Fortress'],['airbase','Airbase'],['port','Port']].map(([k,n])=>`<option value="${k}" ${z.type===k?'selected':''}>${n}</option>`).join('')}</select></label>
+        ${z.type==='town'?`<label class="edChk"><input type="checkbox" id="edZc" ${z.city?'checked':''}> City</label>`:''}
         ${hAt(z.x,z.z)<.3?'<p class="edWarn">This base stands in water.</p>':''}`;}
     else if(s.kind==='prop'){h+=`<p>${esc(propName(s.o))}</p><div class="edGrid"><button id="edRl">Turn left</button><button id="edRr">Turn right</button></div>`;}
     else if(s.kind==='forest')h+=sl('edFs','Forest radius',8,90,1,s.o.r,' m');
@@ -745,7 +745,7 @@ function onPanelInput(e){const t=e.target,v=t.value,out=t.parentElement&&t.paren
   else if(t.id==='edQ'){ST.q=v;const pos=t.selectionStart;panel();const q=$('#edQ');q.focus();q.setSelectionRange(pos,pos);}
   else if(t.id==='edZn'&&ST.sel){ST.sel.o.name=v.slice(0,40);ST.dirty=true;}}
 function onPanelChange(e){const t=e.target,s=ST.sel;if(t.id==='edAttach'){ST.attach=t.checked;return;}if(t.id==='edTod'){setTod(t.value);return;}if(!s||s.kind!=='zone')return;push();
-  if(t.id==='edZt'){s.o.type=t.value;if(t.value==='airbase')s.o.port=false;if(t.value!=='town')s.o.city=false;}else if(t.id==='edZp')s.o.port=t.checked;else if(t.id==='edZc')s.o.city=t.checked;
+  if(t.id==='edZt'){s.o.type=t.value;s.o.port=t.value==='port';if(t.value!=='town')s.o.city=false;}else if(t.id==='edZc')s.o.city=t.checked;
   rebuildObjects();panel();}
 // ---------- library ----------
 // the shared library is the artifact's database: maps/{id} (name, size, bases, author, time, thumbnail, parts) and

@@ -249,14 +249,14 @@ const BALANCE={
     // only = base types allowed (default: any). port = Port bases only. coastal = needs a plot by the water.
     // Units a production facility builds are also filtered by the base's roster (see bases below).
     barracks: {name:'Barracks',        cost:120,time:20,slot:'mil',seq:['rifle','rifle','mg','at'],manual:['sniper','flagb'],    desc:'Trains riflemen, machine gunners and rocketeers, and snipers and flag bearers to order.'},
-    motorpool:{name:'Motor Pool',      cost:260,time:32,slot:'mil',seq:['tech','ltank','qaa','flak','mtank','htank','sam'],not:['airbase'],desc:'Technicals, all three tanks and all three anti-air vehicles, as far as the base allows (medium and heavy tanks and the Heavy Anti-Air Vehicle at Fortresses and HQs; not at Airbases or Port Towns).'},
+    motorpool:{name:'Motor Pool',      cost:260,time:32,slot:'mil',seq:['tech','ltank','qaa','flak','mtank','htank','sam'],not:['airbase','port'],desc:'Technicals, all three tanks and all three anti-air vehicles, as far as the base allows (medium and heavy tanks and the Heavy Anti-Air Vehicle at Fortresses and HQs; not at Airbases or Ports).'},
     foundry:  {name:'Artillery Foundry',cost:340,time:38,slot:'mil',seq:['spg','how'],only:['hq','fortress'],desc:'SPGs and howitzers. Fortresses and HQs only.'},
     helipad:  {name:'Helipad',         cost:380,time:40,slot:'mil',seq:['lheli','heli'],manual:['airship','vtol'],only:['hq','fortress','airbase'],desc:'Light and heavy helicopters, VTOL Transports, and the Zeppelin (one per army at a time, ordered by hand). HQs, Fortresses and Airbases.'},
     hangar:   {name:'Hangar',          cost:450,time:45,slot:'mil',seq:['intc','cas','bomb'],only:['airbase'],planes:3,planesUpgraded:5,desc:'Builds aircraft and bases 3 more here (5 upgraded). Airbases only.'},
-    dockyard: {name:'Shipyard',        cost:240,time:30,slot:'mil',seq:['boat','monitor'],manual:['bmar','lcvp'],port:true,coastal:true,desc:'Launches gunboats, and Monitors at a Port Fortress, and builds Landing Craft and trains Boarding Marines to order. Pre-built at Port bases on a plot by the water.'},
+    dockyard: {name:'Shipyard',        cost:240,time:30,slot:'mil',seq:['boat','monitor'],manual:['bmar','lcvp'],only:['port'],port:true,coastal:true,desc:'Launches Gunboats, Monitors, Landing Craft and Boarding Marines. Pre-built at Ports on the water.'},
     // economic buildings: income and manpower are per economy.incomeDiv / manpowerDiv seconds, x the base's ecoMult
     depot:    {name:'Supply Depot',    cost:100,time:15,slot:'eco',income:5,                           desc:'Adds income. Worth more in a Town.'},
-    market:   {name:'Market',          cost:160,time:20,slot:'eco',income:7,trade:true,               desc:'Trade stalls. Strong income in Towns, stronger in a Port Town.'},
+    market:   {name:'Market',          cost:160,time:20,slot:'eco',income:7,trade:true,               desc:'Trade stalls. Strong income in Towns and Ports.'},
     plant:    {name:'Factory',         cost:220,time:28,slot:'eco',income:5,manpower:.6,               desc:'Workshops. Adds income and some manpower.'},
     housing:  {name:'Housing',         cost:120,time:18,slot:'eco',manpower:1.5,                       desc:'Barracks blocks and homes. Adds manpower.'},
     pillbox:  {name:'Pillbox',         cost:90, time:15,slot:'fort',                                   desc:'Machine-gun nest that guards the base. Rockets crack it.'},
@@ -277,7 +277,7 @@ const BALANCE={
   // Enemies must shoot the gate down to get in, and only troops inside the walls count toward capture. A downed gate is
   // rebuilt once the base has been quiet for a while. Sizes match the Blender models, in game units: a runs out through
   // the gate, b across it; blocks = buildings inside the walls that troops walk around ([a0,a1,b0,b1]).
-  walls:{padMargin:2.5, padFade:9, padMinH:.95, plotPad:4.6, plotFade:4, types:['hq','fortress','town','airbase'], openR:7, holdOpen:1.2, rebuild:45, rebuildQuiet:10, gateHpLevel:[1,1.35,1.7],
+  walls:{padMargin:2.5, padFade:9, padMinH:.95, plotPad:4.6, plotFade:4, types:['hq','fortress','town','airbase','port'], openR:7, holdOpen:1.2, rebuild:45, rebuildQuiet:10, gateHpLevel:[1,1.35,1.7],
     hq:{half:29.34,front:23.23,back:-23.23,gateHalf:5.29,thick:4.33,inner:2.31,gateHp:3200,keepDoor:-11.57,keepTop:8.65,keepA:-18.27,
       blocks:[[-23.23,-11.76,-9.24,9.24],[-12.6,11.76,-29.4,-22.05],[-17.01,1.68,24.36,29.4],[-23.23,-18.27,-19.32,-8.61],[-23.23,-18.27,8.61,19.32]],silo:[-11.82,16.30]},
     // the Fortress is drawn 3.276x its model across (2.1x base size): every horizontal size here already includes it
@@ -407,11 +407,14 @@ const BALANCE={
       roster:['rifle','mg','at','sniper','flagb','tech','ltank','mtank','htank','spg','how','lheli','heli','vtol','qaa','flak','sam','airship'],naval:[],
       garrisonSeq:['rifle','mg','at','rifle','mg','at'],prod:{every:28,cap:5,seq:['rifle','mg','rifle','at']}},
     fortress:{label:'Fortress',r:40,income:6, mp:.6, garrison:7,garrisonHp:1.5,capMult:.6, value:2.4,slots:{mil:4,eco:1,fort:5},ecoMult:.8, heal:.06, repairs:true,
-      roster:['rifle','mg','at','sniper','flagb','tech','ltank','mtank','htank','spg','how','lheli','heli','vtol','qaa','flak','sam','airship'],naval:['boat','monitor','bmar','lcvp'],
+      roster:['rifle','mg','at','sniper','flagb','tech','ltank','mtank','htank','spg','how','lheli','heli','vtol','qaa','flak','sam','airship'],naval:[],
       garrisonSeq:['rifle','mg','at','rifle','mg','at'],prod:{every:48,cap:4,seq:['rifle','mg','at','ltank']}},
     town:    {label:'Town',    r:18.9,income:15,mp:2.5,garrison:3,garrisonHp:1,  capMult:1.1,value:1.8,slots:{mil:3,eco:4,fort:2},ecoMult:1.4,heal:.035,repairs:false,
-      roster:['rifle','mg','at','sniper','flagb','tech','ltank','qaa','flak'],naval:['boat','bmar'],
+      roster:['rifle','mg','at','sniper','flagb','tech','ltank','qaa','flak'],naval:[],
       garrisonSeq:['rifle','mg','rifle'],prod:{every:35,cap:3,seq:['rifle','rifle','mg']}},
+    port:    {label:'Port',    r:18.9,income:12,mp:1.5, garrison:5,garrisonHp:1.25,capMult:.75,value:2.2,slots:{mil:2,eco:2,fort:4},ecoMult:1.25,heal:.045,repairs:true,
+      roster:['rifle','mg','at','sniper','flagb'],naval:['boat','monitor','bmar','lcvp'],
+      garrisonSeq:['rifle','mg','at','rifle','mg'],prod:{every:38,cap:3,seq:['rifle','mg','at']}},
     airbase: {label:'Airbase', r:17,income:10,mp:1,  garrison:5,garrisonHp:1.25,capMult:.8,value:2.2,slots:{mil:2,eco:1,fort:3},ecoMult:1,  heal:.045,repairs:true,
       roster:['rifle','mg','lheli','heli','vtol','airship','intc','cas','bomb'],naval:[],
       garrisonSeq:['rifle','mg','rifle','at','mg'],prod:{every:45,cap:2,seq:['rifle','mg','rifle']},
@@ -467,7 +470,7 @@ const BALANCE={
   // rebuilt once the base has not been attacked for `quiet` s: one at a time under scaffolding, the most powerful first,
   // taking buildTime[tier] s each (paused if the base comes under attack again). Each turret can be specialised once, for specCost[tier]: ai (anti-infantry),
   // av (anti-vehicle) or aa (anti-air), which changes its gun. The AI specialises once it has aiAt x the cost.
-  turrets:{cap:{town:2,airbase:2,hq:3,fortress:3}, towerTop:1.62, lift:{2:.28,3:1.383,fort2:.384}, rebuild:60, quiet:10, buildTime:[0,10,14,18], specCost:[0,140,200,300], aiAt:3,
+  turrets:{cap:{town:2,airbase:2,hq:3,fortress:3,port:2}, towerTop:1.62, lift:{2:.28,3:1.383,fort2:.384}, rebuild:60, quiet:10, buildTime:[0,10,14,18], specCost:[0,140,200,300], aiAt:3,
     mounts:{hq:{sentry:[[24.20,2.91,16.296,0],[24.20,2.91,-16.296,0],[7.741,2.91,-30.311,1.571],[-12.629,2.91,30.311,-1.571]],
                 siege:[[23.222,6.2,29.333,-0.893],[23.222,6.2,-29.333,0.893],[-23.222,6.6,29.333,4.051],[-23.222,6.6,-29.333,2.232]]},   // (v25.9) on the firebase gun towers
             fortress:{sentry:[[23.663,2.4,-23.663,0.785],[-23.663,2.4,-23.663,2.356],[-23.663,2.4,23.663,3.927],[23.663,2.4,23.663,-0.785]],
@@ -701,7 +704,7 @@ const BALANCE={
   // (27.12, Chris) wall: every post of the base is manned at the start (walled bases are at Garrison Drill III for the Locals: the full wall
   // cap and the strongest gate (no turrets); the gate opens only to them while any of them hold the base); wallUnits: [type, from k, weight]
   // (27.25, Chris) wallFill: share of the posts manned (spread evenly round the walls)
-  locals:{pts:{hq:7, fortress:6, town:4, city:6, airbase:5, farm:3}, grow:2.4, maxUnits:8, wallFill:.4, hp0:.85, hpK:.5, block:50, heal:.02, drill:3,
+  locals:{pts:{hq:7, fortress:6, town:4, city:6, airbase:5, port:5, farm:3}, grow:2.4, maxUnits:8, wallFill:.4, hp0:.85, hpK:.5, block:50, heal:.02, drill:3,
     wallUnits:[['rifle',0,5],['mg',0,3],['at',.25,2]],
     units:[['rifle',4,0,5],['mg',3,.12,3],['at',3,.3,2],['tech',6,.5,2]], bountyBase:30, bountyPt:6, aiK:.5, aiLure:2.2, aiNeed:.8, aiHit:2.2, aiHurt:.5, aiGate:4, tiers:['Scattered','Armed','Entrenched']},
   // ---------------- healing ----------------
@@ -733,7 +736,7 @@ const BALANCE={
   // of distances outside the base's ring tried, nearest first. They block movement: every cell a module touches is closed, and a piece only goes where it stands
   // alone in open ground (margin cells of clear ground all round, no units, plots, roads, rails or runway near), so it never shuts
   // a way through. mods = [half length, half depth] of each module (game units); nestR / nestN / lineN: the shapes
-  forts:{mods:{gab:[.3,.33],blast:[.375,.27],blastB:[.375,.27],blastS:[.375,.27]},per:{hq:3,fortress:4,town:2,airbase:2},dist:[3,34],
+  forts:{mods:{gab:[.3,.33],blast:[.375,.27],blastB:[.375,.27],blastS:[.375,.27]},per:{hq:3,fortress:4,town:2,airbase:2,port:2},dist:[3,34],
     margin:2,clearUnit:3,clearPlot:5,slope:.7,nestR:{gab:1.3,blast:1.45},nestN:{gab:5,blast:5},nestSpan:2.6,lineN:{gab:6,blast:5}},
   // (27.26, Chris) RING FARMS (Keegan's Colony Ring Farm v11, blender/ring_farm on GitHub). Laid on open ground when the map is built:
   // `landmark` farms (one, two on the biggest maps) toward the middle between the armies, `compact` ones out by the towns. Each is a
@@ -758,7 +761,7 @@ const BALANCE={
     duckCover:.4,
     slitCover:.5, halfCover:.85,   // (v25.23) behind a gatehouse window slit / a half-height wall (they crouch) on top of the base's cover   // chance to be hit while ducked behind wall cover (reloading), on top of the base's cover
     // per base type: damage taken (armor), chance to be hit (cover) and range for infantry on the walls; posts = infantry, pits = artillery
-    types:{fortress:{armor:.6,cover:.75,range:1.15}, hq:{armor:.6,cover:.75,range:1.15}, airbase:{armor:.72,cover:.82,range:1.08}, town:{armor:.8,cover:.85,range:1.05}, farm:{armor:.65,cover:.75,range:1.12}},
+    types:{fortress:{armor:.6,cover:.75,range:1.15}, hq:{armor:.6,cover:.75,range:1.15}, airbase:{armor:.72,cover:.82,range:1.08}, town:{armor:.8,cover:.85,range:1.05}, port:{armor:.72,cover:.80,range:1.10}, farm:{armor:.65,cover:.75,range:1.12}},
     airbasePosts:8, townPosts:6,
     // a city's wall-top posts besides its four corner towers (two per face, these faces of the 12-gon; face 0 holds the gate)
     cityWallFaces:[2,4,8,10]},
@@ -1305,7 +1308,7 @@ MAPS.devtest={id:'devtest',name:'Devtest Range',W:860,H:480,   // (v26.90) H 320
   // (26.14) every biome on one range: snow over the west end (HQ, Fortress), temperate in the middle, desert over the Airbase island; a wood in each
   biomes:[{x:-335,z:0,r:125,type:'arctic'},{x:205,z:0,r:120,type:'desert'}],
   forests:[{x:-285,z:-62,r:20},{x:-150,z:-58,r:22},{x:-55,z:40,r:18},{x:35,z:58,r:18},{x:165,z:58,r:18},{x:-135,z:-160,r:24},{x:30,z:-175,r:20},{x:20,z:150,r:22},{x:-175,z:120,r:18}],
-  zones:[['Test HQ','hq',-310,0],['Test Fortress','fortress',-200,-30],['Test Port Fortress','fortress',-120,186,true],['Test Town','town',-10,-35],['Test Port','town',150,62,true],['Test Airbase','airbase',190,-20],['Idle HQ','hq',378,0]],
+  zones:[['Test HQ','hq',-310,0],['Test Fortress','fortress',-200,-30],['Test Dockyard','port',-120,186,true],['Test Town','town',-10,-35],['Test Port','port',150,62,true],['Test Airbase','airbase',190,-20],['Idle HQ','hq',378,0]],
   cities:['Test Town'],bigWalls:['Test Town'],   // (v26.90) Test Town as Crossway: the city with the great wall
   slots:[0,6]};
 for(const p of GEN_PRESETS)MAPS[p.id]=genMap(p);
@@ -1374,14 +1377,24 @@ function coastDist(m,x,z,r,reach){ // metres past the ring to deep water, or Inf
   for(let d=MX.portReachMin;d<=(reach||MX.portReachMax);d+=2)for(let a=0;a<32;a++){const t=a/32*6.2832;
     if(landRaw(m,x+Math.cos(t)*(r+d),z+Math.sin(t)*(r+d))<MX.portWater)return d;}
   return Infinity;}
-const PORT_TYPES=new Set(['fortress','town']);
+const PORT_CONVERT=new Set(['fortress','town']);
+const PORT_TYPES=new Set(['port']);
 function convertMap(m){
   const coastR=t=>t==='hq'?18:t==='fortress'?21:BALANCE.zones[t]?BALANCE.zones[t].r:11;
-  if(m.balanced){ // types are already final: only mark which sites can be Ports
-    m.zones=m.zones.map(z=>[z[0],z[1],z[2],z[3],PORT_TYPES.has(z[1])&&(z[4]==='port'||coastDist(m,z[2],z[3],coastR(z[1]))<Infinity)]);
+  const citySet=new Set(m.cities||[]);
+  if(m.balanced){ // types are already final: convert coastal Fortresses & non-city Towns to standalone Port bases
+    m.zones=m.zones.map(z=>{
+      const isCity=z[1]==='town'&&citySet.has(z[0]);
+      const isPort=z[1]==='port'||(z[4]!=='noport'&&!isCity&&PORT_CONVERT.has(z[1])&&(z[4]==='port'||z[4]===true||coastDist(m,z[2],z[3],coastR(z[1]))<Infinity));
+      return [z[0],isPort?'port':z[1],z[2],z[3],isPort];
+    });
     m.mix=baseMix(m.zones);return;}
-  if(m.fixedTypes){   // hand-placed base types (the tutorial): keep them, only work out which bases touch water
-    m.zones=m.zones.map(z=>[z[0],z[1],z[2],z[3],PORT_TYPES.has(z[1])&&(z[4]===true||coastDist(m,z[2],z[3],coastR(z[1]))<Infinity)]);m.mix=baseMix(m.zones);return;}
+  if(m.fixedTypes){   // hand-placed base types: convert coastal Fortresses & non-city Towns to standalone Port bases
+    m.zones=m.zones.map(z=>{
+      const isCity=z[1]==='town'&&citySet.has(z[0]);
+      const isPort=z[1]==='port'||(z[4]!=='noport'&&!isCity&&PORT_CONVERT.has(z[1])&&(z[4]===true||z[4]==='port'||coastDist(m,z[2],z[3],coastR(z[1]))<Infinity));
+      return [z[0],isPort?'port':z[1],z[2],z[3],isPort];
+    });m.mix=baseMix(m.zones);return;}
   const MX=BALANCE.mapMix,Z=m.zones,slots=new Set(m.slots),diag=Math.hypot(m.W,m.H);
   const old=Z.map(z=>z[1]);
   const coast=Z.map((z,i)=>coastDist(m,z[2],z[3],coastR(slots.has(i)?'hq':'town')));
@@ -1398,26 +1411,23 @@ function convertMap(m){
   const nFort=Math.round(n*MX.fortress);
   for(const i of pick(nFort,(i,out)=>(old[i]==='stronghold'?2:old[i]==='outpost'?1:0)+1.5*spread(i,[...m.slots,...out])))type[i]='fortress';
   for(const i of free)if(!type[i])type[i]='town';
-  // make sure both Fortresses and Towns can be Ports when the map has water: swap a coastal site in if needed
-  // Ports: every map with water gets minPorts of them outside the HQs, including at least one Port Fortress and one Port Town.
-  // A site a little farther from the sea may serve (portFallbackReach); failing that, a coastal site of the other type swaps over.
+  // Ports: every coastal Fortress or non-city Town converts to a standalone Port base; ensure at least minPorts when water exists
   if(!m.noWater){
-    const ports=t=>free.filter(i=>type[i]===t&&coast[i]<Infinity);
+    const countPorts=()=>free.filter(i=>PORT_CONVERT.has(type[i])&&coast[i]<Infinity).length;
     for(const reach of [MX.portFallbackReach,MX.portFallbackReach*1.5]){
-      const far=Z.map((z,i)=>coast[i]<Infinity||slots.has(i)?Infinity:coastDist(m,z[2],z[3],coastR(type[i]),reach));
-      const near=(t)=>free.filter(i=>type[i]===t&&coast[i]===Infinity&&far[i]<Infinity).sort((a,b)=>far[a]-far[b])[0];
-      for(const t of ['town','fortress']){while(ports('town').length+ports('fortress').length<MX.minPorts){const f=near(t);if(f==null)break;coast[f]=far[f];}}
-      for(const want of ['fortress','town'])if(!ports(want).length){const f=near(want);if(f!=null)coast[f]=far[f];}
+      if(countPorts()>=MX.minPorts)break;
+      const far=Z.map((z,i)=>coast[i]<Infinity||slots.has(i)||!PORT_CONVERT.has(type[i])?Infinity:coastDist(m,z[2],z[3],coastR(type[i]),reach));
+      const cand=free.filter(i=>PORT_CONVERT.has(type[i])&&coast[i]===Infinity&&far[i]<Infinity).sort((a,b)=>far[a]-far[b]);
+      for(const i of cand){if(countPorts()>=MX.minPorts)break;coast[i]=far[i];}
     }
-    for(const [want,other] of [['fortress','town'],['town','fortress']]){if(ports(want).length)continue;
-      const c=ports(other);if(c.length>1){const d=free.find(i=>type[i]===want&&coast[i]===Infinity);if(d!=null){type[c[0]]=want;type[d]=other;}}}
+    for(const i of free)if(PORT_CONVERT.has(type[i])&&coast[i]<Infinity)type[i]='port';
   }
-  m.zones=Z.map((z,i)=>[z[0],type[i],z[2],z[3],coast[i]<Infinity]);
+  m.zones=Z.map((z,i)=>[z[0],type[i],z[2],z[3],type[i]==='port']);
   m.mix=baseMix(m.zones);
 }
 // counts of each base type on a map (used by the setup screen and the campaign)
 function baseMix(zones){const c={hq:0,fortress:0,town:0,airbase:0,port:0};
-  for(const z of zones){c[z[1]]++;if(z[4]&&PORT_TYPES.has(z[1]))c.port++;}return c;}
+  for(const z of zones){c[z[1]]=(c[z[1]]||0)+1;}return c;}
 // the skirmish list now offers only the sector maps; the older maps stay for the campaign (hidden from the list)
 for(const m of Object.values(MAPS))m.hidden=true;
 // ---------- sector maps ----------
@@ -1429,7 +1439,7 @@ for(const m of Object.values(MAPS))m.hidden=true;
 // symmetry: mirrored (two armies) or rotated (four, six) copies of one home sector and its neighbours.
 function sectorMap(o){
   const zones=[],sectors=[];
-  for(const s of o.sectors){const ids=[];for(const z of s.zones){ids.push(zones.length);zones.push([z[0],z[1],Math.round(z[2]),Math.round(z[3])].concat(z[4]==='port'?['port']:[]));}   // 'port': a Port even when the sea is a little out of reach
+  for(const s of o.sectors){const ids=[];for(const z of s.zones){ids.push(zones.length);zones.push([z[0],z[1],Math.round(z[2]),Math.round(z[3])].concat(z[4]==='port'||z[4]==='noport'?[z[4]]:[]));}   // 'port': a Port even when the sea is a little out of reach; 'noport': keep Fortress/Town as-is on an island
     sectors.push({name:s.name,diff:s.diff||1,zones:ids,home:!!s.home});}
   const slots=zones.map((z,i)=>z[1]==='hq'?i:-1).filter(i=>i>=0);
   return Object.assign({ns:[2.4,2.4],necks:[],carves:[],ridges:[],forests:[],biomes:[],palette:'earth'},o,
@@ -1449,25 +1459,25 @@ const SECTOR_MAPS=[];
 // city) and Midvale Keep stand on the island mid-strait; Frostridge's fortress and Saltbay Field sit on islets. Six high bridges
 // cross the strait. A ridge on each bank leaves three passes (north, centre, south). Mirrored west / east.
 SECTOR_MAPS.push((()=>{
-  const W={name:'Westmarch',home:true,zones:[['Westmarch','hq',-375,0],['Aldwick','town',-388,-168],['Fort Halden','fortress',-238,22],['Westfield','airbase',-330,165]]};
+  const W={name:'Westmarch',home:true,zones:[['Westmarch','hq',-344,0],['Aldwick','town',-358,-155],['Fort Halden','fortress',-238,22],['Westfield','airbase',-315,154]]};
   const E={name:'Eastmarch',home:true,zones:W.zones.map(z=>[{Westmarch:'Eastmarch',Aldwick:'Brennock','Fort Halden':'Fort Corvan',Westfield:'Eastfield'}[z[0]],z[1],-z[2],z[3]])};
-  const blobs=[{x:0,z:0,rx:470,rz:300},{x:-300,z:0,rx:180,rz:290}];
-  const ridges=[{a:[-178,-182],b:[-162,-48],w:15,h:10},{a:[-162,62],b:[-180,190],w:15,h:10},{a:[-298,-62],b:[-332,-118],w:14,h:9},{a:[-332,-118],b:[-338,-198],w:14,h:9},{a:[-292,96],b:[-242,124],w:13,h:8}];
-  const spans=[{a:[-22,-206],b:[-104,-206]},{a:[-50,-8],b:[-122,-8]},{a:[-34,262],b:[-114,262]}];
-  return sectorMap({id:'twinvalleys',name:'Twin Valleys',W:960,H:640,palette:'earth',
-    desc:'Two armies, five sectors. Home valleys face each other across the Midvale Strait; the city of Midvale holds its island, six high bridges cross the water and three mountain passes guard each bank.',
+  const blobs=[{x:0,z:0,rx:398,rz:244},{x:-260,z:0,rx:136,rz:226},{x:-156,z:-184,rx:60,rz:48},{x:-156,z:192,rx:60,rz:48}];
+  const ridges=[{a:[-178,-182],b:[-162,-48],w:15,h:10},{a:[-162,62],b:[-180,190],w:15,h:10},{a:[-290,-62],b:[-320,-118],w:14,h:9},{a:[-320,-118],b:[-322,-190],w:14,h:9},{a:[-292,96],b:[-242,124],w:13,h:8}];
+  const spans=[{a:[-52,-202],b:[-118,-202]},{a:[-52,-8],b:[-122,-8]},{a:[-52,212],b:[-118,212]}];
+  return sectorMap({id:'twinvalleys',name:'Twin Valleys',W:960,H:640,palette:'earth',seaMargin:42,
+    desc:'Two armies, five sectors. Home valleys face each other across the Midvale Strait; Midvale Keep holds its central island, six high bridges cross the water and three mountain passes guard each bank.',
     blobs:blobs.concat(blobs.map(mirX).filter(b=>b.x!==0)),
-    carves:[{x:0,z:-238,r:88},{x:0,z:244,r:95},{x:-462,z:-198,r:52},{x:462,z:-198,r:52}],
-    channels:[{a:[0,-340],b:[0,-240],w:34},{a:[0,-150],b:[0,150],w:100},{a:[0,240],b:[0,340],w:52}],
-    isles:[{x:0,z:-232,rx:44,rz:36},{x:0,z:-6,rx:66,rz:120},{x:0,z:240,rx:56,rz:40}],
+    carves:[{x:0,z:-212,r:100},{x:0,z:204,r:100},{x:-412,z:-182,r:48},{x:412,z:-182,r:48}],
+    channels:[{a:[0,-340],b:[0,-212],w:48},{a:[0,-150],b:[0,150],w:100},{a:[0,204],b:[0,340],w:52}],
+    isles:[{x:0,z:-212,rx:63,rz:58},{x:0,z:-16,rx:64,rz:64},{x:0,z:204,rx:63,rz:58}],
     spans:spans.concat(spans.map(n=>({a:[-n.a[0],n.a[1]],b:[-n.b[0],n.b[1]]}))),
-    ridges:ridges.concat(ridges.map(mirR)),cities:['Midvale'],railWater:8,navy:14,
+    ridges:ridges.concat(ridges.map(mirR)),cities:[],railWater:8,navy:14,
     biomes:[{x:0,z:-330,r:250,type:'arctic'},{x:0,z:310,r:230,type:'desert'}],
-    forests:[{x:-300,z:-230,r:45},{x:300,z:-230,r:45},{x:-205,z:-110,r:34},{x:205,z:-110,r:34},{x:-205,z:120,r:34},{x:205,z:120,r:34},{x:-430,z:90,r:34},{x:430,z:90,r:34}],
+    forests:[{x:-280,z:-200,r:38},{x:280,z:-200,r:38},{x:-205,z:-110,r:34},{x:205,z:-110,r:34},{x:-205,z:120,r:34},{x:205,z:120,r:34},{x:-380,z:85,r:30},{x:380,z:85,r:30}],
     sectors:[W,E,
-      {name:'Frostridge',diff:1.35,zones:[['Frostridge','fortress',0,-232],['Coldwater','town',-118,-248],['Highmere','town',118,-248]]},
-      {name:'Midvale',diff:1.5,zones:[['Midvale Keep','fortress',0,-74],['Midvale','town',0,42,'port']]},
-      {name:'Saltbay',diff:1.2,zones:[['Saltbay Field','airbase',0,236],['Dunmore','town',-122,224],['Sandhaven','town',122,224]]}]});
+      {name:'Frostridge',diff:1.35,zones:[['Frostridge','fortress',0,-212,'noport']]},
+      {name:'Midvale',diff:1.5,zones:[['Midvale Keep','fortress',0,-16,'noport']]},
+      {name:'Saltbay',diff:1.2,zones:[['Saltbay','fortress',0,204,'noport']]}]});
 })());
 // Four Crowns (4 armies): a round island. The ring lake round the Crown Heart opens to the sea through four channels, one down the
 // middle of each coast sector; each channel is crossed by a high bridge between that coast's port town and fortress, and four
@@ -1740,7 +1750,7 @@ function edStruct(d){const nx=Math.round(d.W/CELL)+1,nz=Math.round(d.H/CELL)+1,H
   for(let K=0;K<h.length;K++)if(best[K]<1e9)h[K]=tgt[K];
   return {hgt:h,overs,tuns,keep};}
 function edMapDef(d,id){
-  const zones=(d.zones||[]).map((z,i)=>[z.name||('Base '+(i+1)),z.type,Math.round(z.x),Math.round(z.z),!!z.port&&z.type!=='airbase']);
+  const zones=(d.zones||[]).map((z,i)=>{const isPort=z.type==='port'||(!!z.port&&(z.type==='fortress'||(z.type==='town'&&!z.city)));return [z.name||('Base '+(i+1)),isPort?'port':z.type,Math.round(z.x),Math.round(z.z),isPort];});
   const slots=zones.map((z,i)=>z[1]==='hq'?i:-1).filter(i=>i>=0),biomes=[];
   if(d.bio){let has1=false,has2=false;for(let k=0;k<d.bio.length;k++){if(d.bio[k]===1)has1=true;else if(d.bio[k]===2)has2=true;}
     if(has1)biomes.push({type:'desert',x:0,z:0,r:1,ed:1});if(has2)biomes.push({type:'arctic',x:0,z:0,r:1,ed:1});}
@@ -1766,7 +1776,7 @@ function buildMap(seed){
   const n1=makeNoise(seed),n2=makeNoise(seed+7),n3=makeNoise(seed+13);
   const VW=GW+1,VH=GH+1,hv=new Float32Array(VW*VH);
   const ZONES_DEF=MAP.zonesFinal,BLOBS=MAP.blobs,CARVES=MAP.carves,RIDGES=MAP.ridges,NECKS=MAP.necks,SX=MAP.ns[0],SZ=MAP.ns[1],CHANNELS=MAP.channels||[],SPANS=MAP.spans||[],ISLES=MAP.isles||[];
-  const baseOuterR=t=>t==='hq'?46:t==='fortress'?41:t==='airbase'?50:ZTYPES[t].r+(t==='town'?3.5:0);
+  const baseOuterR=t=>t==='hq'?46:t==='fortress'?41:t==='airbase'?50:t==='port'?22.4:ZTYPES[t].r+(t==='town'?3.5:0);
   const ISLES_EFF=ISLES.map(b=>{let rx=b.rx,rz=b.rz;for(const z of ZONES_DEF)if((z[1]==='hq'||z[1]==='fortress')&&Math.hypot(z[2]-b.x,z[3]-b.z)<Math.max(b.rx,b.rz)){const need=baseOuterR(z[1])+22;rx=Math.max(rx,need);rz=Math.max(rz,need);}return rx===b.rx&&rz===b.rz?b:{x:b.x,z:b.z,rx,rz};});
   const zblobs=ZONES_DEF.map(z=>({x:z[2],z:z[3],rx:baseOuterR(z[1])+7,rz:baseOuterR(z[1])+7}));
   const RIB=RIDGES.map(r=>[Math.min(r.a[0],r.b[0])-r.w,Math.max(r.a[0],r.b[0])+r.w,Math.min(r.a[1],r.b[1])-r.w,Math.max(r.a[1],r.b[1])+r.w]);   // (v26.71) each ridge's box
@@ -1786,6 +1796,7 @@ function buildMap(seed){
     for(const NECK of NECKS){const nv=1-segDist(x,z,NECK.a[0],NECK.a[1],NECK.b[0],NECK.b[1])/NECK.w; if(nv*0.5>L)L=nv*0.5;}
     const ex=Math.min(x-X0,X0+WORLD_W-x,z-Z0,Z0+WORLD_H-z);
     if(MAP.borderTaper){const bt=MAP.borderTaper+(fbm(n1,x*.015+11,z*.015-7)-.5)*22;if(ex<bt)L-=smooth(bt,6,ex)*1.25;}
+    else if(MAP.seaMargin){const bt=MAP.seaMargin+(fbm(n1,x*.015+11,z*.015-7)-.5)*14;if(ex<bt)L-=smooth(bt,6,ex)*1.25;}
     else L-=Math.max(0,(8-ex)/8);
     return L;
   }
@@ -1940,12 +1951,12 @@ function buildMap(seed){
   const coves=[];
   if(!MAP.noWater){const hvAt=(x,z)=>{const i=Math.max(0,Math.min(GW,Math.round((x-X0)/CELL))),j=Math.max(0,Math.min(GH,Math.round((z-Z0)/CELL)));return hv[j*VW+i];};
     const skip=(typeof COVE_SKIP!=='undefined'&&COVE_SKIP[MAP.id])||[];
-    ZONES_DEF.forEach((zd,zi)=>{if(!zd[4]||zd[1]==='airbase'||skip.includes(zi))return;
+    ZONES_DEF.forEach((zd,zi)=>{if(zd[1]!=='port'||skip.includes(zi))return;
       const r=ZTYPES[zd[1]].r,cx=zd[2],cz=zd[3];let best=null;
       for(let k=0;k<48;k++){const a=k/48*6.2832;for(let d=r+8;d<r+48;d+=2){if(hvAt(cx+Math.cos(a)*d,cz+Math.sin(a)*d)<-.9){if(!best||d<best.d)best={a,d};break;}}}
       if(!best)return;
       // the bay bites into the land beside the base: try straight out to sea and a little to either side, keep the one that cuts most land
-      const ux=Math.cos(best.a),uz=Math.sin(best.a),isPT=zd[1]==='town';let R=isPT?9.0:10.5,ax=0,az=0,bx=0,bz=0,land=-1e9;
+      const ux=Math.cos(best.a),uz=Math.sin(best.a),isPT=true;let R=9.0,ax=0,az=0,bx=0,bz=0,land=-1e9;
       if(isPT){const hx=cx-3.5*ux+6.5*uz,hz=cz-3.5*uz-6.5*ux;let d=0;while(d<64&&hvAt(hx+ux*d,hz+uz*d)>-.9)d+=2;
         if(d<64){land=1;ax=hx;az=hz;bx=hx+ux*Math.max(d+8,42);bz=hz+uz*Math.max(d+8,42);}}
       // fallback inlet for fortresses / HQs (or if compound cove wasn't matched)
@@ -2321,8 +2332,11 @@ function createGame(opts){
     if(w==='mac')return CRB.mac*Math.sqrt(Math.max(1,p.splash/CRB.macPer));
     return 0;}
   // the deck height of a high bridge at (x,z), or null off every deck: level over the water, ramping down to the ground at each end
-  function deckY(x,z){for(const D of DECKS){const t=(x-D.ax)*D.ux+(z-D.az)*D.uz;if(t<D.r0||t>D.r1)continue;if(Math.abs((x-D.ax)*D.nx+(z-D.az)*D.nz)>D.hw)continue;
-      return t<D.s0?D.H-(D.H-D.g0)*(D.s0-t)/(D.s0-D.r0):t>D.s1?D.H-(D.H-D.g1)*(t-D.s1)/(D.r1-D.s1):D.H;}return null;}
+  function deckY(x,z){for(const D of DECKS){let t=(x-D.ax)*D.ux+(z-D.az)*D.uz;if(t<D.r0-1e-3||t>D.r1+1e-3)continue;if(Math.abs((x-D.ax)*D.nx+(z-D.az)*D.nz)>D.hw+1e-3)continue;
+      t=Math.max(D.r0,Math.min(D.r1,t));
+      if(t<D.s0){const u=(t-D.r0)/Math.max(.01,D.s0-D.r0);return D.g0+(D.H-D.g0)*u*u*(3-2*u);}
+      if(t>D.s1){const u=(D.r1-t)/Math.max(.01,D.r1-D.s1);return D.g1+(D.H-D.g1)*u*u*(3-2*u);}
+      return D.H;}return null;}
   function cellOf(x,z){const i=Math.floor((x-X0)/CELL),j=Math.floor((z-Z0)/CELL);if(i<0||j<0||i>=GW||j>=GH)return -1;return j*GW+i;}
   function passable(x,z,grid){const c=cellOf(x,z);return c>=0&&(grid||pass)[c]===1;}
   // ---- vehicle terrain limits: each vehicle class reads its own grid, the army's grid minus cells too steep for it (and, for tanks,
@@ -2511,7 +2525,7 @@ function createGame(opts){
   // a city's worth and yield vs a plain town's (BALANCE.cities)
   function zoneMult(z){if(z.type!=='town')return 1;const CB=BALANCE.cities;return z.city?CB.cityMult*CB.townMult:CB.townMult;}
   function zoneValue(z){if(z.farm)return z.farm.dead?.2:RFM[z.farm.size].value;return ZTYPES[z.type].value*(z.type==='town'&&z.city?BALANCE.cities.cityMult:1);}
-  function wallOf(z){if(z.portWall)return z.portWall;if(z.port&&z.cove&&z.type==='town'&&!z.city)return BALANCE.walls.port;return z.type==='town'&&!z.city?BALANCE.walls.townSmall:z.bigWall?BALANCE.walls.townBig:BALANCE.walls[z.type];}
+  function wallOf(z){if(z.portWall)return z.portWall;if(z.type==='port')return BALANCE.walls.port;return z.type==='town'&&!z.city?BALANCE.walls.townSmall:z.bigWall?BALANCE.walls.townBig:BALANCE.walls[z.type];}
   function hostile(a,b){if(a===b||a==null||b==null)return false;return F[a].team!==F[b].team;}
   function allied(a,b){if(a==null||b==null)return false;return F[a].team===F[b].team;}
 
@@ -2522,7 +2536,7 @@ function createGame(opts){
   // ---- zones ----
   zonesFinal.forEach((d,i)=>{
     const t=ZTYPES[d[1]];
-    G.zones.push({id:i,name:d[0],type:d[1],x:d[2],z:d[3],r:t.r,owner:null,cap:{f:null,p:0},coastal:!!d[4],port:false,garN:0,garHp:0,
+    G.zones.push({id:i,name:d[0],type:d[1],x:d[2],z:d[3],r:t.r,owner:null,cap:{f:null,p:0},coastal:d[1]==='port'||!!d[4],port:d[1]==='port',garN:0,garHp:0,
       counts:new Array(NF).fill(0),contested:false,prodT:t.prod.every*(ST.zoneProdMin+rnd()*ST.zoneProdSpread),prodI:0,prodState:'idle',capturedT:-999,threatT:-999,y:heightAt(d[2],d[3])});
     if(d[1]==='farm'){const z=G.zones[i],q=d[5];z.farm={size:q.size,bio:q.bio,dead:false,hubU:null,rb:null,gateOpen:0,gateHold:-1e9,cells:null,gateCells:[]};z.r=RFM[q.size].r;z.gate=q.rot;}
   });
@@ -2684,7 +2698,7 @@ function createGame(opts){
         const q=addStreet(z,Math.atan2(c.uz*dir,c.ux*dir),dir>0?len:len*.6,3,(x,zz)=>Math.abs(heightAt(x,zz)-1.4)*1.2,[sx,sz]);
         if(q){q.quay=true;lineStreet(q,out,{start:3,tag:'quay',sides:[sd*dir]});}}}}
   function layout(z,n){
-    const out=[],T=z.type;let wa=(z.coastal&&PORT_TYPES.has(T))?(z.cove?Math.atan2(z.cove.uz,z.cove.ux):waterDir(z)):null;
+    const out=[],T=z.type;let wa=(T==='port')?(z.cove?Math.atan2(z.cove.uz,z.cove.ux):waterDir(z)):null;
     z.gate=0;
     if(T==='airbase'){
       const A=z.air;z.gate=Math.atan2(A.nz,A.nx);
@@ -2697,21 +2711,19 @@ function createGame(opts){
       // one gate and a short approach road; bastions hug the walls, the rest sit just outside on level ground
       z.gate=pickGate(z,[0],18,wa!=null?g=>-angD(g,wa)*.15:null);
       const s=addStreet(z,z.gate,20,3);if(s)lineStreet(s,out,{start:2});
-      if(z.cove)coveQuays(z,out,16);
-      else if(wa!=null){const q=addStreet(z,wa+.9,16,3,null,[z.x+Math.cos(wa)*(z.r+3),z.z+Math.sin(wa)*(z.r+3)]);if(q)lineStreet(q,out,{tag:'quay'});}
       ringSpots(z,out,[z.r+5,z.r+9.5,z.r+14],11,'ring',a=>angD(a,z.gate)<.38);
-    }else if(T==='town'&&!z.city&&z.cove&&z.coastal){
-      const cu=z.cove.ux,czu=z.cove.uz,PW=BALANCE.walls.port,seaA=Math.atan2(czu,cu);
+    }else if(T==='port'){
+      const cu=z.cove?z.cove.ux:(wa!=null?Math.cos(wa):1),czu=z.cove?z.cove.uz:(wa!=null?Math.sin(wa):0),PW=BALANCE.walls.port,seaA=Math.atan2(czu,cu);
       z.gate=Math.atan2(-czu,-cu);
       let sSum=0,sCnt=0;
       // (Andrew: the sea-gate at the end of the quay, the walls round to the shoreline) the shore across the whole width, up to 110 m out
       const pHL=PW.halfL||PW.half,pHR=PW.halfR||PW.half;
       for(let b=-pHL+3;b<=pHR-3;b+=4){if(Math.abs(b-PW.coveB)<PW.coveR+4)continue;for(let a=10;a>=-110;a-=1){const wp=wallWorld(z,a,b);if(heightAt(wp.x,wp.z)<.05){if(a<-16){sSum+=a;sCnt++;}break;}}}
-      const coveL0=Math.hypot(z.cove.bx-z.cove.ax,z.cove.bz-z.cove.az);
+      const coveL0=z.cove?Math.hypot(z.cove.bx-z.cove.ax,z.cove.bz-z.cove.az):42;
       const portBack=sCnt?Math.round(Math.max(-100,Math.min(-32,(sSum/sCnt)-1))):-38;
       z.portWall=Object.assign({},PW,{back:portBack,towers:[[PW.front,(PW.gateB||0)-4.6,0,-1,1],[PW.front,(PW.gateB||0)+4.6,0,1,1],[portBack+1,-pHL+1,1,1,1],[PW.front-1,-pHL+1,-1,1,1],[PW.front-1,pHR-1,-1,-1,1]]});
       const minOut=Math.max(coveL0,-portBack+18);
-      z.cove.bx=z.x-PW.coveHead*cu+PW.coveB*czu+cu*minOut;z.cove.bz=z.z-PW.coveHead*czu-PW.coveB*cu+czu*minOut;
+      if(z.cove){z.cove.bx=z.x-PW.coveHead*cu+PW.coveB*czu+cu*minOut;z.cove.bz=z.z-PW.coveHead*czu-PW.coveB*cu+czu*minOut;}
       out.push({x:z.x-9.5*cu+PW.coveB*czu,z:z.z-9.5*czu-PW.coveB*cu,ang:seaA,tag:'quay',portSy:true,water:{x:z.x+4.0*cu+PW.coveB*czu,z:z.z+4.0*czu-PW.coveB*cu}});
       const gw0=wallWorld(z,PW.front+PW.thick+.5,PW.gateB||0),gw1=wallWorld(z,8,PW.gateB||0);   // (27.25) the street out of the moved gate
       const s=addStreet(z,z.gate,34,3.4,null,[gw0.x,gw0.z]);
@@ -2738,7 +2750,6 @@ function createGame(opts){
   for(const z of G.zones){
     if(z.farm){z.plots=[];z.spots=[];z.budget=0;z.slots={mil:0,eco:0,fort:0};continue;}   // (27.26) a ring farm: nothing to build
     const ZT=ZTYPES[z.type],want=Object.assign({},ZT.slots);
-    if(z.coastal&&z.type==='fortress')want.fort+=PORT.fortressFortSlots;   // Port Fortress: coastal defences
     const n=want.mil+want.eco+want.fort;
     z.plots=[];z.budget=n;
     for(const c of layout(z,n)){if(z.plots.length>=n)break;if(!c.portSy&&!padFits(c.x,c.z,z,c.ang))continue;
@@ -2754,8 +2765,8 @@ function createGame(opts){
     let left=have;for(const k of kinds){share[k]=Math.floor(want[k]*have/n);left-=share[k];}
     for(const k of kinds.slice().sort((a,b)=>(want[b]*have/n-share[b])-(want[a]*have/n-share[a])))if(left>0){share[k]++;left--;}
     const free=z.plots.slice(),dc=p=>Math.hypot(p.x-z.x,p.z-z.z),take=p=>free.splice(free.indexOf(p),1);
-    z.port=PORT_TYPES.has(z.type)&&z.coastal&&z.plots.some(pl=>pl.water);
-    if(z.port&&share.mil>0){const w=free.filter(p=>p.water).sort((a,b)=>Math.hypot(a.water.x-a.x,a.water.z-a.z)-Math.hypot(b.water.x-b.x,b.water.z-b.z))[0];w.kind='mil';take(w);share.mil--;}
+    z.port=z.type==='port';
+    if(z.port&&share.mil>0){const w=free.filter(p=>p.water).sort((a,b)=>Math.hypot(a.water.x-a.x,a.water.z-a.z)-Math.hypot(b.water.x-b.x,b.water.z-b.z))[0];if(w){w.kind='mil';take(w);share.mil--;}}
     const maxD=Math.max(1,...free.map(dc)),chosen=[];
     for(let k=0;k<share.fort;k++){let best=null,bs=-1e9;
       for(const p of free){const a=Math.atan2(p.z-z.z,p.x-z.x);let sep=TAU;for(const q of chosen)sep=Math.min(sep,angD(a,Math.atan2(q.z-z.z,q.x-z.x)));
@@ -3092,8 +3103,8 @@ function createGame(opts){
     const D=FACILITIES[type];if(!z||z.farm||!D)return false;
     if(D.only&&!D.only.includes(z.type))return false;
     if(D.not&&D.not.includes(z.type))return false;
-    if(D.port&&!z.port)return false;
-    if(z.port&&z.type==='town'&&D.slot==='mil'&&type!=='barracks'&&type!=='dockyard')return false;
+    if(D.port&&z.type!=='port')return false;
+    if(z.type==='port'&&D.slot==='mil'&&type!=='barracks'&&type!=='dockyard')return false;
     return true;
   }
   function facCapAt(z,type){
@@ -3127,7 +3138,7 @@ function createGame(opts){
       {a:14.2,b:-31.0,angOff:0,type:'barracks'},
       {a:14.2,b:31.0,angOff:0,type:'helipad'},
     ];
-    if(z.portWall)return [
+    if(z.portWall||z.type==='port')return [
       {a:10.5,b:28.5,angOff:0,type:'barracks'},
     ];
     if(z.type==='town'&&W.mega)return [
@@ -4397,16 +4408,15 @@ function createGame(opts){
 
   // ---- base rosters ----
   function rosterOf(z){const ZT=ZTYPES[z.type];
-    const base=(z.port&&z.type==='town')?ZT.roster.filter(t=>!['tech','ltank','qaa','flak'].includes(t)):ZT.roster;
-    return z.port?base.concat(ZT.naval):base;}
+    return z.type==='port'?ZT.roster.concat(ZT.naval):ZT.roster;}
   function canField(z,t){return rosterOf(z).includes(t);}
   // the buildings that train a unit; a base can only recruit it once it has one of them (riflemen, machine gunners and rovers need none)
   function facsFor(t){if(BALANCE.drill.militia.includes(t)||UTYPES[t].builder)return [];
     return Object.keys(FACILITIES).filter(k=>k!=='hangar'&&FACILITIES[k].prod&&(FACILITIES[k].prod.seq.includes(t)||(FACILITIES[k].manual||[]).includes(t)));}
   function dockyardOf(z){return z.plots.find(p=>p.fac&&p.fac.type==='dockyard'&&p.fac.state==='ready'&&p.water)||null;}
-  // where a unit can be fielded, for tooltips ("Fortress, HQ" / "Port Town, Port Fortress")
+  // where a unit can be fielded, for tooltips ("Fortress, HQ" / "Port")
   function whereFielded(t){const out=[];
-    for(const [k,ZT] of Object.entries(ZTYPES)){if(ZT.roster.includes(t))out.push(ZT.label);else if(ZT.naval.includes(t))out.push('Port '+ZT.label);}
+    for(const [k,ZT] of Object.entries(ZTYPES)){if(ZT.roster.includes(t)||ZT.naval.includes(t))out.push(ZT.label);}
     return out.join(', ');}
   // ---- orders ----
   function releaseUnit(u){u.garrison=null;u.group=null;}
@@ -5660,7 +5670,7 @@ function createGame(opts){
     if(!d.plane){u.vx=0;u.vz=0;}   // velocity is what this tick's movement makes it
     if(u.emerge){emergeTick(u,dt);return;}
     if(u.man&&manTick(u,dt))return;
-    const posted=!!(u.man&&u.man.ph==='post')||u.inBld!=null,fzK=fortRangeK(u),rng=d.range*(u.inBld!=null?GBR.range:posted&&u.man.k==='wall'?manBonus(u).range:posted&&u.man.k==='pit'?WB.pitRange:1)*fzK;
+    const posted=!!(u.man&&u.man.ph==='post')||u.inBld!=null,fzK=fortRangeK(u),mb=manBonus(u),rng=d.range*(u.inBld!=null?GBR.range:posted&&u.man.k==='wall'?(mb?mb.range:1):posted&&u.man.k==='pit'?WB.pitRange:1)*fzK;
     if(d.plane){updatePlane(u,dt);return;}
     if(u.deck){deckTick(u,dt);return;}
     if(d.builder){updateRover(u,dt);return;}
@@ -6315,7 +6325,7 @@ function createGame(opts){
   // ---- economy ----
   // what one base earns per economy divisor: its type's income (Port Towns trade more) plus its economic buildings
   function zoneYield(z){if(z.farm){const Q=RFM[z.farm.size];return z.farm.dead?{income:0,mp:0}:{income:Q.income,mp:Q.mp};}   // (27.26) a ring farm: its size's yield while it stands
-    const ZT=ZTYPES[z.type],trade=z.port&&z.type==='town'?BALANCE.port.tradeMult:1;
+    const ZT=ZTYPES[z.type],trade=z.type==='port'?BALANCE.port.tradeMult:1;
     const zm=zoneMult(z);let income=ZT.income*trade*zm,mp=ZT.mp*zm;   // a city pays cityMult x a plain town
     for(const p of z.plots){const f=p.fac;if(!f||f.state!=='ready'||f.downT>G.time)continue;const D=FACILITIES[f.type];
       if(D.income)income+=D.income*f.level*ZT.ecoMult*(D.trade?trade:1);if(D.manpower)mp+=D.manpower*f.level*ZT.ecoMult;}
@@ -6347,7 +6357,7 @@ function createGame(opts){
     const fac=F[f],def=UTYPES[type],z=G.zones[zid];
     if(!z||z.owner!==f)return 'Pick a base you own to deploy from.';
     if(G.rush&&!rushSupply(z))return `Rush: the defenders deploy only at the front (sector ${rushActive()?rushActive().name:''}) or their HQ.`;
-    if(!canField(z,type)){const hasSy=z.type==='town'&&z.plots&&z.plots.some(p=>p.fac&&p.fac.type==='dockyard'),lab=hasSy?'Dockyard':(z.port?'Port ':'')+ZTYPES[z.type].label;
+    if(!canField(z,type)){const lab=ZTYPES[z.type].label;
       return `${z.name} is a ${lab}: it can't field ${def.name}s. Available at: ${whereFielded(type)}.`;}
     if(z.contested)return `${z.name} is under attack. Deploy elsewhere.`;
     {const need=facsFor(type);if(need.length&&!need.some(k=>hasFac(z,k)))return `Needs a finished ${need.map(k=>FACILITIES[k].name).join(' or ')} at ${z.name}.`;}
@@ -6374,7 +6384,9 @@ function createGame(opts){
   // Fortress: ground units leave the keep's vehicle bay and cross the courtyard out of the gate; aircraft rise out of the blast door in the
   // landing pad. HQ: the keep's great door. Other bases: a lift hatch by the centre. Boats still launch from the Dockyard.
   function fortW(z,lx,lz){const k=FORT_LAYOUT.k;return wallWorld(z,lx*k,lz*k);}
-  function hatchSpot0(z){const a=(z.gate||0),d=z.type==='hq'?z.r*.55:Math.max(3.4,z.r*.6);   // by the centre, toward the gate (a town's bell tower stands in the middle)
+  function hatchSpot0(z){
+    if(z.wall&&z.wall.port)return Object.assign(wallWorld(z,8,(z.wall.gateB||42)-8),{a:z.gate||0});
+    const a=(z.gate||0),d=z.type==='hq'?z.r*.55:Math.max(3.4,z.r*.6);   // by the centre, toward the gate (a town's bell tower stands in the middle)
     if(z.type==='hq'){const b=a+1.1;return {x:z.x+Math.cos(b)*d,z:z.z+Math.sin(b)*d,a:b};}
     return {x:z.x+Math.cos(a)*d,z:z.z+Math.sin(a)*d,a};}
   // (v26.27) the deploy hatch sits on clear, open ground: the first spot near its usual place with room all round (no walls, city
@@ -6382,8 +6394,9 @@ function createGame(opts){
   function hatchSpot(z){if(z.hatch)return z.hatch;const h0=hatchSpot0(z);if(!G.zones.every(o=>o.gate!=null||o.type==='fortress'))return h0;
     const clear=(x,zz)=>{if(!passable(x,zz)||heightAt(x,zz)<.7)return false;for(let b=0;b<TAU;b+=.785){const px=x+Math.cos(b)*2.6,pz=zz+Math.sin(b)*2.6;if(!passable(px,pz)||heightAt(px,pz)<.7)return false;}
       if(wallCell){for(let b=0;b<TAU;b+=.524)for(const rr of [1.4,2.8,3.6]){const c=cellOf(x+Math.cos(b)*rr,zz+Math.sin(b)*rr);if(c>=0&&wallCell[c])return false;}}if(inCorr(x,zz,3))return false;if(G.city&&G.city.some(c=>Math.hypot(c.x-x,c.z-zz)<c.br*1.5+4.2))return false;if(map.props&&propsAt(x,zz,2.8).length)return false;return true;};
+    const maxR=(z.wall&&z.wall.port)?55:z.r+2;
     let best=h0;for(let ring=0;ring<6;ring++){let found=null;const n=ring?ring*8:1;
-      for(let k=0;k<n&&!found;k++){const a=h0.a+k/n*TAU,x=h0.x+Math.cos(a)*ring*2.2,zz=h0.z+Math.sin(a)*ring*2.2;if(Math.hypot(x-z.x,zz-z.z)>z.r+2)continue;if(clear(x,zz))found={x,z:zz,a:h0.a};}
+      for(let k=0;k<n&&!found;k++){const a=h0.a+k/n*TAU,x=h0.x+Math.cos(a)*ring*2.2,zz=h0.z+Math.sin(a)*ring*2.2;if(Math.hypot(x-z.x,zz-z.z)>maxR)continue;if(clear(x,zz))found={x,z:zz,a:h0.a};}
       if(found){best=found;break;}}
     if(G.time>0)z.hatch=best;return best;}   // cached once the battle runs (the walls, city and props all exist by then)
   function nearHatch(x,zz,r){for(const z of G.zones){if(z.type==='fortress')continue;if(!z.hatch)hatchSpot(z);if(!z.hatch)continue;if(Math.abs(z.hatch.x-x)<r&&Math.abs(z.hatch.z-zz)<r&&Math.hypot(z.hatch.x-x,z.hatch.z-zz)<r)return true;}return false;}
