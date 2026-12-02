@@ -609,7 +609,7 @@ const hash=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.fl
 const BSTY=[[0x8e8a82,0xd2c8b4,0x8a4a36,0x9a978e,true],[0xbca482,0xc9a67c,0xb39066,0xc2a882,false],[0x8a8884,0x7a5a3e,0xeef2f6,0x8e8c88,true]];
 function zoneGame(z,g,y0){const W0=SIM.BALANCE.walls,key=z.type==='town'?(z.city?'town':'townSmall'):z.type,W=W0[key];if(!W)return;
   const b=bioAt(z.x,z.z),S=BSTY[b],ga=Math.atan2(-z.z,-z.x),inner=new THREE.Group();inner.rotation.y=-ga;g.add(inner);
-  const wallH=W.light?(W.barrierH||1.3):z.type==='hq'?5.5:z.type==='fortress'?6:7,th=W.thick||1.5,walls=[],wm=lmc(S[0]);
+  const wallH=W.light?(W.barrierH||1.3):z.type==='hq'?11.4:z.type==='fortress'?13.5:7,th=W.thick||1.5,walls=[],wm=lmc(S[0]);
   const seg=(x0,z0,x1,z1,h)=>{const L=Math.hypot(x1-x0,z1-z0);if(L<.3)return;walls.push(mat4((x0+x1)/2,h/2,(z0+z1)/2,-Math.atan2(z1-z0,x1-x0),L,h,th));};
   if(W.shape==='poly'||W.shape==='oct'){const n=W.n||8,R=W.ap/Math.cos(Math.PI/n);
     for(let k=0;k<n;k++){const a0=(k-.5)/n*Math.PI*2,a1=(k+.5)/n*Math.PI*2,p0=[Math.cos(a0)*R,Math.sin(a0)*R],p1=[Math.cos(a1)*R,Math.sin(a1)*R];
@@ -620,7 +620,7 @@ function zoneGame(z,g,y0){const W0=SIM.BALANCE.walls,key=z.type==='town'?(z.city
   // towers, buildings inside, the HQ keep and silo
   const tw=[],bl=[];for(const t of W.towers||[])tw.push(mat4(t[0],0,t[1],0,3.2,W.towerH||wallH+2,3.2));
   for(const B of W.blocks||[]){const w=B[1]-B[0],d=B[3]-B[2];if(w<.5||d<.5)continue;const h=z.type==='airbase'?4.5:key==='town'?8:key==='townSmall'?4:z.type==='hq'?6:5;bl.push(mat4((B[0]+B[1])/2,0,(B[2]+B[3])/2,0,w,h,d));}
-  if(W.keepTop)bl.push(mat4(W.keepA!=null?W.keepA*.4:0,0,0,0,9,W.keepTop,9));
+  if(W.keepTop)bl.push(mat4(W.keepA!=null?W.keepA*.4:0,0,0,0,!W.light?27:9,!W.light?W.keepTop*3.9:W.keepTop,!W.light?27:9));
   {const m=inst(box,lmc(S[0]),tw);if(m)inner.add(m);const m2=inst(box,lmc(z.type==='airbase'?0x7a7e80:S[3]),bl);if(m2)inner.add(m2);}
   if(W.silo){const s=new THREE.Mesh(gc('glSilo',()=>new THREE.CylinderGeometry(2.2,2.2,7,14).translate(0,3.5,0)),lmc(0x9ca0a4));s.position.set(W.silo[0],0,W.silo[1]);inner.add(s);}
   // the yard / runway

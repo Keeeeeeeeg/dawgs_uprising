@@ -52,7 +52,7 @@ function act(c,check){
   if(c.k==='order')tutEv[c.kind]=true;
   if(!NET&&RESUME&&RESUME.live&&!RESUME.done)return {ok:false,err:'Still catching up on the battle.'};   // (orders given while it is built still count)
   if(!NET&&ASAVE&&ASAVE.on){try{ASAVE.cmds.push([nowTick(),JSON.parse(JSON.stringify(c))]);ASAVE.dirty=true;}catch(e){}}
-  if(!NET){const r=G.applyCmd(ME,c)||{ok:true};if(r.ok&&(c.k==='build'||c.k==='place'))tutEv.build=true;if(r.ok&&c.k==='recruit')tutEv.recruit=true;return r;}
+  if(!NET){const r=G.applyCmd(ME,c)||{ok:true};if(r.ok&&(c.k==='build'||c.k==='buyfac'||c.k==='place'))tutEv.build=true;if(r.ok&&c.k==='recruit')tutEv.recruit=true;return r;}
   const err=check?check():null;if(err)return {ok:false,err};
   NET.queue(c);return {ok:true,pending:true};
 }
@@ -60,6 +60,7 @@ const A={
   order:(kind,ids,a,b,q)=>act({k:'order',kind,ids:[...ids],a:wireArg(a),b,q:!!q}),
   recruit:(type,zid,to,pi)=>act({k:'recruit',type,zid,to,pi},()=>G.canRecruit(ME,type,zid)),
   build:(zid,pi,type)=>act({k:'build',zid,pi,type},()=>G.canBuild(ME,zid,pi,type)),
+  buyfac:(zid,type)=>act({k:'buyfac',zid,type},()=>G.canBuyFac(ME,zid,type)),
   upgrade:(zid,pi)=>act({k:'upgrade',zid,pi},()=>G.canUpgrade(ME,zid,pi)),
   demolish:(zid,pi)=>act({k:'demolish',zid,pi}),
   rally:(zid,x,z)=>act({k:'rally',zid,x,z}),
@@ -266,7 +267,13 @@ const RAILH=new Map(),RAILD=new Map(),railKey=(x,z)=>(Math.round(x*2)+8192)*1638
 const railY=(x,z)=>{if(RAILH.size){const v=RAILH.get(railKey(x,z));if(v!==undefined)return v;}return surfH(x,z)+railLift(x,z);};
 // anything near a city block or under a highway spur (trees, farms, paths, props keep clear)
 const cityNear=(x,z,pad)=>(G.city||[]).some(c=>!c.gone&&Math.abs(c.x-x)<c.br+pad&&Math.hypot(c.x-x,c.z-z)<c.br+pad)||(G.spurs||[]).some(sp=>{const dx=sp.x1-sp.x0,dz=sp.z1-sp.z0,L2=dx*dx+dz*dz||1;let t=((x-sp.x0)*dx+(z-sp.z0)*dz)/L2;t=Math.max(0,Math.min(1,t));return Math.hypot(sp.x0+dx*t-x,sp.z0+dz*t-z)<pad+2.4;});
-const zoneReach=o=>o.farm?G.RF.D[o.farm.size].dr:o.wall&&o.wall.mega?(o.wall.ap+o.wall.thick+(o.wall.fat?o.wall.fat.out:0))/Math.cos(Math.PI/o.wall.n):o.r;
+const zoneReach=o=>o.farm?G.RF.D[o.farm.size].dr:o.wall&&o.wall.mega?(o.wall.ap+o.wall.thick+(o.wall.fat?o.wall.fat.out:0))/Math.cos(Math.PI/o.wall.n):o.wall&&!o.wall.light&&o.type==='hq'?Math.hypot(Math.max(o.wall.front,-o.wall.back)+o.wall.thick+3.0,Math.max(o.wall.halfL||o.wall.half,o.wall.halfR||o.wall.half)+o.wall.thick+2.2):o.wall&&o.wall.shape==='oct'?(o.wall.ap+o.wall.thick+2.0)/Math.cos(Math.PI/8):o.r;
+function inWallPad(zn,x,z,pad,allowGate){const W=zn.wall;if(!W||W.light)return false;const ga=zn.gate||0,cg=Math.cos(ga),sg=Math.sin(ga),dx=x-zn.x,dz=z-zn.z,la=dx*cg+dz*sg,lb=dz*cg-dx*sg;
+  if(W.shape==='oct'){const od=Math.max(Math.abs(la),Math.abs(lb),(Math.abs(la)+Math.abs(lb))*0.70710678),apO=W.ap+W.thick+2.0;
+    if(od>=apO+pad)return false;return !(allowGate&&la>W.ap+W.thick-2.5&&Math.abs(lb)<=(W.gateHalf||3)+3.2);}
+  if(W.shape!=='poly'&&zn.type==='hq'){const hL=(W.halfL||W.half)+W.thick+2.2,hR=(W.halfR||W.half)+W.thick+2.2,fA=W.front+W.thick+3.0,bA=W.back-W.thick-3.0;
+    if(la<=bA-pad||la>=fA+pad||lb<=-hL-pad||lb>=hR+pad)return false;return !(allowGate&&la>W.front+W.thick-2.5&&Math.abs(lb)<=(W.gateHalf||3)+3.2);}
+  return false;}
 const INF_FIX=Object.fromEntries(Object.entries({PANEL:0x8f9183,PANELDK:0x6c6f62,ROOF:0x5d6150,RIB:0x757968,STEEL:0x6c7072,DARK:0x2a2b2c,GLASS:0x2a3a46,GLASSLT:0xd9c28c,HAZ:0xd9ad2b,LAMP:0xfff1c4,
   TEAM:0xffffff,STEELDK:0x4a4f52,CONC:0x8c8a84,CONCLT:0xa3a097,CONCDK:0x62605b,RED:0x8e2c22,REDDK:0x5e1d17,WOOD:0x7a6040,RUST:0x6a4c36,BLACK:0x1c1d1e,WHITE:0xd8d6cc}).map(([k,v])=>[k,new THREE.Color(v)]));
 const _infG={},INF_G=n=>_infG[n]||(_infG[n]=packGeo(n,INF_FIX)),INF_MAT=new THREE.MeshLambertMaterial({vertexColors:true});
@@ -320,9 +327,9 @@ function unitGround(x,z){const h0=G.heightAt(x,z),fx=x-X0-.5,fz=z-Z0-.5,i0=Math.
   let HS=null;try{HS=HATCHES;}catch(e){}   // (declared further down: not there yet while the battle is first built)
   if(HS)for(const id in HS){const H=HS[id],p=H.g.position,dx=x-p.x,dz=z-p.z;if(dx>3.1||dx<-3.1||dz>3.1||dz<-3.1)continue;
     const r=Math.hypot(dx,dz);if(r<3.05){const top=H.gy+(r<2.2?.34:.34-(r-2.2)/.85*.1);if(top>h)h=top;}}
-  let FD=null;try{FD=FORT_DOORS;}catch(e){}   // a Fortress's landing-pad blast hatch (4.6 m square, its leaves .14 above the courtyard)
-  if(FD)for(const id in FD){const D=FD[id],zn=G.zones[id];if(!zn)continue;const w=D.padW||(D.padW=G.fortW(zn,G.FORT_LAYOUT.pad.x,G.FORT_LAYOUT.pad.z)),dx=x-w.x,dz=z-w.z;if(dx>3.4||dx<-3.4||dz>3.4||dz<-3.4)continue;
-    const r=Math.hypot(dx,dz);if(r<3.3){const top=zn.y+(r<2.4?.17:.17-(r-2.4)/.9*.11);if(top>h)h=top;}}
+  let FD=null;try{FD=FORT_DOORS;}catch(e){}   // a Fortress's landing-pad blast hatch (scales with FORT_LAYOUT.k, leaves .14*wallKY above courtyard)
+  if(FD)for(const id in FD){const D=FD[id],zn=G.zones[id];if(!zn)continue;const fk=G.FORT_LAYOUT.k/1.56,yk=G.wallKY(zn)/1.872,w=D.padW||(D.padW=G.fortW(zn,G.FORT_LAYOUT.pad.x,G.FORT_LAYOUT.pad.z)),dx=x-w.x,dz=z-w.z;if(dx>3.4*fk||dx<-3.4*fk||dz>3.4*fk||dz<-3.4*fk)continue;
+    const r=Math.hypot(dx,dz);if(r<3.3*fk){const top=zn.y+(r<2.4*fk?.17*yk:(.17-(r-2.4*fk)/(.9*fk)*.11)*yk);if(top>h)h=top;}}
   return h;}
 function unitVisY(u){
   if(u.def.air||u.def.plane||u.def.naval||u.emerge||u.man||u.ly||u.mountY!=null||u.inBld!=null||u.def.cvsys||u.seaGateOf!=null)return G.unitY(u);
@@ -341,16 +348,18 @@ if(!MOON){
   const stamp=(x,z,r,v)=>{const i0=Math.floor((x-r-X0)/CELL),i1=Math.floor((x+r-X0)/CELL),j0=Math.floor((z-r-Z0)/CELL),j1=Math.floor((z+r-Z0)/CELL);
     for(let j=Math.max(0,j0);j<=Math.min(GH-1,j1);j++)for(let i=Math.max(0,i0);i<=Math.min(GW-1,i1);i++){const k=j*GW+i;if(Math.hypot(cx(k)-x,cz(k)-z)<=r&&pen[k]!==Infinity)pen[k]+=v;}};
   for(const z of G.zones){stamp(z.x,z.z,z.r+2,60);
-    // keep roads cleanly outside walled city / megawall buttresses (leaving only the gate corridor open)
-    if(z.wall){const W=z.wall,pad=W.mega?(W.ap>40?16.0:7.5):4.5,wr=W.port?Math.hypot(Math.max(W.halfL||W.half,W.halfR||W.half),Math.max(W.front,-W.back))+W.thick+6:zoneReach(z)+pad,ga=z.gate||0,cg=Math.cos(ga),sg=Math.sin(ga);
+    if(z.farm){stamp(z.x,z.z,zoneReach(z)+4.5,4000);continue;}
+    // keep roads cleanly outside walled city / megawall buttresses / 3x HQ & Fortress walls (leaving only the gate corridor open)
+    if(z.wall){const W=z.wall,pad=W.mega?(W.ap>40?16.0:7.5):!W.light?6.0:4.5,wr=W.port?Math.hypot(Math.max(W.halfL||W.half,W.halfR||W.half),Math.max(W.front,-W.back))+W.thick+6:zoneReach(z)+pad,ga=z.gate||0,cg=Math.cos(ga),sg=Math.sin(ga);
       const e0=(W.shape==='poly'||W.shape==='oct'?W.ap:(W.front||z.r))+W.thick,gCor=(W.gateHalf||3)+(W.mega?2.6:3.0);
       const i0=Math.floor((z.x-wr-X0)/CELL),i1=Math.floor((z.x+wr-X0)/CELL),j0=Math.floor((z.z-wr-Z0)/CELL),j1=Math.floor((z.z+wr-Z0)/CELL);
       for(let j=Math.max(0,j0);j<=Math.min(GH-1,j1);j++)for(let i=Math.max(0,i0);i<=Math.min(GW-1,i1);i++){
         const k=j*GW+i;if(pen[k]===Infinity)continue;
-        const dx=cx(k)-z.x,dz=cz(k)-z.z,d=Math.hypot(dx,dz);if(d>wr)continue;
+        const px=cx(k),pz=cz(k),dx=px-z.x,dz=pz-z.z,d=Math.hypot(dx,dz);if(d>wr)continue;
         const la=dx*cg+dz*sg,lb=dz*cg-dx*sg;
         if(W.port){const hL=W.halfL||W.half,hR=W.halfR||W.half;
           if(la>W.back-4.5&&la<W.front+4.5&&lb>-hL-4.5&&lb<hR+4.5&&!(la>W.front-1&&Math.abs(lb)<6.5))pen[k]+=1200;continue;}
+        if(!W.light){if(inWallPad(z,px,pz,5.5,true))pen[k]+=4000;continue;}
         if(!(la>e0-2.5&&Math.abs(lb)<=gCor))pen[k]+=W.mega?4000:1200;}}
     for(const p of z.plots.concat(z.spots||[]))stamp(p.x,p.z,4.2,30);
     for(const p of z.plots)if(p.fac)stamp(p.x,p.z,6.5,400);   // (27.00, Chris) buildings already standing: roads and railways go round them
@@ -411,7 +420,7 @@ if(!MOON){
   const facesOf=z=>z.wall?(z.wall.shape==='poly'?Array.from({length:z.wall.n},(_,k)=>k*2*Math.PI/z.wall.n):z.wall.shape==='oct'?[0,1,2,3,4,5,6,7].map(k=>k*Math.PI/4):[0,1,2,3].map(k=>k*Math.PI/2)):Array.from({length:12},(_,k)=>k*Math.PI/6);
   // the gate street, from the gate outward: country roads join its far end, so every road runs up to a gate
   function gateWay(z){const g=z.gate||0,ux=Math.cos(g),uz=Math.sin(g),e=faceExt(z,0),gB=z.wall&&z.wall.port?(z.wall.gateB||0):0,o0=zw(z,0,gB);let best=null,bs=1e9;   // (27.25) a Port's gate sits at b = gateB
-    if(z.wall&&z.wall.mega&&z.wall.ap>40){const pts=[zw(z,e-.6,gB)];for(const d of [e+8,e+16,e+24]){const q=zw(z,d,gB);if(G.heightAt(q[0],q[1])>=.6)pts.push(q);}
+    if(z.wall&&((z.wall.mega&&z.wall.ap>40)||!z.wall.light)){const pts=[zw(z,e-.6,gB)];for(const d of [e+8,e+16,e+24]){const q=zw(z,d,gB);if(G.heightAt(q[0],q[1])>=.6)pts.push(q);}
       if(pts.length<2)pts.push(zw(z,e+8,gB));return pts;}
     for(const st of G.streets){if(st.zone!==z.id||st.quay||st.pts.length<2)continue;const q=st.pts[st.pts.length-1],a=Math.atan2(q[1]-o0[1],q[0]-o0[0]),d=Math.abs(Math.atan2(Math.sin(a-g),Math.cos(a-g)));if(d<bs){bs=d;best=st;}}
     let pts=[zw(z,e-(z.wall?.6:1.5),gB)];
@@ -422,11 +431,11 @@ if(!MOON){
   TRANSIT.depots={};
   for(const z of G.zones){if(z.farm)continue;const e=faceExt(z,0);let best=null,bs=-1e9;
     if(z.type==='fortress'&&z.wall&&z.wall.shape==='oct'){   // (v25.7) a Fortress keeps its gateway clear: the yard goes against a diagonal face beside it
-      const R=(z.wall.ap+z.wall.thick)+.9*1.56+2.2;for(const sd of [1,-1]){const n=sd*Math.PI/4,[x,zz]=zw(z,Math.cos(n)*R,Math.sin(n)*R),sc=Math.min(clearOf(x,zz),7)-(G.heightAt(x,zz)<.7?50:0);
+      const R=(z.wall.ap+z.wall.thick)+.9*G.FORT_LAYOUT.k+2.2;for(const sd of [1,-1]){const n=sd*Math.PI/4,[x,zz]=zw(z,Math.cos(n)*R,Math.sin(n)*R),sc=Math.min(clearOf(x,zz),7)-(G.heightAt(x,zz)<.7?50:0);
         if(sc>bs){bs=sc;best={z,x,z_:zz,sd,ang:(z.gate||0)+n+Math.PI/2};}}
       if(best){TRANSIT.depots[z.id]=best;stamp(best.x,best.z_,3.6,45);}continue;}
     if(z.type==='hq'&&z.wall&&z.wall.shape!=='oct'&&z.wall.shape!=='poly'&&!z.wall.light){   // the HQ too: against a side wall, forward of the middle
-      const W=z.wall;for(const sd of [1,-1]){const [x,zz]=zw(z,W.front*.3,sd*(W.half+W.thick+2.2)),sc=Math.min(clearOf(x,zz),7)-(G.heightAt(x,zz)<.7?50:0);
+      const W=z.wall;for(const sd of [1,-1]){const [x,zz]=zw(z,W.front*.3,sd*(W.half+W.thick+4.4)),sc=Math.min(clearOf(x,zz),7)-(G.heightAt(x,zz)<.7?50:0);
         if(sc>bs){bs=sc;best={z,x,z_:zz,sd,ang:(z.gate||0)+sd*Math.PI/2+Math.PI/2};}}
       if(best){TRANSIT.depots[z.id]=best;stamp(best.x,best.z_,3.6,45);}continue;}
     if(z.wall&&!(z.wall.mega)){   // (v25.14) Towns and Airbases too: the yard goes against a side face, so convoys swing round and the gate stays clear
@@ -459,7 +468,7 @@ if(!MOON){
     TRANSIT.quays[z.id]={z,e,sh,phi,ang:(z.gate||0)+phi,wall:P(e),crane:P(sh+QY.craneIn),berth:P(sh+QY.berth),apprs:[P(sh+QY.berth,-QY.len),P(sh+QY.berth,QY.len)],stack:2};}
   function wallStation(z,o){const g=z.gate||0,to=Math.atan2(o.z-z.z,o.x-z.x)-g;let best=null,bs=1e9;
     for(const phi of facesOf(z)){const pd=Math.abs(Math.atan2(Math.sin(phi),Math.cos(phi)));if(pd<(z.wall?1.2:1.3))continue;const key=z.id+':'+phi.toFixed(2);if(usedFace.has(key))continue;
-      const d=faceExt(z,phi)+(z.wall&&z.wall.mega?4.8:3.2),cx=Math.cos(phi),cy=Math.sin(phi);let sc=Math.abs(Math.atan2(Math.sin(phi-to),Math.cos(phi-to)))*14;
+      const d=faceExt(z,phi)+(z.wall&&z.wall.mega?4.8:z.type==='hq'?8.0:z.type==='fortress'?7.0:3.2),cx=Math.cos(phi),cy=Math.sin(phi);let sc=Math.abs(Math.atan2(Math.sin(phi-to),Math.cos(phi-to)))*14;
       for(let t=-10;t<=10;t+=2.5){const [x,zz]=zw(z,cx*d-cy*t,cy*d+cx*t),c=clearOf(x,zz);if(c<5)sc+=(5-c)*6;const k=cellOf(x,zz);if(pen[k]===Infinity||G.heightAt(x,zz)<.7)sc+=120;sc+=slope[k]*8;}
       if(sc<bs){bs=sc;best={phi,d,key};}}
     if(!best||bs>=120)return null;usedFace.add(best.key);
@@ -475,6 +484,7 @@ if(!MOON){
   // railway runs through them at ground level (see dropCity / dropProps below; by a megacity the viaduct runs well above the
   // sheds and they stay): so the cells those close are open to the railway (dearer than open ground) - never a wall, water or
   // a cliff. Without this the track threaded between them in tight S-bends right by the station. Piers keep off the sheds.
+  const railBlocked=(x,zz)=>G.zones.some(t=>t.farm?Math.hypot(x-t.x,zz-t.z)<zoneReach(t)+3.0:inWallPad(t,x,zz,3.2,false));
   const UPK=[];{const MV=new Uint8Array(N),CV=new Uint8Array(N);
     for(const c of G.city||[]){if(c.gone)continue;const rr=c.br*.85+.3;
       for(let j=Math.max(0,Math.floor((c.z-rr-Z0)/CELL));j<=Math.min(GH-1,Math.floor((c.z+rr-Z0)/CELL));j++)for(let i=Math.max(0,Math.floor((c.x-rr-X0)/CELL));i<=Math.min(GW-1,Math.floor((c.x+rr-X0)/CELL));i++)
@@ -482,14 +492,14 @@ if(!MOON){
     for(const pr of map.props){if(pr.town==null)continue;for(const c of pr.circles){const rr=c.r+.8;
       for(let j=Math.max(0,Math.floor((c.z-rr-Z0)/CELL));j<=Math.min(GH-1,Math.floor((c.z+rr-Z0)/CELL));j++)for(let i=Math.max(0,Math.floor((c.x-rr-X0)/CELL));i<=Math.min(GW-1,Math.floor((c.x+rr-X0)/CELL));i++)
         if(Math.hypot(X0+(i+.5)*CELL-c.x,Z0+(j+.5)*CELL-c.z)<=rr)MV[j*GW+i]=1;}}
-    const offWall=(x,zz)=>{for(const t of G.zones){const W=t.wall;if(!W)continue;const d=Math.hypot(x-t.x,zz-t.z);
+    const offWall=(x,zz)=>{if(railBlocked(x,zz))return false;for(const t of G.zones){const W=t.wall;if(!W)continue;const d=Math.hypot(x-t.x,zz-t.z);
       if(W.shape==='poly'){const a=Math.atan2(zz-t.z,x-t.x)-(t.gate||0),st=2*Math.PI/W.n,f=a-Math.round(a/st)*st;if(d*Math.cos(f)<W.ap+W.thick+1.2+(W.fat?W.fat.out:0))return false;}
       else if(d<Math.max(W.front||0,-(W.back||0),W.half||0)*1.42+W.thick+1.2)return false;}return true;};
     for(let k=0;k<N;k++){if(!(MV[k]||CV[k])||pen[k]!==Infinity)continue;const i=k%GW,j=(k-i)/GW;
       if(Math.min(hv[j*V+i],hv[j*V+i+1],hv[(j+1)*V+i],hv[(j+1)*V+i+1])>=.6&&offWall(cx(k),cz(k)))UPK.push(k);}
     TRANSIT.overProp=(x,zz)=>MV[cellOf(x,zz)]===1;}
   function railPath(A,Bs){for(const k of UPK)pen[k]=30;try{return railPath0(A,Bs);}finally{for(const k of UPK)pen[k]=Infinity;}}
-  function railPath0(A,Bs){const cst=k=>pen[k]===Infinity?Infinity:1+slope[k]*9+pen[k]*.1;
+  function railPath0(A,Bs){const cst=k=>pen[k]===Infinity||railBlocked(cx(k),cz(k))?Infinity:1+slope[k]*9+pen[k]*.1;
     const pull=r=>{const P=r.cells.map(k=>[cx(k),cz(k)]),out=[P[0]];
       const seg=(a,b)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(L/(CELL*.4)));let sum=0;for(let k=1;k<n;k++){const c=cst(cellOf(a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n));if(c===Infinity)return Infinity;sum+=c;}return sum*L/n;};
       for(let i=0;i<P.length-1;){let j=i+1;for(let k=P.length-1;k>i+1;k--){if(Math.hypot(P[k][0]-P[i][0],P[k][1]-P[i][1])>48)continue;if(seg(P[i],P[k])<=(r.g[k]-r.g[i])*1.12+3){j=k;break;}}out.push(P[j]);i=j;}
@@ -502,7 +512,7 @@ if(!MOON){
       if(!best||sc<best.sc)best={sc,a,b,mid};}
     if(!best)return null;Object.assign(A,best.a);Object.assign(Bs,best.b);
     const ctl=[A.E,A.S,A.Pl].concat(best.mid,[Bs.Pl,Bs.S,Bs.E]),hd=ctl.map((_,i)=>i<3||i>=ctl.length-3);
-    const okAt=(x,zz)=>{const k=cellOf(x,zz);return pen[k]!==Infinity&&G.heightAt(x,zz)>.5;},out=SIM.railRelax(SIM.railFillet(ctl,hd,30,1,okAt),okAt);
+    const okAt=(x,zz)=>{const k=cellOf(x,zz);return pen[k]!==Infinity&&G.heightAt(x,zz)>.5&&!railBlocked(x,zz);},out=SIM.railRelax(SIM.railFillet(ctl,hd,30,1,okAt),okAt);
     // keep to ground track may be laid on; else the old rounding of the same line
     if(out.every(p=>okAt(p[0],p[1])))return out;
     let pts=ctl;for(let r=0;r<3;r++){const o=[pts[0]];for(let i=0;i<pts.length-1;i++){const [x0,z0]=pts[i],[x1,z1]=pts[i+1];o.push([x0*.75+x1*.25,z0*.75+z1*.25],[x0*.25+x1*.75,z0*.25+z1*.75]);}o.push(pts[pts.length-1]);pts=o;}
@@ -580,8 +590,8 @@ if(!MOON){
       for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*GW+i,d=Math.hypot(cx(k)-p.x,cz(k)-p.z);
         if(d<=R1)shared[k]=Math.min(shared[k],.08);
         else if(d<=R2){const f=.08+(d-R1)/(R2-R1)*.72;if(f<shared[k])shared[k]=f;}}}};
-  const isBigDrive=(x,z)=>{for(const zn of G.zones){const W=zn.wall;if(!W||!W.mega||!(W.ap>40))continue;
-    const ga=zn.gate||0,cg=Math.cos(ga),sg=Math.sin(ga),dx=x-zn.x,dz=z-zn.z,la=dx*cg+dz*sg,lb=dz*cg-dx*sg,e0=W.ap+W.thick;
+  const isBigDrive=(x,z)=>{for(const zn of G.zones){const W=zn.wall;if(!W||!((W.mega&&W.ap>40)||!W.light))continue;
+    const ga=zn.gate||0,cg=Math.cos(ga),sg=Math.sin(ga),dx=x-zn.x,dz=z-zn.z,la=dx*cg+dz*sg,lb=dz*cg-dx*sg,e0=(W.ap||W.front||0)+W.thick;
     if(la>=e0-2&&la<=e0+27&&Math.abs(lb)<=(W.gateHalf||3)+3.8)return true;}return false;};
   const snapShared=pts=>{if(!TRANSIT.roads.length)return pts;const out=[],snapped=[];
     for(let i=0;i<pts.length;i++){const p=pts[i],prev=pts[Math.max(0,i-1)],next=pts[Math.min(pts.length-1,i+1)],ang=Math.atan2(next[1]-prev[1],next[0]-prev[0]);
@@ -618,10 +628,18 @@ if(!MOON){
       if(isBigDrive(p1[0],p1[1])){if(dot<-.35)continue;o.push(p1);continue;}
       if(dot<.25||(dot<.55&&Math.min(la,lb)<10))continue;o.push(p1);}o.push(pts[pts.length-1]);pts=o;}
     for(let i=1;i<pts.length-1;i++){let [x,z]=pts[i];
-      for(const zn of G.zones){if(!zn.wall)continue;const dx=x-zn.x,dz=z-zn.z,d=Math.hypot(dx,dz);
-        const W=zn.wall,ga=zn.gate||0,cg=Math.cos(ga),sg=Math.sin(ga),la=dx*cg+dz*sg,lb=dz*cg-dx*sg;
+      for(const zn of G.zones){const dx=x-zn.x,dz=z-zn.z,d=Math.hypot(dx,dz);
+        if(zn.farm){const minR=zoneReach(zn)+4.0;if(d<minR&&d>1e-3){x=zn.x+dx/d*minR;z=zn.z+dz/d*minR;}continue;}
+        if(!zn.wall)continue;const W=zn.wall,ga=zn.gate||0,cg=Math.cos(ga),sg=Math.sin(ga),la=dx*cg+dz*sg,lb=dz*cg-dx*sg;
         if(W.port){const hL=W.halfL||W.half,hR=W.halfR||W.half;
           if(la>W.back-4.2&&la<W.front+4.2&&lb>-hL-4.2&&lb<hR+4.2&&!(la>W.front-1&&Math.abs(lb)<6.5)){const ox=la-(W.front+4.2),oy0=-hL-4.2-lb,oy1=lb-(hR+4.2);let na=la,nb=lb;if(ox>oy0&&ox>oy1)na=W.front+4.2;else if(oy0>oy1)nb=-hL-4.2;else nb=hR+4.2;x=zn.x+na*cg-nb*sg;z=zn.z+na*sg+nb*cg;}
+          continue;}
+        if(!W.light&&inWallPad(zn,x,z,5.2,true)){
+          if(W.shape==='oct'){const od=Math.max(Math.abs(la),Math.abs(lb),(Math.abs(la)+Math.abs(lb))*0.70710678)||1,sc=(W.ap+W.thick+2.0+5.2)/od,na=la*sc,nb=lb*sc;x=zn.x+na*cg-nb*sg;z=zn.z+na*sg+nb*cg;}
+          else if(zn.type==='hq'){const hL=(W.halfL||W.half)+W.thick+2.2+5.2,hR=(W.halfR||W.half)+W.thick+2.2+5.2,fA=W.front+W.thick+3.0+5.2,bA=W.back-W.thick-3.0-5.2;
+            const df=fA-la,db=la-bA,dl=lb-(-hL),dr=hR-lb,mn=Math.min(df,db,dl,dr);let na=la,nb=lb;
+            if(mn===df)na=fA;else if(mn===db)na=bA;else if(mn===dl)nb=-hL;else nb=hR;
+            x=zn.x+na*cg-nb*sg;z=zn.z+na*sg+nb*cg;}
           continue;}
         const minR=zoneReach(zn)+(W.mega?(W.ap>40?15.0:7.0):4.2);if(d>=minR||d<1e-3)continue;
         const e0=(W.shape==='poly'||W.shape==='oct'?W.ap:(W.front||zn.r))+W.thick,gCor=(W.gateHalf||3)+(W.mega?2.6:3.0);
@@ -1958,7 +1976,7 @@ function thumbSetup(){if(TQ.r)return true;try{TQ.r=new THREE.WebGLRenderer({anti
   TQ.sc=new THREE.Scene();TQ.sc.add(new THREE.HemisphereLight(0xffffff,0x3a3a30,.9));const s=new THREE.DirectionalLight(0xffffff,1);s.position.set(4,7,5);TQ.sc.add(s);
   TQ.cam=new THREE.PerspectiveCamera(26,320/240,.05,800);TQ.flag=new THREE.MeshLambertMaterial({color:FACTIONS[ME].color});return true;}
 function thumbOne([k,t]){if(!thumbSetup())return;const box=new THREE.Box3(),sph=new THREE.Sphere(),dir=new THREE.Vector3(.95,k==='u'?.72:.8,1.25).normalize();
-  let m;if(k==='u')m=thumbObj(t);else{m=facMesh(t,1,TQ.flag);m.rotation.y=-HALF;}
+  let m;if(k==='u')m=thumbObj(t);else if(t==='hangar'){m=new THREE.Group();if(!(window.__abMesh&&window.__abMesh(m,'hangar',0,0,0,0,1,1,1)))return;m.rotation.y=Math.PI;}else{m=facMesh(t,1,TQ.flag);m.rotation.y=-HALF;}
   TQ.sc.add(m);m.updateMatrixWorld(true);box.setFromObject(m);box.getBoundingSphere(sph);
   TQ.cam.position.copy(sph.center).addScaledVector(dir,sph.radius/Math.sin(13*Math.PI/180)*(k==='u'?.9:.88));TQ.cam.lookAt(sph.center);
   TQ.r.render(TQ.sc,TQ.cam);TQ.sc.remove(m);
@@ -4371,7 +4389,7 @@ function startEmerge(u,z){const e=u.emerge;if(!e)return;
   if(e.k==='float'){for(let i=0;i<8;i++)fx(e.fx+(Math.random()-.5)*3,.4,e.fz+(Math.random()-.5)*3,0xe8f2f6,1+Math.random(),.8,false);return;}
   if(e.k==='sail'){const a=Math.atan2(e.tz-e.fz,e.tx-e.fx),c=Math.cos(a),s=Math.sin(a);for(let i=0;i<10;i++){const b=-2.6-Math.random()*1.2,l=(Math.random()-.5)*2;fx(e.fx+c*b-s*l,.35,e.fz+s*b+c*l,0xe8f2f6,.7+Math.random()*.8,1,false);}return;}   // (27.24) thrusters lit: the water churns at its stern
   if(e.k==='walk'||e.k==='drive'){let b;
-    if(e.pi===-2){if(z.wall){const d0=G.wallWorld(z,z.wall.keepDoor+.06,0);b={w:2.3,h:1.75,x:0,z:0,y:0};A.g.position.set(d0.x,z.y,d0.z);A.g.scale.y=G.WALL_KY;A.g.rotation.y=HALF-(z.gate||0);}
+    if(e.pi===-2){if(z.wall){const d0=G.wallWorld(z,z.wall.keepDoor+.06*G.HQ_LAYOUT.k,0);b={w:2.3,h:1.75,x:0,z:0,y:0};A.g.position.set(d0.x,z.y,d0.z);A.g.scale.set(G.HQ_LAYOUT.k,G.WALL_KY,G.HQ_LAYOUT.k);A.g.rotation.y=HALF-(z.gate||0);}
       else{b={w:2,h:2.2,x:0,z:2.22,y:0};A.g.position.set(z.x,z.y,z.z);}}   // the HQ keep's great door
     else{const p=G.plotOf(z,e.pi),fc=p&&p.fac;b=fc&&BAY[fc.type];if(!b)return;A.g.position.set(p.x,p.y,p.z);A.g.rotation.y=-p.ang-HALF;A.g.scale.setScalar(STRUCT_SCALE);}
     const lit=add(A.g,new THREE.PlaneGeometry(b.w,b.h),BAYLIT.clone(),b.x,b.y+b.h/2,b.z+.01);lit.castShadow=false;
@@ -4665,11 +4683,11 @@ function walkDoors(q,kind){const wy=kind==='hq'?2.91:2.4,ky=G.WALL_KY*(kind==='f
       add(d,B(.14,.05,.06),lamp,0,H+F*.6,.03)];for(const m of o){m.userData.dynamic=true;m.castShadow=false;}}}
 // the HQ's own radar: a dish on a short mast on the keep roof (keep-roof spot in the HQ model frame), turning; see BALANCE.start.hqRadar
 const HQ_RADAR={a:-9.2,b:1.6,y:8.65,mast:.9,scale:.45,spin:.7};
-function hqRadarModel(W){const R=HQ_RADAR,g=new THREE.Group();g.position.set(R.a,R.y,R.b);g.scale.y=1/G.WALL_KY;W.q.add(g);
+function hqRadarModel(W){const R=HQ_RADAR,g=new THREE.Group();g.position.set(R.a,R.y,R.b);g.scale.set(1.6/G.HQ_LAYOUT.k,1.6/G.WALL_KY,1.6/G.HQ_LAYOUT.k);W.q.add(g);
   const mast=add(g,new THREE.CylinderGeometry(.12,.16,R.mast,8),FORT_MAT.DarkTrim,0,R.mast/2,0);mast.userData.dynamic=true;
   const spin=new THREE.Group();spin.position.y=R.mast;spin.scale.setScalar(R.scale);g.add(spin);
   const head=new THREE.Mesh(RADAR_HEAD,radarMat);head.castShadow=true;head.userData.dynamic=true;spin.add(head);W.radar=spin;}
-function walledModel(g,z){if(z.wall.light)return lightWalled(g,z);const kind=z.type==='hq'?'hq':'fort',q=new THREE.Group();q.position.set(0,z.y,0);q.rotation.y=-(z.gate||0);q.scale.y=G.wallKY(z);if(kind==='fort')q.scale.x=q.scale.z=G.FORT_LAYOUT.k;g.add(q);
+function walledModel(g,z){if(z.wall.light)return lightWalled(g,z);const kind=z.type==='hq'?'hq':'fort',q=new THREE.Group();q.position.set(0,z.y,0);q.rotation.y=-(z.gate||0);q.scale.y=G.wallKY(z);q.scale.x=q.scale.z=kind==='fort'?G.FORT_LAYOUT.k:G.HQ_LAYOUT.k;g.add(q);
   const teamMat=new THREE.MeshLambertMaterial({vertexColors:true,color:facColor(z.owner)}),leafLamp=WMAT.lamp.clone();
   wput(q,kind,teamMat);walkDoors(q,kind);if(kind==='fort')fortAddons(q,z);
   const leafL=new THREE.Group(),leafR=new THREE.Group();q.add(leafL,leafR);wput(leafL,kind==='fort'?'fortDoor':'hqDoor',teamMat,leafLamp);
@@ -4677,7 +4695,7 @@ function walledModel(g,z){if(z.wall.light)return lightWalled(g,z);const kind=z.t
 // upgrades on a walled base: sentries on the wall walk (Garrison II), siege guns on the towers (Garrison III), the hospital ward
 // and the silo in their courtyard bays. Fortress parts are scaled up to match its larger build scale.
 function walledDecor(z,v,L,H,SI,d,y){const W=v.wall,A=WALLED.anch[W.kind],k=W.kind==='hq'?1:WALLED.dims.scale.fort/WALLED.dims.scale.hq;
-  const KX=W.kind==='fort'?G.FORT_LAYOUT.k:1,dq=new THREE.Group();dq.position.set(0,y,0);dq.scale.set(KX,G.wallKY(z),KX);dq.rotation.y=-(z.gate||0);d.add(dq);W.heads=[];
+  const KX=W.kind==='fort'?G.FORT_LAYOUT.k:G.HQ_LAYOUT.k,dq=new THREE.Group();dq.position.set(0,y,0);dq.scale.set(KX,G.wallKY(z),KX);dq.rotation.y=-(z.gate||0);d.add(dq);W.heads=[];
   const mount=(base,head,a,s)=>{const m=new THREE.Group();m.position.set(a[0],a[1],a[2]);m.rotation.y=a[3]||0;m.scale.set(s/KX,s/G.wallKY(z),s/KX);   // sit on the taller walls without being stretched
     dq.add(m);wput(m,base,W.teamMat);
     if(head){const hd=new THREE.Group();m.add(hd);wput(hd,head,W.teamMat);hd.userData.yaw0=0;W.heads.push(hd);}return m;};
@@ -4698,7 +4716,7 @@ function updateGates(dt){const t=performance.now()/1000;
     if(z.seaBreached&&!E.broken){E.broken=true;E.doorL.visible=E.doorR.visible=false;
       for(let i=0;i<18;i++)fx(sg.gx+(Math.random()-.5)*11,1+Math.random()*3.2,sg.gz+(Math.random()-.5)*4,i%3?0x7a7e82:0xff9a36,1.6+Math.random()*2,1+Math.random(),i%3===0);}
     else if(!z.seaBreached&&E.broken){E.broken=false;E.doorL.visible=E.doorR.visible=true;E.open=0;}
-    if(!E.broken){const tgt=z.seaGateOpen?1:0,sp=tgt?.75:1.0,prev=E.open;
+    if(!E.broken){const tgt=z.seaGateOpen?1:0,sp=tgt?1.15:1.0,prev=E.open;
       E.open=tgt>E.open?Math.min(1,E.open+dt*sp):Math.max(0,E.open-dt*sp);
       const e=E.open<.5?2*E.open*E.open:1-Math.pow(-2*E.open+2,2)/2;
       E.doorL.position.x=-7.2*e;E.doorR.position.x=7.2*e;
@@ -5009,7 +5027,7 @@ function fortAddons(q0,z){const q=fortAddonGroup(q0,z);
   const leafA=new THREE.Group(),leafB=new THREE.Group();q.add(leafA,leafB);wput(leafA,'fortHatchA');wput(leafB,'fortHatchB');
   FORT_DOORS[z.id]={bay,leafA,leafB};}
 // radius of a base's ownership ring: its capture radius, pushed out to clear the walls of a walled base
-function zoneRingR(z){if(!z.wall||z.type==='airbase')return z.r;const W=z.wall,ext=W.shape==='poly'?(W.ap+W.thick+(W.fat?W.fat.out:0))/Math.cos(Math.PI/W.n):W.shape==='oct'?(W.ap+W.thick)/Math.cos(Math.PI/8):Math.hypot(Math.max(W.front,-W.back)+W.thick,Math.max(W.halfL||W.half,W.halfR||W.half)+W.thick);return Math.max(z.r,ext+1.4);}
+function zoneRingR(z){if(!z.wall||z.type==='airbase')return z.r;const W=z.wall,ext=W.shape==='poly'?(W.ap+W.thick+(W.fat?W.fat.out:0))/Math.cos(Math.PI/W.n):W.shape==='oct'?(W.ap+W.thick)/Math.cos(Math.PI/8):Math.hypot(Math.max(W.front,-W.back)+W.thick+(!W.light&&z.type==='hq'?3.0:0),Math.max(W.halfL||W.half,W.halfR||W.half)+W.thick+(!W.light&&z.type==='hq'?2.2:0));return Math.max(z.r,ext+1.4);}
 // a flat band from r0 to r1 round a base, each vertex lifted just above the ground under it (local to the zone group, y absolute).
 // uv.y runs across the band (0 inside, 1 outside) for the glow texture
 // an airbase's ring follows the airfield (a rounded rectangle round runway, apron and terminal) instead of a circle
@@ -6176,6 +6194,7 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
         const wR=1-wS-wE;
         let nkx=nrm[0]/nl*wR+(wS?startHub.nx*wS:0)+(wE?endHub.nx*wE:0),nky=1/nl*wR+(wS?startHub.ny*wS:0)+(wE?endHub.ny*wE:0),nkz=nrm[2]/nl*wR+(wS?startHub.nz*wS:0)+(wE?endHub.nz*wE:0);
         const nkl=Math.hypot(nkx,nky,nkz)||1;nkx/=nkl;nky/=nkl;nkz/=nkl;
+        p._surf=(wS||wE)?((x,z)=>yC*wR+(wS?startHub.planeY(x,z)*wS:0)+(wE?endHub.planeY(x,z)*wE:0)):(()=>yC);
         const wEnd=Math.min(1,Math.min(acc,tot-acc)/3.8),wf=wEnd*wEnd*(3-2*wEnd);
         for(let si=0;si<5;si++){const sd=(si-2)*.5;let x=p.x+nx*sd*w/2,z=p.z+nz*sd*w/2;
           if(k){const pi=((k-1)*5+si)*3,px0=P[pi],pz0=P[pi+2],fwd=(x-px0)*tx+(z-pz0)*tz;
@@ -6208,13 +6227,13 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
           for(let k=1;k<nP-1;k++){out[k][0]=nx[k-1]*.25+nx[k]*.5+nx[k+1]*.25;out[k][2]=nz[k-1]*.25+nz[k]*.5+nz[k+1]*.25;}}
         for(let k=0;k<nP;k++)out[k][1]=Math.min(inn[k][1]-.04,surfH(out[k][0],out[k][2])-.06);
         return {inn,out,vv};};
-      // precompute exact outer weathered-white edge line vertices locked directly to flat edge height yTop
+      // precompute exact outer weathered-white edge line vertices locked directly to asphalt surface height
       const edgeSide=sd=>{const e1a=[],e2a=[],vv=[];let vacc=0;const inOff=w*.052,ehw=w*.012;
         for(let k=0;k<nP;k++){const a=(k*5+sd)*3,o=(k*5+(4-sd))*3,ix0=P[o]-P[a],iz0=P[o+2]-P[a+2],il=Math.hypot(ix0,iz0)||1,inx=ix0/il,inz=iz0/il;
           if(k)vacc+=Math.hypot(P[a]-P[((k-1)*5+sd)*3],P[a+2]-P[((k-1)*5+sd)*3+2]);
-          const yTop=P[a+1],x1=P[a]+inx*(inOff-ehw),z1=P[a+2]+inz*(inOff-ehw),x2=P[a]+inx*(inOff+ehw),z2=P[a+2]+inz*(inOff+ehw);
-          e1a.push([x1,yTop+.024,z1]);
-          e2a.push([x2,yTop+.024,z2]);
+          const sf=pts[k]._surf,x1=P[a]+inx*(inOff-ehw),z1=P[a+2]+inz*(inOff-ehw),x2=P[a]+inx*(inOff+ehw),z2=P[a+2]+inz*(inOff+ehw);
+          e1a.push([x1,(sf?sf(x1,z1):P[a+1])+.028,z1]);
+          e2a.push([x2,(sf?sf(x2,z2):P[a+1])+.028,z2]);
           vv.push(vacc/4.5);}
         return {e1:e1a,e2:e2a,vv};};
       const sL=!elev?shldSide(0):null,sR=!elev?shldSide(4):null;
@@ -6225,9 +6244,12 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
       const eL=edgeSide(0),eR=edgeSide(4);
       // 5 exact 3D portal vertices ordered from right -> left (looking outward) so intersection & road meshes share identical 3D edges
       const bEnd=(nP-1)*5;
+      const mkStopY=(k0,k1)=>{const p0=pts[k0],p1=pts[k1],ds=Math.hypot(p1.x-p0.x,p1.z-p0.z)||1,t=Math.min(1,.62/ds);
+        const s0=p0._surf||(()=>p0.ry),s1=p1._surf||(()=>p1.ry);
+        return (x,z)=>s0(x,z)*(1-t)+s1(x,z)*t;};
       const portals={
-        start:{left:pt3(0),mid:pt3(2),right:pt3(4),pts:[pt3y(4),pt3y(3),pt3y(2),pt3y(1),pt3y(0)],leftOut:sL?sL.out[0]:null,rightOut:sR?sR.out[0]:null,leftE:[eL.e1[0],eL.e2[0]],rightE:[eR.e1[0],eR.e2[0]],ux:Math.cos(e0.ang),uz:Math.sin(e0.ang)},
-        end:{right:pt3(bEnd),mid:pt3(bEnd+2),left:pt3(bEnd+4),pts:[pt3y(bEnd),pt3y(bEnd+1),pt3y(bEnd+2),pt3y(bEnd+3),pt3y(bEnd+4)],rightOut:sL?sL.out[nP-1]:null,leftOut:sR?sR.out[nP-1]:null,rightE:[eL.e1[nP-1],eL.e2[nP-1]],leftE:[eR.e1[nP-1],eR.e2[nP-1]],ux:-Math.cos(e1.ang),uz:-Math.sin(e1.ang)}
+        start:{left:pt3(0),mid:pt3(2),right:pt3(4),pts:[pt3y(4),pt3y(3),pt3y(2),pt3y(1),pt3y(0)],leftOut:sL?sL.out[0]:null,rightOut:sR?sR.out[0]:null,leftE:[eL.e1[0],eL.e2[0]],rightE:[eR.e1[0],eR.e2[0]],ux:Math.cos(e0.ang),uz:Math.sin(e0.ang),stopY:mkStopY(0,Math.min(1,nP-1))},
+        end:{right:pt3(bEnd),mid:pt3(bEnd+2),left:pt3(bEnd+4),pts:[pt3y(bEnd),pt3y(bEnd+1),pt3y(bEnd+2),pt3y(bEnd+3),pt3y(bEnd+4)],rightOut:sL?sL.out[nP-1]:null,leftOut:sR?sR.out[nP-1]:null,rightE:[eL.e1[nP-1],eL.e2[nP-1]],leftE:[eR.e1[nP-1],eR.e2[nP-1]],ux:-Math.cos(e1.ang),uz:-Math.sin(e1.ang),stopY:mkStopY(nP-1,Math.max(0,nP-2))}
       };
       (window.__apronJobs=window.__apronJobs||[]).push(()=>{
         const m=new THREE.Mesh(g,roadSurfMat);m.receiveShadow=true;scene.add(m);
@@ -6247,9 +6269,10 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
     // (26.48 / v27.1) THE UNSC HIGHWAY: trimmed-arm junctions with curved Bézier corner fillets, weathered double-amber centre lines & right-lane stop bars
     const LINEP=[],LINEU=[],LINEI=[],STOPS=[];
     const addLineRun=(seg,off,hw)=>{if(seg.length<2)return;const base=LINEP.length/3;hw=hw||.058;let acc=0;
-      for(let k=0;k<seg.length;k++){const p=seg[k],nx=-Math.sin(p.ang),nz=Math.cos(p.ang),ly=(p.ry!=null?p.ry:pY(p,p.x,p.z))+.028;
+      for(let k=0;k<seg.length;k++){const p=seg[k],nx=-Math.sin(p.ang),nz=Math.cos(p.ang);
         if(k)acc+=Math.hypot(p.x-seg[k-1].x,p.z-seg[k-1].z);
-        for(const [sd,u] of [[-1,0],[1,1]]){const x=p.x+nx*(off+sd*hw),z=p.z+nz*(off+sd*hw);LINEP.push(x,ly,z);LINEU.push(u,acc/4.5);}
+        for(const [sd,u] of [[-1,0],[1,1]]){const x=p.x+nx*(off+sd*hw),z=p.z+nz*(off+sd*hw),ly=(p._surf?p._surf(x,z):(p.ry!=null?p.ry:pY(p,x,z)))+.032;
+          LINEP.push(x,ly,z);LINEU.push(u,acc/4.5);}
         if(k){const a=base+(k-1)*2;LINEI.push(a,a+1,a+2,a+1,a+3,a+2);}}};
     const centre=(seg,rt,rid,w)=>{if(seg.length<2)return;if(seg[0].ry==null)seg=smoothRun(seg);
       // split out any stretch overlapping an earlier road's carriageway so double yellow lines never stack on each other
@@ -6259,18 +6282,18 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
       if(cur.length>=2)runs.push(cur);
       for(const r of runs){if(rt==='highway'){addLineRun(r,.19,.072);addLineRun(r,-.19,.072);for(let k=2;k<r.length;k+=4)LANE.push(Object.assign({},r[k],{off:3.1}),Object.assign({},r[k],{off:-3.1}));}
         else{addLineRun(r,.105,.055);addLineRun(r,-.105,.055);}}};
-    const addArm=(c,portal,w)=>{const {left,mid,right,pts,leftOut,rightOut,leftE,rightE,ux,uz}=portal;
+    const addArm=(c,portal,w)=>{const {left,mid,right,pts,leftOut,rightOut,leftE,rightE,ux,uz,stopY}=portal;
       const posCCW=Math.atan2(-(mid[1]-c.z),mid[0]-c.x);
       if(c.arms.some(a=>{let d=Math.abs(a.posCCW-posCCW);if(d>Math.PI)d=Math.PI*2-d;return d<.18&&Math.hypot(a.x-mid[0],a.z-mid[1])<Math.max(a.w,w)*.55;}))return;
       // right-handed XZ: out x up = (-uz, ux) is RIGHT looking outward; approaching right lane is on the (-rx, -rz) side
       const rx=-uz,rz=ux;
       c.arms.push({x:mid[0],z:mid[1],ux,uz,rx,rz,w,posCCW,right,mid,left,pts,leftOut,rightOut,leftE,rightE});
       const laneOff=w*.245,sx=mid[0]+ux*.62-rx*laneOff,sz=mid[1]+uz*.62-rz*laneOff;
-      if(!STOPS.some(s=>Math.hypot(s.x-sx,s.z-sz)<3.2))STOPS.push({x:sx,z:sz,ang:Math.atan2(uz,ux),w,ry:pts[2][1]});};
+      if(!STOPS.some(s=>Math.hypot(s.x-sx,s.z-sz)<3.2))STOPS.push({x:sx,z:sz,ang:Math.atan2(uz,ux),w,ry:pts[2][1],stopY});};
     const bndPt=(pOut,pIn,c)=>{const dx=pIn.x-pOut.x,dz=pIn.z-pOut.z;let lo=0,hi=1;
       for(let it=0;it<8;it++){const m=(lo+hi)*.5;if(Math.hypot(pOut.x+dx*m-c.x,pOut.z+dz*m-c.z)>c.r)lo=m;else hi=m;}
       const t=(lo+hi)*.5;return {x:pOut.x+dx*t,z:pOut.z+dz*t,y:pOut.y,ang:Math.atan2(dz,dx)};};
-    const nearGatePt=(x,z)=>G.zones.some(zn=>{const g=zn.gate||0,W=zn.wall,e=W?(W.shape==='oct'||W.shape==='poly'?W.ap+W.thick:(W.front||zn.r)+W.thick):zn.r;return Math.hypot(x-(zn.x+Math.cos(g)*e),z-(zn.z+Math.sin(g)*e))<6.5;});
+    const nearGatePt=(x,z)=>G.zones.some(zn=>{const g=zn.gate||0,W=zn.wall,e=W?(W.shape==='oct'||W.shape==='poly'?W.ap+W.thick:(W.front||zn.r)+W.thick):zn.r,r=Math.max(6.5,(W&&W.gateHalf||0)+3.5);return Math.hypot(x-(zn.x+Math.cos(g)*e),z-(zn.z+Math.sin(g)*e))<r;});
     const emitSeg=(seg,w,rid,rt,startHub,endHub)=>{if(seg.length<2)return;
       // snap any free road end that stopped just outside an intersection hub cleanly into that hub (zero detached arms!)
       if(!startHub&&!nearGatePt(seg[0].x,seg[0].z)&&!onBridge(seg[0])){
@@ -6363,7 +6386,7 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
               else if(f===SEG&&e1p){EDGEP.push(e1p[0][0],e1p[0][1],e1p[0][2],e1p[1][0],e1p[1][1],e1p[1][2]);}
               else{const tf=f/SEG,ew=A.w+(N.w-A.w)*tf,inOff=ew*.052,ehw=ew*.012;
                 const x1=p[0]-ox*(inOff-ehw),z1=p[2]-oz*(inOff-ehw),x2=p[0]-ox*(inOff+ehw),z2=p[2]-oz*(inOff+ehw);
-                EDGEP.push(x1,yTop+.024,z1,x2,yTop+.024,z2);}
+                EDGEP.push(x1,c.planeY(x1,z1)+.028,z1,x2,c.planeY(x2,z2)+.028,z2);}
               EDGEU.push(0,vacc/4.5,1,vacc/4.5);
               if(f){const k0=eb+(f-1)*2;EDGEI.push(k0,k0+1,k0+2,k0+1,k0+3,k0+2);}}
             for(let pass=0;pass<3;pass++){const nx=aOut.map(q=>q[0]),nz=aOut.map(q=>q[2]);
@@ -6421,7 +6444,7 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
             else if(f===arc.length-1&&N.rightE){EDGEP.push(N.rightE[0][0],N.rightE[0][1],N.rightE[0][2],N.rightE[1][0],N.rightE[1][1],N.rightE[1][2]);}
             else{const tf=f/(arc.length-1),ew=A.w+(N.w-A.w)*tf,inOff=ew*.052,ehw=ew*.012;
               const x1=p[0]-ox*(inOff-ehw),z1=p[1]-oz*(inOff-ehw),x2=p[0]-ox*(inOff+ehw),z2=p[1]-oz*(inOff+ehw);
-              EDGEP.push(x1,yTop+.024,z1,x2,yTop+.024,z2);}
+              EDGEP.push(x1,c.planeY(x1,z1)+.028,z1,x2,c.planeY(x2,z2)+.028,z2);}
             EDGEU.push(0,vacc/4.5,1,vacc/4.5);
             if(f){const k0=eb+(f-1)*2;EDGEI.push(k0,k0+1,k0+2,k0+1,k0+3,k0+2);}}
           for(let pass=0;pass<4;pass++){const nx=aOut.map(q=>q[0]),nz=aOut.map(q=>q[2]);
@@ -6456,10 +6479,12 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
     if(LINEP.length){const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(LINEP,3));lg.setAttribute('uv',new THREE.Float32BufferAttribute(LINEU,2));lg.setIndex(LINEI);lg.computeVertexNormals();
       const lm=new THREE.Mesh(lg,lineMat);lm.receiveShadow=true;scene.add(lm);}
     if(LANE.length){const dg=new THREE.PlaneGeometry(.16,2.2);dg.rotateX(-Math.PI/2);const im=new THREE.InstancedMesh(dg,new THREE.MeshLambertMaterial({color:0xe8e6de,polygonOffset:true,polygonOffsetFactor:-7,polygonOffsetUnits:-10}),LANE.length),m4=new THREE.Matrix4(),q4b=new THREE.Quaternion(),Yb=new THREE.Vector3(0,1,0),one3=new THREE.Vector3(1,1,1),v3b=new THREE.Vector3();
-      LANE.forEach((p,i)=>{q4b.setFromAxisAngle(Yb,-p.ang+Math.PI/2);const x=p.x-Math.sin(p.ang)*p.off,z=p.z+Math.cos(p.ang)*p.off;v3b.set(x,(p.ry!=null?p.ry:pY(p,x,z))+.02,z);m4.compose(v3b,q4b,one3);im.setMatrixAt(i,m4);});im.receiveShadow=true;im.userData.tile=1;scene.add(im);}
+      LANE.forEach((p,i)=>{q4b.setFromAxisAngle(Yb,-p.ang+Math.PI/2);const x=p.x-Math.sin(p.ang)*p.off,z=p.z+Math.cos(p.ang)*p.off;
+        v3b.set(x,(p._surf?p._surf(x,z):(p.ry!=null?p.ry:pY(p,x,z)))+.028,z);m4.compose(v3b,q4b,one3);im.setMatrixAt(i,m4);});im.receiveShadow=true;im.userData.tile=1;scene.add(im);}
     if(STOPS.length){const SP2=[],SU2=[],SI2=[];
       STOPS.forEach(p=>{const tx=Math.cos(p.ang),tz=Math.sin(p.ang),rx=-tz,rz=tx,ht=.18,hl=p.w*.19,b=SP2.length/3;
-        for(const [u,v,tu,tv] of [[-ht,-hl,0,0],[ht,-hl,0,1],[ht,hl,1,1],[-ht,hl,1,0]]){const x=p.x+tx*u+rx*v,z=p.z+tz*u+rz*v;SP2.push(x,(p.ry!=null?p.ry:pY(p,x,z))+.032,z);SU2.push(tu,tv);}
+        for(const [u,v,tu,tv] of [[-ht,-hl,0,0],[ht,-hl,0,1],[ht,hl,1,1],[-ht,hl,1,0]]){const x=p.x+tx*u+rx*v,z=p.z+tz*u+rz*v;
+          const sy=p.stopY?p.stopY(x,z):(p.ry!=null?p.ry:pY(p,x,z));SP2.push(x,sy+.036,z);SU2.push(tu,tv);}
         SI2.push(b,b+1,b+2,b,b+2,b+3);});
       const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(SP2,3));sg.setAttribute('uv',new THREE.Float32BufferAttribute(SU2,2));sg.setIndex(SI2);sg.computeVertexNormals();
       const sm=new THREE.Mesh(sg,new THREE.MeshLambertMaterial({map:stopLineTex,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-7.5,polygonOffsetUnits:-11}));
@@ -6474,9 +6499,26 @@ if(!MOON&&(TRANSIT.roads.length||TRANSIT.rails.length||TRANSIT.sea.length)){
         for(let k=1;k<sr.length-1;k++){const a=sr[k-1],b=sr[k],c=sr[k+1],ax=b.x-a.x,az=b.z-a.z,bx=c.x-b.x,bz=c.z-b.z,la=Math.hypot(ax,az),lb=Math.hypot(bx,bz);
           if(la>.1&&lb>.1&&(ax*bx+az*bz)/(la*lb)<.64)sharpBends++;
           if(surfH(b.x,b.z)>(b.ry!=null?b.ry:roadY(b.x,b.z))-.02)groundPokes++;
-          for(const zn of G.zones){const W=zn.wall;if(!W)continue;const dx=b.x-zn.x,dz=b.z-zn.z,d=Math.hypot(dx,dz);
+          for(const zn of G.zones){const W=zn.wall;if(!W)continue;if(!W.light){if(inWallPad(zn,b.x,b.z,2.5,true))wallHits++;continue;}
+            const dx=b.x-zn.x,dz=b.z-zn.z,d=Math.hypot(dx,dz);
             if(d<zoneReach(zn)+(W.mega?(W.ap>40?15.0:7.0):2.5)){const ga=zn.gate||0,cg=Math.cos(ga),sg=Math.sin(ga),la=dx*cg+dz*sg,lb=dz*cg-dx*sg,e0=(W.shape==='poly'||W.shape==='oct'?W.ap:(W.front||zn.r))+W.thick,gCor=(W.gateHalf||3)+(W.mega?2.6:3.0);if(!(la>e0-2.5&&Math.abs(lb)<=gCor+1.5))wallHits++;}}}}
-      window.__roadAudit={map:G.mapId,roads:TRANSIT.roads.length,runs:RUNS.length,hubs:XINGS.length,sharpBends,wallHits,groundPokes,stops:STOPS.length};}}
+      window.__roadAudit={map:G.mapId,roads:TRANSIT.roads.length,runs:RUNS.length,hubs:XINGS.length,sharpBends,wallHits,groundPokes,stops:STOPS.length};
+      {const hfs=G.zones.filter(z=>z.type==='hq'||z.type==='fortress'),farms=G.zones.filter(z=>z.farm);
+       let roadOverlaps=0,railOverlaps=0,farmOverlaps=0,minFarmGap=1e9,minRoadGap=1e9;
+       const wallClr=(zn,x,z)=>{const W=zn.wall;if(!W)return Math.hypot(x-zn.x,z-zn.z)-zn.r;
+         const ga=zn.gate||0,cg=Math.cos(ga),sg=Math.sin(ga),dx=x-zn.x,dz=z-zn.z,la=dx*cg+dz*sg,lb=dz*cg-dx*sg;
+         if(W.shape==='oct')return Math.max(Math.abs(la),Math.abs(lb),(Math.abs(la)+Math.abs(lb))*0.70710678)-(W.ap+W.thick);
+         return Math.max(la-(W.front+W.thick),(W.back-W.thick)-la,-(W.half+W.thick)-lb,lb-(W.half+W.thick));};
+       for(const zn of hfs){
+         for(const fm of farms){const g=Math.hypot(zn.x-fm.x,zn.z-fm.z)-zoneReach(zn)-zoneReach(fm);if(g<minFarmGap)minFarmGap=g;if(g<0)farmOverlaps++;}
+         for(const L of TRANSIT.roads){for(let s=0;s<=L.len;s+=2){const p=lineAt(L,s),W=zn.wall,ga=zn.gate||0,cg=Math.cos(ga),sg=Math.sin(ga),dx=p.x-zn.x,dz=p.z-zn.z,la=dx*cg+dz*sg,lb=dz*cg-dx*sg;
+           const c=wallClr(zn,p.x,p.z),e0=(W.ap!=null?W.ap:W.front)+W.thick,inGate=la>e0-2.5&&Math.abs(lb)<=(W.gateHalf||3)+2;
+           if(!inGate&&c<minRoadGap)minRoadGap=c;
+           if(!inGate&&c<1.5)roadOverlaps++;}}
+         for(const L of (TRANSIT.rails||[]).concat(TRANSIT.loops||[])){for(let s=0;s<=L.len;s+=2){const p=lineAt(L,s);
+           if(inWallPad(zn,p.x,p.z,0.5,false))railOverlaps++;}}}
+       window.__hfAudit={map:G.mapId,hfs:hfs.length,roadOverlaps,railOverlaps,farmOverlaps,minFarmGap:+(minFarmGap===1e9?-1:minFarmGap).toFixed(2),minRoadGap:+(minRoadGap===1e9?-1:minRoadGap).toFixed(2)};
+       if(window.__dawgsTest&&document.body){document.body.dataset.roadAudit=JSON.stringify(window.__roadAudit);document.body.dataset.hfAudit=JSON.stringify(window.__hfAudit);}}}}
   // helper: true when (x,z) sits inside any road's carriageway (keeps railway ballast, gravel embankments and wooden sleepers off asphalt)
   const railOnRoad=(px,pz,pad)=>{pad=pad||0;
     for(const R2 of TRANSIT.roads){const lim=(R2.rt==='highway'?6.2:R2.rt==='dirt'?2.4:3.1)+pad;
@@ -8541,7 +8583,7 @@ function bindGame(){
     if(hooks.brrt)hooks.brrt(G.BALANCE.gunRun.time,lvl,Math.min(1.2,.25+d/340));});   // sound travels: the BRRRT comes after the rounds land
   // (v25.8) a battery gun under construction (or being rebuilt): scaffolding rises over its pit and comes down as it is finished
   {const BS={};G.on('zoneup',z=>{if(!z.battery)return;z.battery.forEach((b,i)=>{const key=z.id+':'+i;if(!b||b.u&&b.u.alive||BS[key])return;
-      const q=G.FORT_LAYOUT.pits[i],w=G.fortW(z,q[0],q[1]),m=scaffold(4.6,4.6,3.2);m.position.set(w.x,z.y,w.z);m.rotation.y=-(z.gate||0);scene.add(m);BS[key]=m;
+      const q=G.FORT_LAYOUT.pits[i],w=G.fortW(z,q[0],q[1]),m=scaffold(6.5,6.5,4.0);m.position.set(w.x,z.y,w.z);m.rotation.y=-(z.gate||0);scene.add(m);BS[key]=m;
       SCAFS.push({m,prog:()=>{const bb=z.battery&&z.battery[i];if(!bb||bb.u&&bb.u.alive||z.owner==null){scene.remove(m);delete BS[key];return null;}return Math.min(.99,bb.t/bb.T);}});});});}
   G.on('produced',(u,z)=>{if(z.owner===ME||G.visibleToPlayer(z.x,z.z)){marker(z.x,z.z,facColor(z.owner),z.r*.35);fx(u.x,z.y+1.2,u.z,0xfff4c0,1.2,.35,true);}});
 // (v25.14) flame jets: a burning stream thrown in a sagging arc from the nozzle to the target, white-hot at the nozzle, orange
@@ -9025,7 +9067,7 @@ const BICON={inc:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1a7 7 
 function bcardHTML(z,p){const f=p.fac,D=FAC[f.type],ZT=ZTYPES[z.type],lv=f.level>1,du=f.unit&&f.unit.alive?f.unit:null,body=p.body&&p.body.alive?p.body:null,hu=du||body;
   const own=z.owner===ME,rel=own?'':G.allied(z.owner,ME)?'<span class="rel ally">Ally</span>':'<span class="rel foe">Enemy</span>';
   const kind={mil:'Military',eco:'Economy',fort:'Fortification'}[D.slot]||'Building',E=G.BALANCE.economy;
-  const eta=f.state!=='ready'?G.buildEta(z,p):null,wait=f.state==='building'&&!f.crew&&!onHold(z);
+  const eta=f.state!=='ready'?G.buildEta(z,p):null,wait=f.state==='building'&&!f.selfBuild&&!f.crew&&!onHold(z);
   const st=f.state==='building'?`Under construction · ${wait?'waiting for a Construction Rover':eta!=null?etaTxt(eta)+' left':'on hold'}`:f.state==='upgrading'?`Upgrading · ${eta!=null?etaTxt(eta)+' left':'on hold'}`:f.downT>G.time?'Knocked out':'Operational';
   let tiles='',extra='';
   if(du){tiles=statTiles(Object.assign({},du.def,{range:du.def.range*G.fortRangeK(du)}));extra=weaponLine(du.def);}
@@ -9084,7 +9126,7 @@ function issueAt(sx,sy,fight,shift){
     if(vt.length&&hit.def.armor==='inf'){const near=G.units.filter(o=>o.alive&&o.f===ME&&o.def.armor==='inf'&&!o.stowed&&Math.hypot(o.x-hit.x,o.z-hit.z)<7).sort((a,b)=>Math.hypot(a.x-hit.x,a.z-hit.z)-Math.hypot(b.x-hit.x,b.z-hit.z));
       const r=A.vload(vt[0].id,near.map(o=>o.id));marker(hit.x,hit.z,0x6dff9a,1.2);if(r&&r.ok===false&&r.err)toast(r.err);else toast(vt[0].def.vtol?'VTOL inbound to pick up the squad':'Landing Craft heading in to pick up the squad',true);return;}}
   // right-click right on a friendly unit: guard it (planes fly over it instead)
-  if(hit&&G.allied(hit.f,ME)&&!hit.def.cvsys){const p=proj(hit.x,unitVisY(hit)+.8,hit.z),tight=(hit.def.carrier?60:hit.def.naval||hit.def.isVeh?12:8)*Math.min(1.6,95/cam.d+.4);
+  if(hit&&G.allied(hit.f,ME)&&!hit.def.cvsys&&hit.gateOf==null&&hit.seaGateOf==null&&hit.farmOf==null){const p=proj(hit.x,unitVisY(hit)+.8,hit.z),tight=(hit.def.carrier?60:hit.def.naval||hit.def.isVeh?12:8)*Math.min(1.6,95/cam.d+.4);
     const rv=us.filter(u=>u.def.builder);   // builders right-clicked onto a busy builder: take on the same jobs
     if(rv.length&&hit.f===ME&&hit.def.builder&&(hit.job||(hit.jq&&hit.jq.length))&&p.ok&&Math.hypot(p.x-sx,p.y-sy)<tight){A.order('copyjobs',rv.map(u=>u.id),hit);marker(hit.x,hit.z,0xf2c230,1.2);
       const n=(hit.job?1:0)+(hit.jq?hit.jq.length:0);toast(`${rv.length>1?rv.length+' rovers join':'Rover joins'} its ${n>1?n+' build jobs':'build job'}`,true);const rest=us.filter(u=>!u.def.builder);if(rest.length)guardOrder(rest,hit);return;}
@@ -9100,9 +9142,9 @@ function issueAt(sx,sy,fight,shift){
     const fz=G.zones.find(z=>z.owner===ME&&G.manLayout(z)&&onWall(z));
     const mans=us.filter(u=>G.canMan(u));
     if(fz&&mans.length){manWalls(fz,mans);const rest=us.filter(u=>!G.canMan(u));if(rest.length)A.order(fight?'amove':'move',rest.map(u=>u.id),g.x,g.z);if(planes.length)planeOrder(planes,null,g);return;}}
-  // rovers right-clicked onto one of your unfinished buildings go and help build it
+  // rovers right-clicked onto one of your unfinished rover-built buildings go and help build it
   const rov=us.filter(u=>u.def.builder);
-  if(rov.length){for(const z of G.zones){if(z.owner!==ME)continue;const p=z.plots.find(p=>p.fac&&p.fac.state==='building'&&Math.hypot(p.x-g.x,p.z-g.z)<4);
+  if(rov.length){for(const z of G.zones){if(z.owner!==ME)continue;const p=z.plots.find(p=>p.fac&&p.fac.state==='building'&&!p.fac.selfBuild&&Math.hypot(p.x-g.x,p.z-g.z)<4);
     if(p){A.order(shift?'assistq':'assist',rov.map(u=>u.id),z.id,p.i);marker(p.x,p.z,0xf2c230,1.2);   // (v25.89) Shift: add it to their build queue
       if(shift)toast(`${FAC[p.fac.type]?FAC[p.fac.type].name:'Building'} added to ${rov.length>1?'the rovers\'':'the rover\'s'} build queue`,true);const rest=us.filter(u=>!u.def.builder);if(rest.length)A.order(fight?'amove':'move',rest.map(u=>u.id),g.x,g.z);return;}}}
   if(rov.length){const t=G.treeNear(g.x,g.z,2.8);if(t){A.order('harvest',rov.map(u=>u.id),t.id);marker(t.x,t.z,0xe0b050,1.2);
@@ -9638,9 +9680,9 @@ function drawEmpire(){
           <span>${facStatus(z,p)}</span>${busy?`<div class="mini"><i style="width:${Math.floor(f.t/f.T*100)}%"></i></div>`:''}</li>`;}).join('');
       const tags=[baseLabel(z),z.drill>1?'Drill '+['','I','II','III'][z.drill]:null,z.rally?'rally point set':null,z.contested?'<span class="warn">under attack</span>':null].filter(Boolean);
       return `<div class="empCard" style="--c:${col}"><h3><span class="sq"></span>${z.name}<small>${tags.join(' · ')}</small></h3>
-        <div class="meta"><span>Garrison <b>${gc}/${G.garrisonCap(z)}</b></span><span>Defence <b>${Math.round(hk*100)}%</b></span><span>Income <b>+$${(ZT.income/E.incomeDiv).toFixed(1)}/s</b></span><span>Buildings <b>${z.plots.filter(p=>p.fac).length}/${z.budget||'–'}</b></span></div>
+        <div class="meta"><span>Garrison <b>${gc}/${G.garrisonCap(z)}</b></span><span>Defence <b>${Math.round(hk*100)}%</b></span><span>Income <b>+$${(ZT.income/E.incomeDiv).toFixed(1)}/s</b></span><span>Forts <b>${G.fortCountAt(z)}/${z.budget||'–'}</b></span></div>
         <div class="prod">${prod}</div><div class="bar"><i style="width:${Math.round(frac*100)}%"></i></div>
-        ${facs?`<ul>${facs}</ul>`:'<div class="dim" style="font-size:12px">No buildings yet. A Construction Rover can put some up.</div>'}
+        ${facs?`<ul>${facs}</ul>`:'<div class="dim" style="font-size:12px">No buildings yet. Buy Military or Economy buildings from this base, or build fortifications with a Construction Rover.</div>'}
         <button class="go ghost" data-goto="${z.id}">Go to ${z.name}</button></div>`;}).join(''):'<div class="empEmpty">You hold no bases.</div>';
 }
 
@@ -9778,7 +9820,7 @@ function selectAllMilitary(){const us=G.units.filter(u=>u.alive&&u.f===ME&&!u.de
   if(!us.length){toast('No military units in the field. Garrison troops stay on guard.');return;}
   if(city)exitCity();selected=new Set(us.map(u=>u.id));selZone=null;selSig='';cardSig='';refreshSel();toast(`${us.length} military unit${us.length>1?'s':''} selected`,true);}
 $('#bMil').onclick=selectAllMilitary;
-function selectAllBuilders(){const us=G.units.filter(u=>u.alive&&u.f===ME&&u.def.builder);if(!us.length){toast('You have no Construction Rovers. Recruit one at a base.');return;}
+function selectAllBuilders(){const us=G.units.filter(u=>u.alive&&u.f===ME&&u.def.builder);if(!us.length){toast('No active Construction Rovers. Destroyed rovers respawn at their base after 60 s.');return;}
   if(city)exitCity();selected=new Set(us.map(u=>u.id));selZone=null;selSig='';cardSig='';refreshSel();toast(`${us.length} Construction Rover${us.length>1?'s':''} selected`,true);}
 $('#bBld').onclick=selectAllBuilders;
 // (v25.83) idle Construction Rovers: no job, not building, not cutting trees, standing still. The button counts them; each press
@@ -9808,8 +9850,8 @@ function tabsFor(c){
   if(c.k==='units'&&c.us.length===1&&c.us[0].def.bturret&&c.us[0].tzone!=null)return [['turret','Turret']];
   if(c.k==='units'&&c.us.length&&c.us.every(u=>G.isLC(u)))return [['troops','Troops'],['orders','Orders']];   // (26.72) Landing Craft: troops aboard first
   if(c.k==='units')return c.us.every(u=>u.def.builder)?[['construct','Build']]:c.us.some(u=>u.def.builder)?[['construct','Build'],['orders','Orders']]:[['orders','Orders']];
-  // a base: Recruit (units) and Base (upgrades, rally). The building card only appears once you click one of its buildings.
-  if(c.k==='base'){const t=ZTYPES[c.z.type].recruit?[['recruit','Recruit'],['base','Base']]:[['base','Base']];
+  // a base: Build (purchase Mil & Eco buildings), Train (units at its production buildings) and Base (upgrades, rally). The Building card appears when you click a building.
+  if(c.k==='base'){const t=c.z.farm?[['base','Base']]:[['buy','Build'],['recruit','Train'],['base','Base']];
     if(city&&city.pick&&city.zid===c.z.id&&G.plotOf(c.z,city.sel))t.unshift(['build','Building']);return t;}
   return [['recruit','Recruit']];}
 // the base whose pads are showing (one of yours, selected): the pads in the bar and the 3D highlights follow city.sel
@@ -9909,16 +9951,17 @@ function renderSelBox(c){
       const zm=G.zoneMult(z),baseInc=ZT.income*zm*(z.port&&z.type==='town'?G.BALANCE.port.tradeMult:1),bonusInc=y.income-baseInc,bonusMp=y.mp-ZT.mp*zm;
       const nx=z.nextType&&UTYPES[z.nextType]?UTYPES[z.nextType].name:'—';
       const gst=z.prodState==='building'?`next ${nx} · ${Math.ceil(Math.max(0,z.prodT))}s`:z.prodState==='full'?'full':z.prodState==='paused'?'<em class="bad">halted</em>':'idle';
-      const rs=G.roverSlots(z);
+      const rs=G.roverSlots(z),milN=z.plots.filter(p=>p.fac&&FAC[p.fac.type].slot==='mil').length,ecoN=z.plots.filter(p=>p.fac&&FAC[p.fac.type].slot==='eco').length,fortN=G.fortCountAt(z);
+      const rSub=rs.n>=rs.cap?'rover ready':`rover in ${Math.ceil(rs.respawnT||G.BUILD.roverRespawn)}s`;
       body+=`<div class="bstats">`+
         tile('Defence',pct+'%',`${Math.ceil(h.now)}/${Math.ceil(h.max)} HP${z.defN?` · ${z.defN} defences`:''}`,hcls)+
         tile('Garrison',`${made}/${cap}`,`${gst}<div class="gbar"><i id="gprog"></i></div>`,L>1?'up':'')+
         tile('Income',`+$${(y.income/E.incomeDiv).toFixed(1)}/s`,bonusInc>0?`<em class="bonus">+$${(bonusInc/E.incomeDiv).toFixed(1)} from buildings</em>`:`+${(y.mp/E.manpowerDiv*60).toFixed(0)} manpower/min`,bonusInc>0?'bonus':'')+
-        tile('Buildings',`${z.plots.length}/${z.budget}`,`rovers ${rs.n}/${rs.cap}${G.roverCount(ME)?'':' · <em class="warn">none left</em>'}`)+`</div>`;
+        tile('Buildings',`${milN}M · ${ecoN}E · ${fortN}/${z.budget}F`,rSub,rs.n?'':'warn')+`</div>`;
       // what the garrison is made of: icons of every unit type it can raise at this drill level
       body+=`<div class="gpool"><span class="lbl">Garrisons</span>${pool.map(t=>`<span class="gp" title="${UTYPES[t].name} · $${UTYPES[t].cost}">${uIcon(t)||''}</span>`).join('')}${L<3?`<span class="gnext up" title="Garrison Drill ${['','II','III'][L]} in the Base tab">next drill: ${Math.max(2,Math.round(ZT.garrison*[.5,.75,1][L]))} troops, ${L===1?'up to $135':'any unit'}</span>`:''}</div>`;
-      body+=z.plots.length?`<div class="plotGrid">`+z.plots.map((p,k)=>{const f=p.fac;const wait=f&&f.state==='building'&&!f.crew,lv=f.level>1;return `<button class="plot k-${p.kind}${city&&p.i===city.sel?' on':''} full${lv?' lv2':''}" data-plot="${p.i}" title="${FAC[f.type].name}${lv?' (upgraded)':''}${wait?': waiting for a Construction Rover':''}"><span class="pn num">${k+1}</span><span class="pk">${SLOT_TAG[p.kind]}</span><span class="pi">${fIcon(f.type)}</span><span class="pt">${FAC[f.type].name+(lv?' II':'')}</span><i class="pb" id="pb${p.i}"></i></button>`;}).join('')+`</div>`
-        :`<p class="hint" style="margin-top:6px">No buildings yet. Select a Construction Rover and open its Build tab to put one up near ${z.name}.</p>`;
+      body+=z.plots.length?`<div class="plotGrid">`+z.plots.map((p,k)=>{const f=p.fac;const wait=f&&f.state==='building'&&!f.selfBuild&&!f.crew,lv=f.level>1;return `<button class="plot k-${p.kind}${city&&p.i===city.sel?' on':''} full${lv?' lv2':''}" data-plot="${p.i}" title="${FAC[f.type].name}${lv?' (upgraded)':''}${wait?': waiting for a Construction Rover':''}"><span class="pn num">${k+1}</span><span class="pk">${SLOT_TAG[p.kind]}</span><span class="pi">${fIcon(f.type)}</span><span class="pt">${FAC[f.type].name+(lv?' II':'')}</span><i class="pb" id="pb${p.i}"></i></button>`;}).join('')+`</div>`
+        :`<p class="hint" style="margin-top:6px">No buildings yet. Use the Build tab here to purchase Military and Economy buildings, or send this base's Construction Rover to build fortifications outside ${z.name}.</p>`;
       body+=`<p class="hint" style="margin:4px 0 0">${z.rally?'Rally point set.':G.factions[ME].rally?'Using the global rally.':'Right-click the ground to set a rally point.'}</p>`;
     }
     const sig='z'+z.id+'|'+body;
@@ -10057,36 +10100,46 @@ function renderCard(c,tabs){
       for(const [k,ic,nm,ds] of items){const err=G.cvCan(ME,k),cost=G.cvCost(ME,k);
         grid+=cb({attrs:`data-cvbuy="${k}" title="${nm}: ${ds.replace(/"/g,'&quot;')}"`,icon:`<span class="ic">${ic}</span>`,name:nm,cost:cost!=null?`$${cost}`:'max',dis:!!err,hint:`<b>${nm}</b>: ${ds}.${err?` <span class="why">${err}</span>`:''}`});}
       hint='Your carrier builds aircraft, gunboats, monitors and marines by itself and its planes fly their own missions. Buy destroyers and call in the Zeppelin here. Knock out the enemy\'s shield generators, engines, bridge, comms, sensors and hangar bays to breach its armour, then destroy the reactor. <b>Space</b> jumps to your carrier.';}
+  }else if(cardTab==='buy'){
+    const z=c.z;
+    const mils=FAC_KEYS.filter(k=>FAC[k].slot==='mil'&&G.facAllowedAt(z,k)).sort((a,b)=>FAC[a].cost-FAC[b].cost||FAC[a].name.localeCompare(FAC[b].name));
+    const ecos=FAC_KEYS.filter(k=>FAC[k].slot==='eco'&&G.facAllowedAt(z,k)).sort((a,b)=>FAC[a].cost-FAC[b].cost||FAC[a].name.localeCompare(FAC[b].name));
+    sig='buy'+z.id+'|'+z.contested+'|'+mils.concat(ecos).map(k=>G.facCountAt(z,k)+':'+(G.canBuyFac(ME,z.id,k)||'')).join('|');
+    if(sig!==cardSig){
+      top=`<b>${z.name}</b><span class="lbl">${baseLabel(z)} · ${G.fortCountAt(z)}/${z.budget} forts</span>`;
+      grid+='<div class="cgsub">Military · 1 each</div>';
+      for(const k of mils){const D=FAC[k],have=G.facCountAt(z,k),cap=G.facCapAt(z,k),err=G.canBuyFac(ME,z.id,k);
+        grid+=cb({attrs:`data-buyfac="${k}"`,icon:fIcon(k),name:CARD_SHORT[k]||D.name,cost:have>=cap?`${have}/${cap}`:`$${D.cost}·${D.time}s`,dis:!!err,pressed:have>=cap,
+          hint:`<b>${D.name}</b> (${have}/${cap}): ${D.desc}${err&&have<cap?` <span class="why">${err}</span>`:''}`});}
+      grid+='<div class="cgsub">Economy · 2 each</div>';
+      for(const k of ecos){const D=FAC[k],have=G.facCountAt(z,k),cap=G.facCapAt(z,k),err=G.canBuyFac(ME,z.id,k);
+        grid+=cb({attrs:`data-buyfac="${k}"`,icon:fIcon(k),name:`${CARD_SHORT[k]||D.name} ${have}/${cap}`,cost:have>=cap?'max':`$${D.cost}·${D.time}s`,dis:!!err,pressed:have>=cap,
+          hint:`<b>${D.name}</b> (${have}/${cap}): ${D.desc}${err&&have<cap?` <span class="why">${err}</span>`:''}`});}
+      hint=`Click a building to construct it at ${z.name} (1 of each Military, 2 of each Economy; builds automatically). Fortifications are built outside by Construction Rovers.`;
+    }
   }else if(cardTab==='recruit'){
     const z=G.zones[c.k==='base'?c.z.id:deployZone],ok=z&&z.owner===ME&&ZTYPES[z.type].recruit;
-    // the hub only recruits Construction Rovers; military units are trained at their buildings (shortcuts below open each one's card)
-    const shown=ok?RECRUITABLE.filter(t=>t.builder&&G.canField(z,t.key)):[];
+    const shown=[];
     const prods=ok?z.plots.filter(p=>p.fac&&p.fac.state==='ready'&&FAC[p.fac.type].prod):[];
-    const errs=shown.map(t=>G.canRecruit(ME,t.key,z.id)||'').join('|');
-    sig='r'+(z?z.id:-1)+'|'+c.k+'|'+errs+'|'+(ok?G.roverSlots(z).n:'')+'|'+prods.map(p=>p.i+p.fac.type).join(',')+'|'+(ok&&z.rq?z.rq.map(q=>q.id).join(','):'');
+    sig='r'+(z?z.id:-1)+'|'+c.k+'|'+prods.map(p=>p.i+p.fac.type).join(',')+'|'+(ok&&z.rq?z.rq.map(q=>q.id).join(','):'');
     if(sig!==cardSig){
       if(c.k!=='base')top=ok?`<span class="lbl">Deploy at</span><button data-cmd="dprev" aria-label="Previous base">‹</button><b>${z.name}</b><button data-cmd="dnext" aria-label="Next base">›</button>`:G.carrierMode?'<span class="lbl">Carrier battle</span>':'<span class="lbl">No base to deploy from</span>';
       if(ok&&z.rq&&z.rq.length)grid+=`<div class="rqrow"><span class="lbl">Training</span>`+z.rq.map(q=>`<button class="rqc" data-unq="${q.id}" title="${UTYPES[q.type].name}: click to cancel and get the money back">${uIcon(q.type)||''}<i id="rqb${q.id}"></i></button>`).join('')+`<span class="lbl num">${z.rq.length}/${G.BALANCE.recruitQ.max}</span></div>`;
-      for(const t of shown){const err=G.canRecruit(ME,t.key,z.id),rs=G.roverSlots(z);
-        grid+=cb({attrs:`data-rec="${t.key}"`,icon:uIcon(t.key),name:`Rover ${rs.n}/${rs.cap}`,cost:`$${t.cost}·${t.hr}`,key:DKEYS.label('rec_'+t.key),dis:!!err,hint:`<b>${t.name}</b> · $${t.cost}, ${t.hr} manpower. Builds and repairs this base's buildings.${err?` · <span class="why">${err}</span>`:''}`});}
       if(prods.length){
         for(const p of prods){const D=FAC[p.fac.type],n=[...new Set(D.prod.seq.concat(D.manual||[]))].filter(t=>G.canField(z,t)&&UTYPES[t]&&!UTYPES[t].noRecruit).length;
           grid+=cb({attrs:`data-goplot="${p.i}" data-gozone="${z.id}"`,icon:fIcon(p.fac.type),name:(CARD_SHORT[p.fac.type]||D.name)+(['','',' II',' III'][p.fac.level]||''),cost:p.fac.type==='hangar'?'aircraft':`${n} unit${n===1?'':'s'}`,
             hint:`<b>${D.name}</b>: open its card to train its units here.`});}}
-      hint=ok?(prods.length?'Military units are trained at their buildings: pick one here, or click it on the map.':'Military units are trained at buildings: send a Construction Rover to put up a Barracks, Motor Pool or Helipad here.'):G.carrierMode?'Your carrier builds aircraft and gunboats by itself, and its planes fly their own missions. <b>Space</b> jumps to it. Select it and right-click to steer; select planes or gunboats and right-click an enemy to send them in.':'Capture a Fortress, Town, Port or your HQ to recruit.';
+      hint=ok?(prods.length?'Military units are trained at their buildings: pick one here, or click it on the map.':'No Military buildings ready yet. Purchase Military buildings in the Build tab to train units here.'):G.carrierMode?'Your carrier builds aircraft and gunboats by itself, and its planes fly their own missions. <b>Space</b> jumps to it. Select it and right-click to steer; select planes or gunboats and right-click an enemy to send them in.':'Capture a Fortress, Town, Port or your HQ to train units.';
     }
   }else if(cardTab==='construct'){
     const rov=c.us.filter(u=>u.def.builder),z=roverZone||roverBase(rov);
-    const all=z?FAC_KEYS.filter(k=>{const D=FAC[k];return !(D.only&&!D.only.includes(z.type))&&!(D.port&&!z.port);}):[];
-    // grouped by kind (Military, Economy, Fortification), cheapest first
-    const opts=all.filter(k=>FAC[k].slot===buildCat).sort((a,b)=>FAC[a].cost-FAC[b].cost||FAC[a].name.localeCompare(FAC[b].name));
-    sig='c'+buildCat+(z?z.id:-1)+'|'+rov.length+'|'+(placing?placing.type:'')+'|'+opts.map(k=>G.canPlaceType(ME,z.id,k)||'').join('|');
+    const opts=z?FAC_KEYS.filter(k=>FAC[k].slot==='fort'&&G.facAllowedAt(z,k)).sort((a,b)=>FAC[a].cost-FAC[b].cost||FAC[a].name.localeCompare(FAC[b].name)):[];
+    sig='cfort|'+(z?z.id:-1)+'|'+rov.length+'|'+(placing?placing.type:'')+'|'+opts.map(k=>G.canPlaceType(ME,z.id,k)||'').join('|');
     if(sig!==cardSig){
-      top=z?`<span class="lbl">Build at</span><button data-cmd="rzprev" aria-label="Previous base">‹</button><b>${z.name}</b><button data-cmd="rznext" aria-label="Next base">›</button><span class="lbl num">${z.plots.length}/${z.budget}</span>`:'<span class="lbl">You hold no base</span>';
-      grid+=`<div class="cbcats">`+[['mil','Military'],['eco','Economy'],['fort','Fortification']].map(([c,l])=>`<button class="cbcat" data-cat="${c}" aria-pressed="${buildCat===c}">${l} <span class="num">${all.filter(k=>FAC[k].slot===c).length}</span></button>`).join('')+`</div>`;
+      top=z?`<span class="lbl">Fortify</span><button data-cmd="rzprev" aria-label="Previous base">‹</button><b>${z.name}</b><button data-cmd="rznext" aria-label="Next base">›</button><span class="lbl num">${G.fortCountAt(z)}/${z.budget}</span>`:'<span class="lbl">You hold no base</span>';
       for(const k of opts){const D=FAC[k],err=G.canPlaceType(ME,z.id,k);
         grid+=cb({attrs:`data-place="${k}"`,icon:fIcon(k),name:CARD_SHORT[k]||D.name,cost:`$${D.cost}·${D.time}s`,dis:!!err,pressed:placing&&placing.type===k,hint:`<b>${D.name}</b>: ${D.desc}${err?` <span class="why">${err}</span>`:''}`});}
-      hint=z?`Pick a building, move the hologram inside the yellow ring, turn it with the wheel and click to build. When the hint turns yellow, the rovers level the ground or clear the way first (+30% time). Right-click a site to send rovers to help.`:'';
+      hint=z?`Pick a fortification, move the hologram inside the yellow ring outside the base, turn it with the wheel (or R) and click to build. Right-click a site to send rovers to help.`:'';
     }
   }else if(cardTab==='info'&&c.k==='inspectB'){
     sig='infoB'+c.z.id+'|'+c.p.i;if(sig!==cardSig){const D=FAC[c.p.fac.type];top=`<b>${D.name}</b><span class="lbl">${c.z.name}</span>`;hint=`${D.desc} <span class="dim">${G.allied(c.z.owner,ME)?'An ally\'s building':'An enemy building'}: you can look, but not use it.</span>`;}
@@ -10164,7 +10217,7 @@ function renderCard(c,tabs){
   const full=tabSig+'#'+sig;
   if(full!==cardSig){cardSig=full;
     cardTabs.innerHTML=tabs.length>1?tabs.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${k===cardTab}">${l}</button>`).join(''):`<button role="tab" aria-selected="true" disabled>${tabs[0][1]}</button>`;
-    cardTop.innerHTML=top;cardGrid.innerHTML=grid;cardGrid.style.gridTemplateRows=cardTab==='base'?'':footRows==null?'':footRows?`repeat(${footRows},minmax(var(--cbh,62px),auto)) minmax(var(--cbh,62px),1fr)`:'minmax(var(--cbh,62px),1fr)';cardHint.innerHTML=hint;cardHint.dataset.base=hint;fitCardGrid();}
+    cardTop.innerHTML=top;cardGrid.innerHTML=grid;cardGrid.style.gridTemplateRows=cardTab==='base'||cardTab==='buy'?'':footRows==null?'':footRows?`repeat(${footRows},minmax(var(--cbh,62px),auto)) minmax(var(--cbh,62px),1fr)`:'minmax(var(--cbh,62px),1fr)';cardHint.innerHTML=hint;cardHint.dataset.base=hint;fitCardGrid();}
   // live progress of base upgrades
   if(cardTab==='base'&&c.z){for(const [id,u] of [['ubDrill',c.z.drillUp],['ubHosp',c.z.hospUp],['ubSilo',c.z.siloUp],['ubApron',c.z.apronUp]]){const e=document.getElementById(id);if(e){e.style.width=u?(Math.min(1,u.t/u.T)*100).toFixed(0)+'%':'0';e.style.background='#8fd0ff';}}}
   // live progress of the training queue
@@ -10206,7 +10259,7 @@ const UNIT_ROLE={
   flagb:'Carries your army\'s colours, trained to order at a Barracks (Shift+X). Armed only with a pistol. Friendly units within 14 m fire 15% faster and add 15% to their armour (at least 3). Wave the flag (Y): he holsters the pistol and stands waving it, and troops capturing a base or rovers building near him work 50% faster.',
   sniper:'Long-range marksman, trained to order at a Barracks (Shift+Z). Lies down to shoot (about a second to get down, and to get up again) and picks off infantry from twice a rifleman\'s range, most of them with one round. Almost harmless to vehicles.',
   at:'Anti-armour infantry. Slow rockets that wreck tanks, boats, helicopters and defences, but weak against troops.',
-  rover:'Construction Rover. Builds military, economy and fortification buildings at your bases. Unarmed.',
+  rover:'Construction Rover. One per base (respawns at its base 60 s after loss). Builds fortifications outside your bases. Unarmed.',
   tech:'Fast armed pickup. Raids, scouts and chases infantry; flimsy against anything with a cannon.',
   ltank:'Fast electric raider drone with twin machine guns. Swarms infantry and light vehicles; outclassed by heavier armour.',
   bmar:'Naval assault troops in sealed armour, trained at a Port Dockyard. A shield breacher covers three shotgunners: the shield soaks fire from the front and they stack up behind it, and any armed man plants breaching charges on buildings and vehicles.',mtank:'The main battle tank. Its autoloaded 75 mm fires three quick shells with splash, then refills the rack. Solid armour, a strong front and quick on its tracks: the backbone of an armoured push.',
@@ -10284,6 +10337,7 @@ cardGrid.addEventListener('click',e=>{
 }
   else if(d.air){const ids=selUnits().filter(u=>u.def.plane).map(u=>u.id);A.order('airmode',ids,d.air==='manual');}
   else if(d.build&&city){const r=A.build(city.zid,city.sel,d.build);if(!r.ok)toast(r.err);else toast(`${FAC[d.build].name} under construction`,true);}
+  else if(d.buyfac&&selZone!=null){const r=A.buyfac(selZone,d.buyfac);if(!r.ok)toast(r.err);else toast(`${FAC[d.buyfac].name} under construction at ${G.zones[selZone].name}`,true);}
   else if(d.afmode&&city){A.hangar(city.zid,city.sel,d.afmode);}
   else if(d.raid&&city){A.raid(city.zid,+d.raid);const n=+d.raid;toast(n>1?`Bombers here wait until ${n} are ready, then raid together`:'Bombers here take off one at a time',true);}
   else if(d.cmd==='fight')setFight(!fightArmed);
@@ -10540,16 +10594,7 @@ function milMesh(g,type,level,tm){
     add(g,Cy(.05,2.6,6),M.metal,2.1,1.5,1.9);const sock=new THREE.Group();sock.position.set(2.1,2.6,1.9);g.add(sock);add(sock,new THREE.CylinderGeometry(.22,.1,.9,8),SOCK,.45,0,0,0,0,HALF);dynAll(sock);
     sock.userData.anim=(o,t)=>{o.rotation.y=.6+Math.sin(t*.7)*.3;o.rotation.z=Math.sin(t*2.1)*.06;};
     return;}
-  if(type==='hangar'){   // plated arched hangar with ribs, a roll-up door, a team stripe and a red beacon blinking on the roof
-    const R=2.1,L=4.4;add(g,new THREE.CylinderGeometry(R,R,L,18,1,true,0,Math.PI).rotateZ(HALF),LWM.hangar,0,.2,0);
-    for(const x of [-1.8,-.6,.6,1.8])add(g,new THREE.TorusGeometry(R+.03,.05,4,18,Math.PI).rotateY(HALF),LWM.dark,x,.2,0);
-    add(g,new THREE.CircleGeometry(R,18,0,Math.PI),LWM.wall,-L/2,.2,0,0,-HALF,0);
-    {const dg=new THREE.Group();dg.position.set(L/2+.02,2.2,0);g.add(dg);dg.userData.dynamic=true;   // the roll-up door hangs from its top edge, so it can roll up
-      const dm=add(dg,B(.1,2.0,3.0),LWM.dark,0,-1.0,0);dm.userData.dynamic=true;for(let k=0;k<6;k++){const sl=add(dg,B(.12,.04,3.0),LWM.steel,.02,-1.75+k*.3,0);sl.userData.dynamic=true;}
-      add(g,B(.14,.12,3.1),M.hazard,L/2+.05,.3,0);add(g,B(.1,1.95,2.9),LWM.wall,L/2-.2,1.2,0);HANGAR_DOORS.push({g,dg,t:-99});}   // dark interior behind it
-    add(g,B(.08,.16,.9),tm,L/2+.06,2.3,0);add(g,B(.08,.06,2.2),LWM.lampW,L/2+.08,2.5,0);
-    blinker(g,LWM.lampR,[[0,R+.35,0]],.8);add(g,Cy(.04,.3,4),LWM.dark,0,R+.15,0);
-    add(g,Cy(.05,2.6,6),M.metal,-2.1,1.5,-2);add(g,new THREE.CylinderGeometry(.22,.1,.9,8),mat(0xd9682a),-1.65,2.6,-2,0,.4,HALF);
+  if(type==='hangar'){   // uses existing static armored hangar built into the airbase wall
     return;}
   if(type==='dockyard'){   // steel quay on piles, a plated gantry crane whose trolley runs out over the water, bollards and a fuel tank
     add(g,B(4.6,.5,4.6),LWM.wallC,0,.45,0);add(g,B(4.6,.06,.2),M.hazard,0,.72,2.2);for(const z of [-2,2])for(const x of [-2,0,2])add(g,Cy(.18,1.2,8),LWM.dark,x,.1,z);
@@ -10656,10 +10701,6 @@ function facMesh0(type,level,flagMat){
     addBox(g,M.concDark,4.2,2.2,3.4,0,0,.2);add(g,new THREE.CylinderGeometry(.01,2.9,.9,4),M.corr,0,2.85,0,0,Math.PI/4,0).scale.set(1.25,1,1);addBox(g,M.dark,2.3,1.75,.1,-.5,1.72,.2);
     for(const x of [-1.2,1.4])add(g,Cy(.32,4.2,10),M.dark,x,3.4,-1.2);
     const brl=add(g,Cy(.14,3.4,10),M.metal,.4,.9,1.9,0,0,HALF);add(g,Cy(.32,.5,10),M.dark,-1.2,.9,1.9,0,0,HALF);
-  }else if(type==='hangar'){ // big arched aircraft hangar
-    add(g,new THREE.CylinderGeometry(2.1,2.1,4.4,16,1,true,0,Math.PI).rotateZ(HALF),M.corr,0,.2,0);
-    add(g,new THREE.CircleGeometry(2.1,16,0,Math.PI),M.olive,-2.2,.2,0,0,-HALF,0);add(g,new THREE.CircleGeometry(2.1,16,0,Math.PI),M.dark,2.2,.2,0,0,HALF,0);
-    add(g,Cy(.05,2.6,6),M.metal,-2.1,1.5,-2);add(g,new THREE.CylinderGeometry(.22,.1,.9,8),mat(0xd9682a),-1.65,2.6,-2,0,.4,HALF);
   }else if(type==='aa'){sandbagRing(g,2.5,0,null,9);
   }else if(type==='market'){ // striped stall awnings around a well
     for(const [x,z,c] of [[-1.3,-1.3,M.red],[1.3,-1.3,M.blue],[-1.3,1.3,M.yellow],[1.3,1.3,M.red]]){
@@ -10687,8 +10728,9 @@ function buildPlotVis(z){
   plotVis[z.id]=plotVis[z.id]||[];
   for(const p of z.plots){
     let v=plotVis[z.id][p.i];
-    if(!v){v={};const pl=new THREE.Mesh(plateGeo,plateMat);pl.position.set(p.x,p.y,p.z);if(!p.portSy){if(!plateGeo.boundingBox)plateGeo.computeBoundingBox();const bb=plateGeo.boundingBox;if(isFinite(bb.max.y))padAdd(p,(bb.max.x-bb.min.x)/2,(bb.max.z-bb.min.z)/2,p.y+bb.max.y);}pl.rotation.y=-p.ang-HALF;pl.castShadow=true;pl.receiveShadow=true;pl.matrixAutoUpdate=false;pl.updateMatrix();scene.add(pl);
-      const hi=new THREE.Mesh(HI_GEO,FM.plateHi.clone());hi.visible=false;hi.position.set(p.x,p.y+.35,p.z);scene.add(hi);
+    if(!v){v={};const isStaticH=!!(p.staticHangar||(p.fac&&p.fac.type==='hangar'));
+      const pl=new THREE.Mesh(plateGeo,plateMat);pl.position.set(p.x,p.y,p.z);if(!p.portSy&&!isStaticH){if(!plateGeo.boundingBox)plateGeo.computeBoundingBox();const bb=plateGeo.boundingBox;if(isFinite(bb.max.y))padAdd(p,(bb.max.x-bb.min.x)/2,(bb.max.z-bb.min.z)/2,p.y+bb.max.y);}pl.rotation.y=-p.ang-HALF;pl.castShadow=true;pl.receiveShadow=true;pl.matrixAutoUpdate=false;pl.updateMatrix();if(isStaticH)pl.visible=false;scene.add(pl);
+      const hi=new THREE.Mesh(HI_GEO,FM.plateHi.clone());hi.visible=false;hi.position.set(p.x,p.y+.35,p.z);if(isStaticH)hi.scale.setScalar(1.35);scene.add(hi);
       v.plate=pl;v.hi=hi;plotVis[z.id][p.i]=v;}
     refreshPlotVis(z,p);
   }
@@ -10701,8 +10743,29 @@ function refreshPlotVis(z,p){
   if(!plotVis[z.id][p.i]){buildPlotVis(z);return;}
   const v=plotVis[z.id][p.i];
   if(v.fac){scene.remove(v.fac);v.fac=null;}if(v.scaf){scene.remove(v.scaf);v.scaf=null;}
-  const f=p.fac;v.plate.visible=true;
+  const f=p.fac;v.plate.visible=!(p.staticHangar||(f&&f.type==='hangar'));
   if(!f)return;
+  if(p.staticHangar||f.type==='hangar'){
+    v.plate.visible=false;
+    if(f.state==='building'){
+      const s=new THREE.Group();s.position.set(p.x,z.y,p.z);s.rotation.y=-(z.gate||0);
+      const sc=scaffold(7.4,7.0,4.4);s.add(sc);SCAFS.push({m:sc,prog:()=>p.fac===f&&f.state==='building'?f.t/f.T:null});
+      scene.add(s);v.scaf=s;return;
+    }
+    const m=new THREE.Group(),tm=zoneVis[z.id].beaconMat;
+    m.position.set(p.x,z.y,p.z);m.rotation.y=-(z.gate||0);
+    {const dg=new THREE.Group();dg.position.set(-3.55,2.75,0);m.add(dg);dg.userData.dynamic=true;
+      const dm=add(dg,B(.14,2.4,3.6),LWM.dark,0,-1.2,0);dm.userData.dynamic=true;
+      for(let k=0;k<6;k++){const sl=add(dg,B(.16,.05,3.6),LWM.steel,-.02,-2.15+k*.36,0);sl.userData.dynamic=true;}
+      HANGAR_DOORS.push({g:m,dg,t:-99});}
+    add(m,B(.12,.22,1.6),tm,-3.65,3.35,0);
+    add(m,B(.10,.08,2.6),LWM.lampW,-3.66,3.0,0);
+    blinker(m,LWM.lampR,[[0,4.4,0]],.8);
+    if(f.level>1){add(m,Cy(.07,2.4,6),LWM.dark,1.8,4.6,0);add(m,B(.14,.14,.14),LWM.lampR,1.8,5.85,0);add(m,B(.6,.06,.06),LWM.dark,1.8,5.2,0);}
+    if(f.state==='upgrading'){const sc=scaffold(7.6,7.2,4.6);m.add(sc);SCAFS.push({m:sc,prog:()=>p.fac===f&&f.state==='upgrading'?f.t/f.T:null});}
+    scene.add(m);v.fac=m;m.traverse(o=>{if(o.userData.spin)spinners.push(o);if(o.userData.anim){o.userData.plot=p;facAnims.push(o);}});
+    return;
+  }
   const setWaterSy=(m,py)=>{m.traverse(o=>{if(o.userData.waterHull)o.position.y=-py/.95;else if(o.userData.waterFx!=null)o.position.y=(-py+o.userData.waterFx)/.95;});};
   if(f.state==='building'&&p.queued){   // queued: a see-through hologram of the building, waiting for its rovers
     const pkit=f.type==='dockyard'&&((window.SHIPYARD_HQ&&window.SHIPYARD_HQ.parts&&window.SHIPYARD_HQ.parts.body)||(window.PORT_KIT&&window.PORT_KIT.parts&&window.PORT_KIT.parts.shipyard));
@@ -10822,7 +10885,7 @@ for(let d=0;d<10;d++)INF_CELL['d'+d]=[d*48,128,48,72];
 function infReach(z){const W=z.wall;if(!W)return z.r;if(W.shape==='poly'||W.shape==='oct')return (W.ap+W.thick+(W.fat?W.fat.out:0))/Math.cos(Math.PI/(W.shape==='oct'?8:W.n));
   return Math.hypot(Math.max(W.front,-W.back)+W.thick,Math.max(W.halfL||W.half,W.halfR||W.half)+W.thick);}
 function infCore(z){const W=z.wall;if(!W)return (a,b)=>Math.max(Math.abs(a),Math.abs(b))<=z.r*.8&&Math.abs(a)+Math.abs(b)<=z.r*1.25;
-  const m=W.mega?3.2:3.6,gH=W.gateHalf+3.4,gA0=(W.front!=null?W.front:W.ap)+W.thick-1,gA1=gA0+11;
+  const m=z.type==='hq'?5.2:W.mega?3.2:3.6,gH=W.gateHalf+3.4,gA0=(W.front!=null?W.front:W.ap)+W.thick-1,gA1=gA0+11;
   const gB=W.gateB||0,gate=(a,b)=>a>=gA0&&a<=gA1&&Math.abs(b-gB)<=gH&&(a-gA0)+Math.abs(b-gB)<=gA1-gA0+gH-2.6;   // (27.25) the forecourt at a Port's moved gate
   let wall;
   if(W.shape==='poly'||W.shape==='oct'){const n=W.shape==='oct'?8:W.n,C=[],E=[];for(let k=0;k<n;k++){C.push([Math.cos(k/n*Math.PI*2),Math.sin(k/n*Math.PI*2)]);E.push(W.ap+W.thick+(W.fat&&W.fat.faces.includes(k)?W.fat.out:0)+m);}
@@ -11168,7 +11231,8 @@ const onHold=z=>z.contested||G.time-(z.threatT||-1e9)<G.BALANCE.capture.threatPa
 function facStatus(z,p){
   const f=p.fac;if(!f)return 'Empty plot';const D=FAC[f.type];
   if(f.state==='building'){const e=G.buildEta(z,p);
-    if(onHold(z))return `Building… on hold while the base is under attack${f.crew?` · ${f.crew} rover${f.crew>1?'s':''} on site`:''}`;
+    if(onHold(z))return `Building… on hold while the base is under attack${f.crew&&!f.selfBuild?` · ${f.crew} rover${f.crew>1?'s':''} on site`:''}`;
+    if(f.selfBuild)return e!=null?`Building… ${etaTxt(e)} left`:'Building…';
     return f.crew&&e!=null?`Building… ${etaTxt(e)} left · ${f.crew} rover${f.crew>1?'s':''} at work`:`Waiting for a Construction Rover · ${etaTxt(G.buildEta(z,p,true)||0)} of work with one`;}
   if(f.state==='upgrading'){const e=G.buildEta(z,p);return e!=null?`Upgrading… ${etaTxt(e)} left`:'Upgrading… on hold while the base is under attack';}
   if(f.downT>G.time)return `Knocked out by bombing · ${Math.ceil(f.downT-G.time)}s`;
@@ -11212,10 +11276,10 @@ function drawCityOverlay(){
       if(!inCity&&f&&f.state==='ready'&&z.owner===ME&&cam.d<46){   // zoomed right in on your base: each building's name over it
         const a=Math.min(1,(46-cam.d)/10);octx.globalAlpha=a;octx.font='600 10px "Chakra Petch", sans-serif';const txt=FAC[f.type].name.toUpperCase()+(f.level>1?' II':''),w=octx.measureText(txt).width+12;
         octx.fillStyle='rgba(20,22,16,.78)';octx.fillRect(q.x-w/2,q.y-12,w,15);octx.fillStyle='#f1ecdc';octx.fillText(txt,q.x,q.y-1);octx.globalAlpha=1;}
-      if(f&&f.state==='building'&&!f.crew&&z.owner===ME){octx.font='600 9px "Chakra Petch", sans-serif';octx.fillStyle='#ffd25a';octx.fillText('NEEDS A ROVER',q.x,q.y-10);}
+      if(f&&f.state==='building'&&!f.selfBuild&&!f.crew&&z.owner===ME){octx.font='600 9px "Chakra Petch", sans-serif';octx.fillStyle='#ffd25a';octx.fillText('NEEDS A ROVER',q.x,q.y-10);}
       if(f&&f.state!=='ready'){   // progress over anything being built or upgraded: a labelled bar
         const up=f.state==='upgrading',k=Math.max(0,Math.min(1,f.t/f.T)),y0=q.y+(inCity?8:-6),eta=G.buildEta(z,p);
-        octx.font='600 9px "Chakra Petch", sans-serif';const lab=`${up?'UPGRADING':'BUILDING'} ${eta!=null?etaTxt(eta):onHold(z)?'· ON HOLD':'· NO ROVER'}`,w=Math.max(64,octx.measureText(lab).width+12);   // (v25.64) a countdown, not a percentage
+        octx.font='600 9px "Chakra Petch", sans-serif';const lab=`${up?'UPGRADING':'BUILDING'} ${eta!=null?etaTxt(eta):onHold(z)?'· ON HOLD':f.selfBuild?'':'· NO ROVER'}`,w=Math.max(64,octx.measureText(lab).width+12);   // (v25.64) a countdown, not a percentage
         octx.fillStyle='rgba(20,22,16,.85)';octx.fillRect(q.x-w/2,y0-11,w,18);
         octx.fillStyle=up?'#8fd0ff':'#f2c230';octx.fillText(lab,q.x,y0-1);
         octx.fillStyle='rgba(255,255,255,.12)';octx.fillRect(q.x-w/2+3,y0+2,w-6,3);octx.fillStyle=up?'#8fd0ff':'#f2c230';octx.fillRect(q.x-w/2+3,y0+2,(w-6)*k,3);}
@@ -12410,22 +12474,20 @@ const TUT_STEPS=[
     <p><b>HQs and Fortresses are walled.</b> Their gate only opens for the owner and allies, so against an enemy you shoot the gate down first, then capture from inside the walls.</p>`,
     goal:'Send troops into the ring of West Fort and capture it.',start(){focus('West Fort',100);},check:()=>G.zones.filter(z=>z.owner===ME).length>=2,
     progress:()=>{const z=zoneByName('West Fort');return z&&z.cap.f===ME&&z.cap.p>0?` Capturing… ${Math.floor(z.cap.p)}%`:'';}},
-  {title:'Recruit units',body:`<p>Units are trained at <b>buildings</b>. Click your <b>Barracks</b> (on the map, or under <b>Train at</b> in your base's Recruit tab) and its card lists what it trains: riflemen, machine gunners and rocketeers. A <b>Motor Pool</b> trains vehicles, a <b>Foundry</b> artillery, a <b>Helipad</b> helicopters and a <b>Dockyard</b> boats. The base's own Recruit tab only raises <b>Construction Rovers</b>, which put up new buildings.</p>
-    <p>Each unit costs <b>$ funds</b> and <b>manpower</b> and takes a moment to train, then walks, drives or rises out of its building. Each base type caps what its buildings can make: Fortresses and your HQ can field everything, Towns only light units, Airbases build aircraft.</p>
-    <p>Hotkeys work while a building's card is open: <kbd>Z</kbd> Rifleman, <kbd>X</kbd> Machine Gunner, <kbd>C</kbd> Rocketeer, <kbd>Shift+Z</kbd> Sniper at a Barracks, <kbd>V</kbd> Technical, <kbd>B</kbd> Light Tank at a Motor Pool… <kbd>E</kbd> raises a Construction Rover from any base.</p>`,
+  {title:'Recruit units',body:`<p>Units are trained at <b>buildings</b>. Click your <b>Barracks</b> (on the map, or in your base's <b>Train</b> tab) and its card lists what it trains: riflemen, machine gunners and rocketeers. A <b>Motor Pool</b> trains vehicles, a <b>Foundry</b> artillery, a <b>Helipad</b> helicopters and a <b>Dockyard</b> boats.</p>
+    <p>Purchase Military and Economy buildings directly in your base's <b>Build</b> tab (1 of each Military type and 2 of each Economy type per base). Each base type caps what it can build and field: HQs and Fortresses can field everything, Port Towns build only Barracks and Shipyards, and Airbases build Barracks, Helipads and Hangars.</p>
+    <p>Hotkeys work while a building's card is open: <kbd>Z</kbd> Rifleman, <kbd>X</kbd> Machine Gunner, <kbd>C</kbd> Rocketeer, <kbd>Shift+Z</kbd> Sniper at a Barracks, <kbd>V</kbd> Technical, <kbd>B</kbd> Light Tank at a Motor Pool…</p>`,
     goal:'Click your Barracks and train any unit (press Z, or click Rifleman).',check:()=>tutEv.recruit},
   {title:'Money and manpower',body:`<p>The top bar shows <b>Funds</b> and <b>Manpower</b> and how fast they grow. Every base you hold adds to both.</p>
-    <ul><li><b>Towns</b> earn the most money and manpower.</li><li><b>Fortresses</b> are tough and can field the whole army.</li><li><b>Airbases</b> ✈&#xFE0E; build and service aircraft.</li><li><b>Ports</b> ⚓ can build a Dockyard for boats.</li></ul>
+    <ul><li><b>Towns</b> earn the most money and manpower.</li><li><b>Fortresses</b> are tough and can field the whole army.</li><li><b>Airbases</b> ✈&#xFE0E; build and service aircraft and helicopters.</li><li><b>Ports</b> ⚓ build Barracks and Shipyards for naval craft (Port Fortresses also keep Foundry, Motor Pool &amp; Helipad).</li></ul>
     <p>More bases means a bigger army, so expand early. Press <kbd>T</kbd> any time for a full-screen list of your bases, their buildings and what they're producing.</p>`},
-  {title:'Your Construction Rover',body:`<p>Bases don't build on their own. Buildings are put up by <b>Construction Rovers</b>: the yellow-armed truck parked by Home Fort is yours. Every army starts with one.</p>
-    <p>Recruit more at your HQ with <kbd>E</kbd> ($120, up to 3). Several rovers on one site build faster. Rovers don't fight, so keep them away from the front.</p>
-    <p>Click the rover to select it. Its command card opens on the <b>Build</b> tab.</p>`,
+  {title:'Your Construction Rover',body:`<p>Every base you hold starts with 1 <b>Construction Rover</b> (the yellow-armed truck parked nearby). Construction Rovers cannot be crafted; if one is destroyed, your base automatically replaces it after <b>60 s</b>. Rovers don't fight, so keep them away from the front.</p>
+    <p>Click the rover to select it. Its command card opens on the <b>Build</b> tab for fortifications.</p>`,
     goal:'Select your Construction Rover.',start(){focus('Home Fort',70);},check:()=>selUnits().some(u=>u.def.builder)},
-  {title:'Build in your base',body:`<p>In the rover's <b>Build</b> tab, pick a building, then move its <b>hologram</b> inside the yellow ring around a base. The <b>mouse wheel</b> turns it, a <b>click</b> places it, right-click cancels. Steep ground or rocks in the way are no problem: the rovers level the ground and clear the site first, which takes a little longer.</p>
-    <p>The rover drives over and builds, crane swinging; it has to stay there until it's done. A site with no rover waits, marked <b>NEEDS A ROVER</b>. Right-click a site with rovers selected to send them to help.</p>
-    <p>Buildings come in three kinds: <b>MIL</b> (barracks, motor pool, artillery foundry, helipad…), <b>ECO</b> (supply depot, market, housing) and <b>FORT</b> (pillboxes, flamethrowers, AA guns, Radar Station). Each base holds a limited number of buildings. Click one of your bases to see its buildings and upgrade or demolish them.</p>
-    <p>A <b>Supply Depot</b> is a cheap first pick: more income for the rest of the game.</p>`,
-    goal:'Build anything with the rover.',start(){focus('Home Fort',80);},check:()=>tutEv.build},
+  {title:'Build in your base',body:`<p><b>Military</b> and <b>Economy</b> buildings are bought directly from your base's <b>Build</b> tab and go up automatically. Your <b>Construction Rovers</b> build <b>fortifications</b> (Pillboxes, Watchtowers, Radar Stations, Flamethrower Emplacements, AA Emplacements) outside the base walls.</p>
+    <p>In the rover's <b>Build</b> tab, pick a fortification, then move its <b>hologram</b> inside the yellow ring around a base. The <b>mouse wheel</b> (or <kbd>R</kbd>) turns it, a <b>click</b> places it, right-click cancels.</p>
+    <p>The rover drives over and builds, crane swinging; or buy a Military/Economy building right from <b>Home Fort</b>'s Build tab.</p>`,
+    goal:'Build a fortification with the rover or a building from your base.',start(){focus('Home Fort',80);},check:()=>tutEv.build},
   {title:'Garrisons and rally points',body:`<p>Every base trains its own <b>garrison</b>: a fixed number of troops that guard it, replaced one at a time when they die. Buy <b>Garrison Drill</b> upgrades in a base's <b>Base</b> tab to speed this up. Untick <b>Garrison</b> (bottom bar) to send new troops out instead of keeping them home.</p>
     <p>Click one of your bases (no units selected), then <b>right-click the ground</b> to set its <b>rally point</b>: its new troops fight-move there.</p>
     <p><b>Rally all</b> (bottom bar) plants one gold flag for every base. While it's set, <b>every</b> new unit heads to the flag, even the ones that would have refilled a garrison. Clear it with the <b>×</b> next to it.</p>`,

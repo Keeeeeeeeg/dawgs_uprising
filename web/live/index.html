@@ -1136,13 +1136,13 @@ body.inmenu #netTag{display:none}
       <kbd>I or Ping</kbd><span>Ping: click a spot on the map or minimap. Everyone on your team sees a beacon and gets an alert</span>
       <kbd>Stances</kbd><span>In the command card's Orders tab: Aggressive (engage and chase), Hold ground (fire in range, never move off) or Return fire (only shoot back)</span>
       <kbd>Unit list</kbd><span>The bottom bar lists your selection by type with a count: click a type to keep only those, Shift-click to drop them. Ctrl+A selects all military units, Tab opens the scoreboard</span>
-      <kbd>Base types</kbd><span>Fortresses field the whole army and are hardest to take. Towns earn the most money and manpower. Airbases build and service aircraft. Ports (⚓) can build a Dockyard for boats. To capture a base, get troops inside its ring (inside the walls of a walled base) and outnumber its defenders there, troops, pillboxes and turrets, 3 to 1</span>
-      <kbd>Construction Rover (E at an HQ)</kbd><span>Select it and open its Build tab: pick a building, move the hologram inside the base's yellow ring, mouse wheel to turn it, click to build. Rovers must stay at the site while it goes up; more rovers build faster. Right-click a site to send rovers to it. Up to 3 rovers</span>
+      <kbd>Base types</kbd><span>HQs and Fortresses field the whole army and are hardest to take (HQs are never Ports). Towns earn the most money and manpower. Airbases build Barracks, Helipads and Hangars to field aircraft and helicopters. Ports (⚓) build Shipyards for boats (Port Towns build only Barracks and Shipyards). To capture a base, get troops inside its ring (inside the walls of a walled base) and outnumber its defenders there, troops, pillboxes and turrets, 3 to 1</span>
+      <kbd>Base Build &amp; Construction Rovers</kbd><span>Purchase Military (1 of each) and Economy (2 of each) buildings directly from your base's Build tab. Every base starts with 1 Construction Rover (never crafted; automatically replaced 60 s after loss) which builds fortifications (Pillboxes, Watchtowers, Radar Stations, Flamethrower &amp; AA Emplacements) outside the base</span>
       <kbd>Man walls</kbd><span>With infantry or artillery selected: Orders tab, or right-click your Fortress's walls. Infantry hold the wall walks, artillery the gun pits; they take less damage and are harder to hit. Any order brings them down</span>
-      <kbd>Click your base</kbd><span>Lists its buildings (each base holds a limited number): upgrade or demolish them from the command card. Double-click or G zooms in</span>
+      <kbd>Click your base</kbd><span>Buy Military/Economy buildings in Build, train units in Train, or click a building on the map or list to upgrade or demolish it. Double-click or G zooms in</span>
       <kbd>Click your zone, right click</kbd><span>Set a rally point for the troops that zone builds</span>
       <kbd>WASD / arrows / edge</kbd><span>Pan camera. Wheel to zoom, middle-drag to orbit and Shift+middle-drag to pan (swap them in Settings), click the minimap to jump</span>
-      <kbd>Z X C V B N J K L U Y R O · Shift+T</kbd><span>Train units at the building whose card is open (Barracks: Z X C ⇧Z, Motor Pool: V B N J ⇧R ⇧T R, Foundry: K L, Helipad: U ⇧U, Dockyard: Y O). E raises a Construction Rover at the deploy point. A base's Recruit tab only raises rovers and lists its buildings under Train at</span>
+      <kbd>Z X C V B N J K L U Y R O · Shift+T</kbd><span>Train units at the building whose card is open (Barracks: Z X C ⇧Z ⇧X, Motor Pool: V B N J ⇧R ⇧T R, Foundry: K L, Helipad: U ⇧U ⇧V, Shipyard: Y O)</span>
       <kbd>Q or Tactical nuke button</kbd><span>Aim a tactical nuke from your HQ (one built every 4 minutes per HQ with a Nuke Silo, up to 2). Auto fires them for you</span>
       <kbd>Rally all</kbd><span>Click the ground: every zone, including ones you capture later, sends its new troops there</span>
       <kbd>Zeppelin</kbd><span>A mega unit: order it at a base with a finished Helipad ($1400, one per army at a time). Slow, five guns, huge armor: it takes AA, Heavy Anti-Air Vehicles, rockets and fighters to bring down. Repairs at an HQ or Fortress</span>
@@ -1203,7 +1203,7 @@ window.DAWGS_MERGE=function(t,s){(window.DAWGS_LOAD.log||(window.DAWGS_LOAD.log=
   if(document.readyState==='loading')addEventListener('DOMContentLoaded',show);
 })();
 </script>
-<script src="js/sim.js?v=31949cf2" onerror="dawgsRetry(this)"></script>
+<script src="js/sim.js?v=92c99858" onerror="dawgsRetry(this)"></script>
 <script src="js/models.js?v=3fa294d3" onerror="dawgsRetry(this)"></script>
 <script src="anim/bank.js?v=83376c9f" onerror="dawgsRetry(this)"></script>
 <script src="env/wild/wild.js"></script><script src="env/rocks/rocks.js"></script>
@@ -1219,8 +1219,8 @@ window.DAWGS_MERGE=function(t,s){(window.DAWGS_LOAD.log||(window.DAWGS_LOAD.log=
 <script src="data/farmstead-data.js?v=0ae43e57" onerror="dawgsRetry(this)"></script>
 <script src="data/port-data.js?v=97f1ab93" onerror="dawgsRetry(this)"></script>
 <script src="data/shipyard-data.js?v=0086376c" onerror="dawgsRetry(this)"></script>
-<script src="js/battle.js?v=2507b6c0" onerror="dawgsRetry(this)"></script>
-<script src="js/editor.js?v=61ef0f8c" onerror="dawgsRetry(this)"></script>
+<script src="js/battle.js?v=45dc6269" onerror="dawgsRetry(this)"></script>
+<script src="js/editor.js?v=ba632d2a" onerror="dawgsRetry(this)"></script>
 <script src="js/menus.js?v=0f336c3a" onerror="dawgsRetry(this)"></script>
 
 </body></html>
