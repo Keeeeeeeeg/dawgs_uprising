@@ -65,7 +65,17 @@ public class DawgsUnit : MonoBehaviour
     public DawgsGame.Post post;          // the fighting deck it holds
     public float armorK = 1f, coverK = 1f, rangeK = 1f;   // manning: damage taken, chance to be hit, reach
     public float Range => def.range * rangeK;
-    public bool Targetable => alive && !structure && carrier == null;
+    public bool Targetable => alive && (!structure || autoTarget) && !Hidden;
+    // (27.28) bases, aircraft and the rest
+    public DawgsGame.Zone home;          // the base it belongs to (raised there, or an aircraft's home base)
+    public bool autoTarget;              // a structure enemies shoot on sight (a gate), unlike a farm's hub
+    public bool waving, flagAura;        // a Flag Bearer waving the flag; near a friendly Flag Bearer
+    public bool breacher; float chargeCd, dcCd;   // Boarding Marines' shield breacher (and his charge); depth charges
+    public float mountY;                 // stands this high (a sea-gate turret on its tower)
+    public int ammo = -1; public float altNow, landT = -99f, rearmT, sortieT, bombCd; public bool landed;
+    public bool Flier => def.air || def.plane;
+    public bool Bomber => def.plane && def.range <= 0f && def.dmg > 0f;
+    public bool Hidden => carrier != null || landed;
 
     DawgsGame G;
     DGMoveClass mc;
@@ -146,12 +156,14 @@ public class DawgsUnit : MonoBehaviour
     {
         if (!alive) { DeathStep(dt); return; }
         if (dt <= 0f || structure || carrier != null) return;
+        if (landed) { LandedStep(dt); return; }
         G.Grid.asArmy = army; G.WGrid.asArmy = army;
         if (boardTarget != null && BoardStep(dt)) return;
+        if (waving) { target = null; velocity = Vector3.zero; speedNow = 0f; ApplyTransform(transform.position); if (rig) rig.SetMotion(0f, false); return; }   // waving the flag: nothing else
         velocity = Vector3.zero;
         var C = G.R.D.combat; var d = def;
         if (guardOf != null) GuardTick(dt);
-        cd -= dt; acqT -= dt;
+        cd -= dt * (flagAura ? 1.15f : 1f); acqT -= dt; chargeCd -= dt; dcCd -= dt; bombCd -= dt;
         if (hasArea && !(forced != null && forced.alive))
         {   // attack area: the next target in the circle
             var t = G.AreaPick(this);
@@ -183,7 +195,7 @@ public class DawgsUnit : MonoBehaviour
         {
             float dist = Flat(pos, tgt.Pos);
             if (d.minR > 0f && dist < d.minR) { tooClose = true; if (forced == null) target = null; }
-            else if (dist <= Range)
+            else if (dist - (tgt.structure ? tgt.radius : 0f) <= Range)   // a gate or a hub: to its face, not its middle
             {
                 inRange = true;
                 if (d.deploy > 0f && order != DOrder.Move && !deployed) { deployT += dt; if (deployT >= d.deploy) { deployed = true; deployT = 0f; } }
@@ -191,7 +203,7 @@ public class DawgsUnit : MonoBehaviour
                 if (turreted) { turretAng = AngLerp(turretAng, a, dt * d.turret); aimed = Mathf.Abs(AngDf(a, turretAng)) < C.turretAim; }
                 if (order != DOrder.Move) heading = AngLerp(heading, a, dt * (d.isVeh ? 4f : 9f));     // the hull (or the soldier) turns to face it
                 if (rig) rig.Aim(tgt.Pos + Vector3.up * tgt.AimHeight);
-                if (aimed && cd <= 0f && (d.deploy <= 0f || deployed))
+                if (aimed && cd <= 0f && (d.deploy <= 0f || deployed) && (!d.plane || ammo > 0))
                 {
                     G.Shoot(this, tgt);
                     float cr = Mathf.Max(0.05f, d.rof);
@@ -209,7 +221,16 @@ public class DawgsUnit : MonoBehaviour
         }
         if (turreted && !inRange) turretAng = AngLerp(turretAng, heading, dt * d.turret * 0.5f);   // nothing to shoot: the turret settles forward
 
+        // Boarding Marines' breacher: a charge on the building he is after (fuse, then it blows)
+        if (breacher && chargeCd <= 0f && tgt != null && tgt.structure && Flat(Pos, tgt.Pos) < 10f + tgt.radius) { G.PlantCharge(this, tgt); chargeCd = 14f; }
+        // gunboats and Monitors: depth charges over the stern at any boat within 10 m
+        if (dcCd <= 0f && (type == "boat" || type == "monitor"))
+        {
+            dcCd = 0.5f;
+            foreach (var o in G.units) if (o.Targetable && o.army != army && o.def.naval && Flat(Pos, o.Pos) < 10f) { G.DepthCharge(this, o); dcCd = 3.2f; break; }
+        }
         if (post != null) PostStep(dt);
+        else if (d.plane) PlaneStep(dt);
         else if (!d.isStatic) Move(dt, tgt, inRange, chase, tooClose);
         if (post == null || !post.up) ApplyTransform(transform.position);
         if (cargo.Count > 0) foreach (var c in cargo) if (c) c.transform.position = transform.position;
@@ -269,7 +290,7 @@ public class DawgsUnit : MonoBehaviour
 
     // ---------------------------------------------------------------- movement (stepToward / goToward / followPath)
     /// where it can go: ground units on the walk grid, ships on water deep enough to float them
-    bool Free(Vector3 q) => launching || Nav.Passable(q);
+    bool Free(Vector3 q) => launching || Flier || Nav.Passable(q);
     /// the grid it moves on: the walk grid, or the water grid for ships
     DawgsGrid Nav => def.naval ? G.WGrid : G.Grid;
 
@@ -311,7 +332,7 @@ public class DawgsUnit : MonoBehaviour
         repathT -= dt;
         if (cpath == null || repathT <= 0f || Flat(cgoal, to) > 4f)
         {
-            if (Nav.LOS(Pos, to, def.naval ? 1.2f : 0.4f)) cpath = new List<Vector3> { to };
+            if (Flier || Nav.LOS(Pos, to, def.naval ? 1.2f : 0.4f)) cpath = new List<Vector3> { to };
             else if (G.pathBudget > 0) { G.pathBudget--; cpath = Nav.FindPath(Pos, to) ?? new List<Vector3> { to }; }
             else if (cpath == null) cpath = new List<Vector3> { to };
             cpi = 0; cgoal = to; repathT = 1f + Random.value * 0.6f;
@@ -323,13 +344,13 @@ public class DawgsUnit : MonoBehaviour
 
     void FollowPath(float dt)
     {
-        if (launching) needRepath = false;
+        if (launching || Flier) needRepath = false;
         if (needRepath && hasDest && G.pathBudget > 0) { G.pathBudget--; path = Nav.FindPath(Pos, dest); pi = 0; needRepath = false; }
         if (path == null || pi >= path.Count) { SetIdle(); return; }
         var wp = path[pi]; bool last = pi == path.Count - 1;
         // something between it and the next waypoint: find a new way round instead of sliding along it
         losT -= dt;
-        if (losT <= 0f) { losT = 0.5f + Random.value * 0.3f; if (hasDest && form == null && !launching && !Nav.LOS(Pos, wp, def.naval ? 0.8f : 0.15f)) needRepath = true; }
+        if (losT <= 0f) { losT = 0.5f + Random.value * 0.3f; if (hasDest && form == null && !launching && !Flier && !Nav.LOS(Pos, wp, def.naval ? 0.8f : 0.15f)) needRepath = true; }
         if (StepToward(wp, dt, last ? (def.naval ? 2f : 0.5f) : (def.naval ? 3f : 1.4f))) { pi++; if (launching && Nav.Passable(Pos)) launching = false; if (pi >= path.Count) { launching = false; SetIdle(); } }
         stuckT += dt;
         if (stuckT > 1.5f)
@@ -346,6 +367,19 @@ public class DawgsUnit : MonoBehaviour
     {
         p.y = G.GroundY(p);
         var W = DawgsWater.Instance;
+        if (mountY > 0f) { p.y = mountY; transform.SetPositionAndRotation(p, Quaternion.Euler(0f, heading * Mathf.Rad2Deg, 0f)); return; }
+        if (Flier && alive)
+        {   // in the air: its cruise height over the ground or the sea, set down to land (a VTOL for its passengers), banking in turns
+            float floor = W ? Mathf.Max(p.y, W.WaterY) : p.y;
+            float want = landed || G.time - landT < 0.6f ? 0f : def.plane ? DawgsGame.PlaneAlt : type == "airship" ? DawgsGame.ShipAlt : DawgsGame.HeliAlt;
+            float dt = Time.deltaTime; altNow = Mathf.MoveTowards(altNow, want, dt * (def.plane ? 6f : 3.5f));
+            p.y = floor + altNow;
+            float dh = Mathf.DeltaAngle(lastHead * Mathf.Rad2Deg, heading * Mathf.Rad2Deg); lastHead = heading;
+            bank = Mathf.Lerp(bank, Mathf.Clamp(-dh / Mathf.Max(1e-3f, dt) * (def.plane ? 0.5f : 0.15f), -35f, 35f), Mathf.Min(1f, dt * 3f));
+            float pitch = def.plane ? 0f : Mathf.Clamp(velocity.magnitude * 0.9f, 0f, 12f);
+            transform.SetPositionAndRotation(p, Quaternion.Euler(0f, heading * Mathf.Rad2Deg, 0f) * Quaternion.Euler(bank, 0f, -pitch));
+            return;
+        }
         if (def.naval && W && W.WaterY > p.y)
         {   // ships float: they ride the swell, bobbing, pitching and rolling a little (the web game's naval frame)
             float t = Time.time;
@@ -428,6 +462,54 @@ public class DawgsUnit : MonoBehaviour
         G.MoveOne(this, spot, true);
     }
 
+    float lastHead, bank;
+
+    // ---------------------------------------------------------------- planes: always flying, home to rearm
+    void PlaneStep(float dt)
+    {
+        sortieT += dt;
+        var pos = transform.position; Vector3 goal; float stopR = -1f;
+        bool rtb = (ammo <= 0 || sortieT > DawgsGame.SortieOf(def)) && G.PlaneBase(this) != null;
+        if (rtb)
+        {
+            var hb = G.PlaneBase(this); goal = hb.pos;
+            if (Flat(pos, goal) < 9f) { Land(hb); return; }
+        }
+        else if (forced != null && forced.alive) goal = forced.Pos;
+        else if (target != null && target.alive && armed) goal = target.Pos;
+        else if ((order == DOrder.Move || order == DOrder.Fight) && hasDest) { goal = dest; stopR = 14f; }
+        else
+        {   // circle where it was sent
+            Vector3 r0 = pos - anchor; r0.y = 0f; float ang = r0.sqrMagnitude > 1f ? Mathf.Atan2(r0.z, r0.x) : 0f;
+            ang += 0.55f; goal = anchor + new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang)) * 36f;
+        }
+        if (stopR > 0f && Flat(pos, goal) < stopR) { anchor = dest; order = DOrder.Idle; path = null; }
+        // a bomber over its mark lets go
+        if (Bomber && forced != null && forced.alive && ammo > 0 && bombCd <= 0f && Flat(pos, forced.Pos) < 5f) { G.DropBomb(this, forced); ammo--; bombCd = Mathf.Max(0.25f, def.rof); }
+        float want = Mathf.Atan2(-(goal.z - pos.z), goal.x - pos.x), turn = DawgsGame.TurnOf(def) * dt;
+        heading += Mathf.Clamp(AngDf(want, heading), -turn, turn);
+        speedNow = Mathf.MoveTowards(speedNow, def.speed, dt * 6f);
+        pos += Forward * speedNow * dt; velocity = Forward * speedNow;
+        transform.position = pos;
+    }
+
+    void Land(DawgsGame.Zone hb)
+    {   // down on its base: out of sight while it rearms
+        landed = true; rearmT = DawgsGame.RearmOf(def); home = hb; target = null; forced = null; selected = false;
+        if (ring) ring.SetActive(false); G.selection.Remove(this);
+        transform.position = hb.pos; gameObject.SetActive(false);
+    }
+
+    void LandedStep(float dt)
+    {
+        rearmT -= dt;
+        if (home == null || home.owner != army) { var hb = G.PlaneBase(this); if (hb == null) return; home = hb; }
+        if (rearmT > 0f) return;
+        landed = false; gameObject.SetActive(true); ammo = DawgsGame.AmmoOf(def); sortieT = 0f; altNow = 0.5f; speedNow = def.speed * 0.5f;
+        transform.position = home.pos; anchor = home.pos; order = DOrder.Idle; hp = Mathf.Max(hp, maxHp * 0.5f);
+        ApplyTransform(home.pos);
+    }
+
     // ---------------------------------------------------------------- fighting decks and landing craft
     /// on a ring farm's deck: walk to the foot of it, climb up, hold it (DawgsGame gives and takes the post)
     void PostStep(float dt)
@@ -451,8 +533,9 @@ public class DawgsUnit : MonoBehaviour
     bool BoardStep(float dt)
     {
         var b = boardTarget;
-        if (b == null || !b.alive || b.army != army || b.cargo.Count >= DawgsGame.LcvpCarry) { boardTarget = null; SetIdle(); return true; }
-        if (Flat(Pos, b.Pos) < 8f) { G.Board(this, b); return true; }
+        if (b == null || !b.alive || b.army != army || b.cargo.Count >= G.CarryOf(b)) { boardTarget = null; SetIdle(); return true; }
+        if (b.Flier && Flat(Pos, b.Pos) < 30f) b.landT = G.time;   // the VTOL sets down for them
+        if (Flat(Pos, b.Pos) < 8f && (!b.Flier || b.altNow < 1.5f)) { G.Board(this, b); return true; }
         GoToward(G.Grid.Snap(b.Pos, 12), dt, 0.8f);
         ApplyTransform(transform.position);
         if (rig) rig.SetMotion(velocity.magnitude, false);
@@ -494,6 +577,11 @@ public class DawgsUnit : MonoBehaviour
     {
         deadT += dt;
         if (structure) { gone = true; return; }
+        if (Flier && deadT < 3f)
+        {   // shot down: it falls out of the sky
+            var q = transform.position; float g = G.GroundY(q); var Wt = DawgsWater.Instance; if (Wt) g = Mathf.Max(g, Wt.WaterY - 1f);
+            if (q.y > g) { q += Forward * (def.plane ? def.speed * 0.6f : 1f) * dt; q.y = Mathf.Max(g, q.y - dt * (2f + deadT * 9f)); transform.position = q; if (q.y <= g + 0.05f) G.Fx.Blast(q, 4f, true); }
+        }
         if (infantry && animatedDeath)
         {   // the captured fall plays on the model; lie a while, sink away
             var p = transform.position;

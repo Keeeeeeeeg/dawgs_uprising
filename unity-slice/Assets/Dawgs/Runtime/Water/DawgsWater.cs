@@ -416,7 +416,7 @@ public class DawgsWater : MonoBehaviour
             if (game)
                 foreach (var u in game.units)
                 {
-                    if (!u || !u.alive) continue;
+                    if (!u || !u.alive || u.Flier || u.Hidden) continue;
                     var p = u.Pos; float v = u.velocity.magnitude;
                     if (v < 0.4f) continue;
                     float dep = DepthAt(p); if (dep < 0.2f) continue;

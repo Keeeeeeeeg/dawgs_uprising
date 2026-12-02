@@ -148,7 +148,7 @@ public class DawgsCommand : MonoBehaviour
         DawgsUnit best = null; float bd = 1e9f;
         foreach (var u in game.units)
         {
-            if (!u.alive || u.carrier != null || (ok != null && !ok(u))) continue;
+            if (!u.alive || u.Hidden || (ok != null && !ok(u))) continue;
             Vector3 c = u.Pos + Vector3.up * u.AimHeight;
             Vector3 s = cam.WorldToScreenPoint(c); if (s.z <= 0f) continue;
             Vector3 e = cam.WorldToScreenPoint(c + cam.transform.right * (u.radius + 0.6f));
@@ -195,7 +195,7 @@ public class DawgsCommand : MonoBehaviour
     void BoxSelect(Vector2 a, Vector2 b, bool shift)
     {
         var r = Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
-        var hits = game.units.Where(u => u.alive && u.carrier == null && u.army == game.player && !u.def.isStatic && r.Contains((Vector2)cam.WorldToScreenPoint(u.Pos + Vector3.up * u.AimHeight)) && cam.WorldToScreenPoint(u.Pos).z > 0f).ToList();
+        var hits = game.units.Where(u => u.alive && !u.Hidden && u.army == game.player && !u.def.isStatic && r.Contains((Vector2)cam.WorldToScreenPoint(u.Pos + Vector3.up * u.AimHeight)) && cam.WorldToScreenPoint(u.Pos).z > 0f).ToList();
         if (shift && OwnSelection) hits = Sel.Union(hits).ToList();
         Select(hits);
         if (hits.Count > 1) hud?.Toast($"{hits.Count} military units selected");
@@ -274,7 +274,7 @@ public class DawgsCommand : MonoBehaviour
         if (hit != null && game.IsLandingCraft(hit) && Sel.Any(u => u.infantry && u != hit))
         {   // (27.28) infantry onto a landing craft
             int nb = game.OrderBoard(Sel, hit);
-            hud?.Toast(nb > 0 ? $"{nb} boarding the Landing Craft ({hit.cargo.Count + nb}/{DawgsGame.LcvpCarry})" : "The Landing Craft is full", nb == 0);
+            hud?.Toast(nb > 0 ? $"{nb} boarding the {hit.def.name} ({hit.cargo.Count + nb}/{game.CarryOf(hit)})" : $"The {hit.def.name} is full", nb == 0);
             return;
         }
         if (hit != null && hit.structure) hit = null;   // your own building: a move to there

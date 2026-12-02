@@ -455,7 +455,8 @@ public class DawgsHud : MonoBehaviour
         OrderButton("Aggressive", "", DawgsIcon.Kind.Aggressive, () => All(DStance.Aggressive), () => game.SetStance(game.selection, DStance.Aggressive));
         OrderButton("Hold ground", "", DawgsIcon.Kind.Hold, () => All(DStance.Hold), () => game.SetStance(game.selection, DStance.Hold));
         OrderButton("Return fire", "", DawgsIcon.Kind.ReturnFire, () => All(DStance.ReturnFire), () => game.SetStance(game.selection, DStance.ReturnFire));
-        OrderButton("Wave the flag", "Y", DawgsIcon.Kind.Flag, () => false, null, false);
+        bool fl = sel.Any(u => u && u.alive && u.type == "flagb");
+        OrderButton("Wave the flag", "Y", DawgsIcon.Kind.Flag, () => game.AnyWaving(game.selection), () => { int n = game.OrderWave(game.selection); if (n > 0) Toast(game.AnyWaving(game.selection) ? "Waving the flag: troops round him capture faster" : "Flag down"); }, fl);
         bool lc = sel.Any(u => u && u.alive && game.IsLandingCraft(u));
         OrderButton("Unload", "", DawgsIcon.Kind.Unload, () => false, () => { int n = game.OrderUnload(game.selection); Toast(n > 0 ? "Unloading" : "Nobody aboard to unload", n == 0); }, lc);
         OrderButton("Man walls", "", DawgsIcon.Kind.Walls, () => false, () => { int n = game.ManWalls(game.selection); Toast(n > 0 ? $"{n} soldier{(n == 1 ? "" : "s")} to the farm's fighting decks" : "No free fighting deck on a farm of yours nearby", n == 0); }, game.CanManWalls(sel));
@@ -475,8 +476,9 @@ public class DawgsHud : MonoBehaviour
         {
             int k = fi; var g = DawgsGame.RecruitGroups[fi];
             var tb = Btn(E(fi == recruitFac ? "fac-tab on" : "fac-tab", tabs), _ => { recruitFac = k; cardSig = ""; });
-            int nU = g[0] == "Shipyard" ? game.NavalRoster(dz).Length : g.Length - 1;
-            L(g[0].ToUpperInvariant(), null, tb, F.Display); L(g[0] == "Shipyard" && nU == 0 ? "no shipyard" : $"{nU} units", "fac-tab-n", tb);
+            bool special = g[0] == "Shipyard" || g[0] == "Helipad" || g[0] == "Hangar";
+            int nU = g[0] == "Shipyard" ? game.NavalRoster(dz).Length : special ? g.Skip(1).Count(t => game.CanRecruitAt(dz, t, out _)) : g.Length - 1;
+            L(g[0].ToUpperInvariant(), null, tb, F.Display); L(special && nU == 0 ? "none here" : $"{nU} units", "fac-tab-n", tb);
             foreach (var c in tb.Children()) c.pickingMode = PickingMode.Ignore;
         }
         {
@@ -505,7 +507,17 @@ public class DawgsHud : MonoBehaviour
             pb.style.width = Length.Percent(head != null ? (1f - head.left / head.total) * 100f : 0f);
         }
         if (dz == null) { cardHint.text = "You hold no bases to recruit at."; return; }
-        if (DawgsGame.RecruitGroups[Mathf.Clamp(recruitFac, 0, DawgsGame.RecruitGroups.Length - 1)][0] == "Shipyard" && dz.queue.Count == 0)
+        string tab = DawgsGame.RecruitGroups[Mathf.Clamp(recruitFac, 0, DawgsGame.RecruitGroups.Length - 1)][0];
+        if ((tab == "Helipad" || tab == "Hangar") && dz.queue.Count == 0)
+        {
+            bool here = tab == "Helipad" ? dz.d.type == "hq" || dz.d.type == "fortress" : dz.d.type == "airbase";
+            var where = game.zones.Where(z => z.owner == game.player && (tab == "Helipad" ? z.d.type == "hq" || z.d.type == "fortress" : z.d.type == "airbase")).Select(z => z.name).ToList();
+            cardHint.text = here
+                ? (tab == "Helipad" ? $"{dz.name}'s Helipad: helicopters, the VTOL (right-click it with infantry to board) and the Zeppelin." : $"{dz.name}'s Hangar: planes fly sorties from here and come home to rearm.")
+                : where.Count > 0 ? $"{dz.name} has no {tab}. Yours: {string.Join(", ", where)} (use ‹ › to deploy there)." : $"You hold no base with a {tab} ({(tab == "Helipad" ? "an HQ or a Fortress" : "an Airbase")}).";
+            return;
+        }
+        if (tab == "Shipyard" && dz.queue.Count == 0)
         {
             var ports = game.zones.Where(z => z.owner == game.player && game.HasShipyard(z)).Select(z => z.name).ToList();
             cardHint.text = game.HasShipyard(dz)
@@ -567,7 +579,7 @@ public class DawgsHud : MonoBehaviour
         if (cam && root.panel != null)
             foreach (var u in game.units)
             {
-                if (!u.alive || u.carrier != null) continue;
+                if (!u.alive || u.Hidden) continue;
                 bool hurt = u.hp < u.maxHp - 0.01f;
                 if (!(u.selected || hurt || (always && !u.def.isStatic))) continue;
                 // the browser's heights over the feet (infantry 1.65, vehicles 2, buildings 3.6), never inside a taller model

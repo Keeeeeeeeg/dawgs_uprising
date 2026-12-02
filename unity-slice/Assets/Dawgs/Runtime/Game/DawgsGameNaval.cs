@@ -22,7 +22,8 @@ using Random = UnityEngine.Random;
 public partial class DawgsGame
 {
     public DawgsGrid WGrid { get; private set; }
-    public const int LcvpCarry = 12;
+    public const int LcvpCarry = 12, VtolCarry = 8;
+    public int CarryOf(DawgsUnit b) => b != null && b.type == "vtol" ? VtolCarry : LcvpCarry;
     const float SyIn = 2.66f, SeaGateHp = 2100f, SeaOpenR = 22f, SeaHold = 1.2f, GateRebuild = 45f, GateQuiet = 10f;
     const float FarmGateR = 7.5f, FarmGateHold = 2.5f, HubRegen = 0.01f, RegenQuiet = 20f;
     static readonly string[] ShipyardTypes = { "boat", "monitor", "bmar", "lcvp" };
@@ -38,6 +39,7 @@ public partial class DawgsGame
         public Zone z; public bool hasDock, sy; public Vector3 dock, water, syIn;
         public DawgsUnit gateU; public bool breached; public float breachT = -1e9f, holdT = -1e9f; public int lockedFor = -2;
         public DawgsUnit launchU; public bool building;
+        public DawgsUnit[] turrets = new DawgsUnit[2];   // the gate's two guns (BALANCE.turrets: base turret, tier 1)
         public DawgsPortVis vis;
         public bool GateOpen(float now) => breached || now - holdT < SeaHold;
     }
@@ -113,6 +115,7 @@ public partial class DawgsGame
             if (z.farm != null && slow) FarmTick(z.farm, sdt);
         }
         if (manT >= 1f) { manT = 0f; AutoMan(); }
+        BasesTick(dt);
     }
 
     void PortTick(Port P, bool slow, float dt)
@@ -125,7 +128,7 @@ public partial class DawgsGame
             P.gateU = null; P.breached = true; P.breachT = time;
             Msg($"The sea-gate of {z.name} is down!", z.owner, z.owner == player);
             if (P.vis) P.vis.Breach();
-            RefreshSeaLocks(P);
+            SyncSeaTurrets(P); RefreshSeaLocks(P);
         }
         if (z.owner >= 0 && P.breached && time - P.breachT > GateRebuild && time - z.threatT > GateQuiet)
         {
@@ -215,6 +218,8 @@ public partial class DawgsGame
     /// a zone changed hands (captured, or a farm rebuilt): its posts empty, its buildings go to the new holder
     void OwnerChanged(Zone z, int prev)
     {
+        if (z.wall != null) { foreach (var P in z.wall.posts) if (P.u) Unman(P.u); RefreshWallLocks(z.wall); }
+        z.prodT = RulesOf(z).prodEvery * 0.6f; z.prodI = 0;
         if (z.farm != null)
         {
             foreach (var P in z.farm.posts) if (P.u) Unman(P.u);
@@ -223,7 +228,7 @@ public partial class DawgsGame
         if (z.port != null)
         {
             if (z.port.gateU != null && z.port.gateU.alive) { if (z.owner >= 0) z.port.gateU.army = z.owner; else RemoveStructure(z.port.gateU); }
-            SyncSeaGate(z.port); RefreshSeaLocks(z.port);
+            SyncSeaGate(z.port); SyncSeaTurrets(z.port); RefreshSeaLocks(z.port);
         }
     }
 
@@ -249,7 +254,25 @@ public partial class DawgsGame
         if (!z.d.HasSea || P.breached || z.owner < 0) return;
         if (P.gateU != null && P.gateU.alive) { P.gateU.army = z.owner; return; }
         var p = V(z.d.sea.gx, z.d.sea.gz); p.y = WaterLevel + 1.5f;
-        P.gateU = SpawnStructure(z.owner, p, SeaGateHp, 7.5f, $"{z.name} sea gate");
+        P.gateU = SpawnStructure(z.owner, p, SeaGateHp, 7.5f, $"{z.name} sea gate"); if (P.gateU) P.gateU.autoTarget = true;
+        SyncSeaTurrets(P);
+    }
+
+    /// the sea gate's two guns, on its towers 9 m either side, for whoever holds the port (gone with the gate and with the holder)
+    void SyncSeaTurrets(Port P)
+    {
+        var z = P.z; if (!z.d.HasSea || !R.unit.ContainsKey("bt1")) return;
+        bool want = z.owner >= 0 && !P.breached;
+        for (int i = 0; i < 2; i++)
+        {
+            var t = P.turrets[i];
+            if (!want) { if (t && t.alive) RemoveStructure(t); P.turrets[i] = null; continue; }
+            if (t && t.alive) { t.army = z.owner; continue; }
+            float sd = i == 0 ? -1f : 1f, px = -z.d.sea.uz, pz = z.d.sea.ux;
+            var pos = V(z.d.sea.gx + px * sd * 9f, z.d.sea.gz + pz * sd * 9f);
+            var u = Spawn("bt1", z.owner, pos, Mathf.Atan2(z.d.sea.uz, z.d.sea.ux)); if (u == null) continue;
+            u.mountY = WaterLevel + 6.24f; u.ApplyTransform(u.Pos); P.turrets[i] = u;
+        }
     }
 
     void RefreshSeaLocks(Port P)
@@ -316,20 +339,23 @@ public partial class DawgsGame
     {
         foreach (var z in zones)
         {
-            var F = z.farm; if (F == null || F.dead || z.owner < 0) continue;
-            foreach (var P in F.posts)
+            int hold = Holder(z); if (hold < 0) continue;
+            int manned = 0, cap = CapOf(z);
+            foreach (var P in PostsOf(z)) if (P.u != null && P.u.alive && P.u.post == P) manned++;
+            foreach (var P in PostsOf(z))
             {
+                if (manned >= cap) break;
                 if (P.u != null && P.u.alive && P.u.post == P) continue;
                 P.u = null;
                 DawgsUnit best = null; float bd = 1e9f;
                 foreach (var u in units)
                 {
-                    if (u.army != z.owner || !u.alive || !u.infantry || !u.Military || u.order != DOrder.Idle || u.post != null || u.form != null ||
-                        u.guardOf != null || u.carrier != null || u.boardTarget != null || u.forced != null) continue;
+                    if (u.army != hold || !u.alive || !u.infantry || !u.Military || u.order != DOrder.Idle || u.post != null || u.form != null || u.waving ||
+                        u.guardOf != null || u.Hidden || u.boardTarget != null || u.forced != null) continue;
                     float dz = Flat(u.Pos, z.pos); if (dz > z.r + 4f) continue;
                     float d = Flat(u.Pos, P.foot); if (d < bd) { bd = d; best = u; }
                 }
-                if (best != null) Man(best, P);
+                if (best != null) { Man(best, P); manned++; }
             }
         }
     }
@@ -349,24 +375,24 @@ public partial class DawgsGame
         P.up = false; P.climb = 0f;
     }
 
-    /// the HUD's Man walls: each selected soldier to the nearest free deck of one of your ring farms close by
+    /// the HUD's Man walls: each selected soldier to the nearest free post (a wall, or a ring farm's deck) of one of your bases close by
     public int ManWalls(List<DawgsUnit> us)
     {
-        var inf = Mine(us).Where(u => u.infantry && u.Military && u.carrier == null).ToList(); int n = 0;
+        var inf = Mine(us).Where(u => u.infantry && u.Military && !u.Hidden).ToList(); int n = 0;
         foreach (var u in inf)
         {
             Post best = null; float bd = 140f;
             foreach (var z in zones)
             {
-                var F = z.farm; if (F == null || F.dead || z.owner != u.army) continue;
-                foreach (var P in F.posts) { if (P.u != null && P.u.alive && P.u != u) continue; float d = Flat(u.Pos, P.foot); if (d < bd) { bd = d; best = P; } }
+                if (Holder(z) != u.army) continue;
+                foreach (var P in PostsOf(z)) { if (P.u != null && P.u.alive && P.u != u) continue; float d = Flat(u.Pos, P.foot); if (d < bd) { bd = d; best = P; } }
             }
             if (best == null) continue;
-            u.Release(); Man(u, best); n++;
+            u.Release(); u.waving = false; Man(u, best); n++;
         }
         return n;
     }
-    public bool CanManWalls(List<DawgsUnit> us) => us.Any(u => u && u.alive && u.army == player && u.infantry) && zones.Any(z => z.farm != null && !z.farm.dead && z.owner == player);
+    public bool CanManWalls(List<DawgsUnit> us) => us.Any(u => u && u.alive && u.army == player && u.infantry) && zones.Any(z => z.owner == player && PostsOf(z).Any());
 
     // ================================================================ the Shipyard
     public static bool IsShipyardType(string t) => System.Array.IndexOf(ShipyardTypes, t) >= 0;
@@ -382,6 +408,7 @@ public partial class DawgsGame
     public bool CanRecruitAt(Zone z, string type, out string why)
     {
         why = null;
+        if (IsHelipadType(type) || IsHangarType(type)) return AirAt(z, type, out why);
         if (!IsShipyardType(type)) return true;
         if (System.Array.IndexOf(NavalRoster(z), type) >= 0) return true;
         string n = R.unit.TryGetValue(type, out var d) ? d.name : type;
@@ -401,9 +428,16 @@ public partial class DawgsGame
         {   // Boarding Marines come out of the yard onto the quay
             Grid.asArmy = z.owner;
             var at = Grid.Snap(P.dock + Random.insideUnitSphere.WithY(0f) * 2f, 12);
-            u = Spawn(type, z.owner, at, h); if (u == null) return true;
             var rally = Grid.Snap(at - dir * 6f + Random.insideUnitSphere.WithY(0f) * 3f, 12);
-            u.OrderMove(rally, true, Grid.FindPath(u.Pos, rally));
+            var squad = new List<DawgsUnit>();
+            for (int i = 0; i < (type == "bmar" ? 4 : 1); i++)
+            {   // Boarding Marines: four, the first with the shield and the breaching charge
+                var s0 = Spawn(type, z.owner, Grid.Snap(at + Random.insideUnitSphere.WithY(0f) * 1.5f, 12), h); if (s0 == null) continue;
+                if (type == "bmar" && i == 0) s0.breacher = true;
+                squad.Add(s0);
+            }
+            if (squad.Count == 0) return true;
+            u = squad[0]; IssueMove(squad, rally, true);
         }
         else
         {
@@ -458,16 +492,16 @@ public partial class DawgsGame
     }
 
     // ================================================================ landing craft
-    public bool IsLandingCraft(DawgsUnit u) => u != null && u.type == "lcvp";
+    public bool IsLandingCraft(DawgsUnit u) => u != null && (u.type == "lcvp" || u.type == "vtol");   // (and the VTOL: both carry infantry)
 
     /// infantry walk to a landing craft and climb aboard; it comes in to the shore to meet them
     public int OrderBoard(List<DawgsUnit> us, DawgsUnit b)
     {
         if (!IsLandingCraft(b) || !b.alive || b.army != player) return 0;
-        int room = LcvpCarry - b.cargo.Count;
+        int room = CarryOf(b) - b.cargo.Count;
         var inf = Mine(us).Where(u => u.infantry && u.carrier == null && u != b).Take(Mathf.Max(0, room)).ToList();
         foreach (var u in inf) { u.Release(); u.SetIdle(); u.boardTarget = b; }
-        if (inf.Count > 0 && b.order == DOrder.Idle && Flat(Centre(inf), b.Pos) > 9f) { b.Release(); NavalMove(new List<DawgsUnit> { b }, Centre(inf), false); }
+        if (inf.Count > 0 && b.order == DOrder.Idle && Flat(Centre(inf), b.Pos) > 9f) { b.Release(); if (b.Flier) AirMove(new List<DawgsUnit> { b }, Centre(inf), false); else NavalMove(new List<DawgsUnit> { b }, Centre(inf), false); }
         if (inf.Count > 0) Fx.Marker(b.Pos, GuardCol, 3f);
         return inf.Count;
     }
@@ -475,7 +509,7 @@ public partial class DawgsGame
     public void Board(DawgsUnit u, DawgsUnit b)
     {
         u.boardTarget = null;
-        if (b.cargo.Count >= LcvpCarry) { u.SetIdle(); return; }
+        if (b.cargo.Count >= CarryOf(b)) { u.SetIdle(); return; }
         u.SetIdle(); u.carrier = b; b.cargo.Add(u);
         u.selected = false; if (u.ring) u.ring.SetActive(false); selection.Remove(u);
         u.gameObject.SetActive(false);
@@ -490,15 +524,16 @@ public partial class DawgsGame
         var shore = Grid.Snap(b.Pos, 6);
         if (!Grid.Open(Grid.CellOf(shore)) || Flat(shore, b.Pos) > 13f)
         {
-            if (b.army == player) Toast("The landing craft is too far from the shore to unload", true);
+            if (b.army == player) Toast(b.Flier ? "Nowhere to land here" : "The landing craft is too far from the shore to unload", true);
             return;
         }
+        if (b.Flier && b.altNow > 1.2f) { b.hasUnload = true; b.landT = time; return; }   // the VTOL sets down first
         var men = b.cargo.Where(c => c).ToList(); b.cargo.Clear();
         Vector3 to = b.unloadAt; if (Flat(to, shore) < 2f || !Grid.Passable(to)) to = shore + (shore - b.Pos).WithY(0f).normalized * 6f;
         foreach (var c in men)
         {
             c.carrier = null; c.gameObject.SetActive(true);
-            var p = Grid.Snap(shore + Random.insideUnitSphere.WithY(0f) * 2.5f, 6);
+            var p = Grid.Snap((b.Flier ? b.Pos : shore) + Random.insideUnitSphere.WithY(0f) * 2.5f, 6);
             c.transform.position = p.WithY(GroundY(p)); c.anchor = c.transform.position; c.ApplyTransform(c.transform.position);
         }
         IssueMove(men, to, true);
