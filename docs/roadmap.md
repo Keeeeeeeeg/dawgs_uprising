@@ -502,3 +502,15 @@ Goal: every visible thing in Dawgs Uprising on graded, CC0-sourced or baked text
 - NEXT scenery: contact AO decals under rocks/buildings, shoreline foam/wet band check on coastal maps, desert/arctic map screenshots, colour grade per sky (post pass cost check), menu pass 2 (soldiers, ground cover, trees, explosion flash).
 - SHIPPED 25.73 'Grounded': soft contact-shade decals (one instanced quad per scattered rock). Open questions to Keegan 11-23: tree models (keep stylised low-poly + shading vs new scanned/hand-built trees), menu soldiers, sound pass 3 timing, perf on his machine with rocks, tanks 4096 + tread rebake timing, tuning-slider values.
 - AUDIO DIRECTION (Keegan 11-23): Sonniss GDC bundles approved as the main source (royalty-free for games). Plan: close-mic clips from the bundles -> dry pass (short hold, spectral de-reverb) -> A/B on the Sound Board -> engine: shared short biome reverb send, distance lowpass/gain, SFX limiter. Shipped 25.74 'Dry Fire' (Keegan's liked pass-3 burst/MG/HMG in game).
+
+
+## Map Environment & Flavor Cleanup (2026-12-01 — Keegan Approved, Browser v27.29 "Clean Perimeters")
+
+- **Removed legacy flavor spawns & zone clutter** (see `UNITY_MAP_CLEANUP_SPEC.md`):
+  - Stripped extra farm perimeter clutter (`zoneDecor` poles, flags, street lamps, sandbags, squat bunkers, concrete archways, corner bastions, tank-trap hedgehogs).
+  - Stripped base-perimeter clutter: removed decorative blast wall covers (`blast`/`blastB`/`blastS`), HESCOs/gabions (`gab`), sandbags, car wrecks (`k2_wreck`), random tank traps (`k2_traps` / hedgehogs), and outer floodlights around bases. **Base interiors (`BANK.wall`, `COURT`, walled interiors) and build-site platforms/aprons stay intact.**
+  - Removed legacy pre-spawned `map.props` placeholders (`site` crashed ship/checkpoint/watch/nest, `ruin`, `story`, `crush`, `wires`, pre-placed `wreck`, `k2_wreck`, old octagonal concrete bunker + gabions).
+  - Allowed open-map tactical flavor spawns are **Colony Ring Farms** (`blender/ring_farm/`) and **Watchtower Design A** (`blender/watchtower/`) only, alongside natural terrain.
+  - Sharply reduced transient live combat vehicle wrecks (cap `<= 6`, `35%` drop rate, `15 s` fade).
+- **BACKLOG — Trenches & Entrenchments Redesign:** Disabled legacy sandbag/timber trench strips (`buildTrenches()`). Future Unity feature: proper sunken terrain / modular entrenchment kits with real cover slots, squad movement integration, and LOS rules (deferred until core infantry/building models ship).
+- **Tactical POI System (2026-12-01 — Keegan Approved, Browser v27.30 "Tactical POIs"):** See `POI_SYSTEM_SPEC.md`. Separated Tactical POIs (Ring Farms, Watchtower Design A, future spawns) from Major Settlements: excluded from `ZONES HELD` / victory conditions / Empire base list / floating nameplates / permanent ground rings; Halo Wars vacate-to-neutral control (must stay actively manned); Helldivers 2–style top-layer minimap badges visible from start; click-to-inspect lore & effects card in the right-hand UI panel.

@@ -18,7 +18,33 @@ using UnityEngine;
 [Serializable] public class DGWeapon { public string key; public float soft, hard, pen, speed; public bool homing, airburst; public string[] modCls; public float[] modVal; }
 [Serializable] public class DGArmor { public float minShare; public string[] soft; public string[] cls; public float[] val; }
 [Serializable] public class DGZType { public string key, name; public float income, mp; }
-[Serializable] public class DGZone { public int id; public string name, type; public float x, z, r, y; public int owner; public bool port; }
+[Serializable] public class DGZone { public int id; public string name, type; public float x, z, r, y; public int owner; public bool port;
+    public float gate; public string farmSize, farmBio;   // (27.26) a ring farm: its turn (rad, game axes), size (landmark/compact) and biome (temp/desert)
+    public DGDock dock; public DGSea sea; public DGGateVis gateVis; public DGSlip slip;   // (27.28) a port: its Shipyard, sea gate and slip boat
+    public DGFarm farm2;
+    public DGWall wall2;                                                                // (27.28) a walled base's gate, leaf and wall posts
+    public bool HasWall => wall2 != null && wall2.cells != null && wall2.cells.Length > 0;                                                                // (27.28) a ring farm's breaches, gate cells, hub, pad and decks
+    public bool HasDock => dock != null && (dock.x != 0f || dock.z != 0f);
+    public bool HasSea => sea != null && sea.cells != null && sea.cells.Length > 0;
+    public bool HasGateVis => gateVis != null && gateVis.n > 0;
+    public bool HasSlip => slip != null && (slip.x != 0f || slip.z != 0f);
+    public bool HasFarm => farm2 != null && farm2.decks != null && farm2.decks.Length > 0; }
+// a port's Shipyard (game axes): its plot, the water it launches to (wx, wz) and whether boats are built in a walled port's slip (sy)
+[Serializable] public class DGDock { public float x, z, y, ang, wx, wz; public bool sy; }
+// its sea gate: where the gate stands, the way out to sea (ux, uz), the water-grid cells of the gate and of the cove behind it
+[Serializable] public class DGSea { public float gx, gz, ux, uz; public int[] cells, cove; }
+// the gate's doors as the web game draws them: the gate root (game axes), its turn (three.js rotation.y) and the doors' offset along it
+[Serializable] public class DGGateVis { public float x, z, ry, off; public int n; }
+[Serializable] public class DGSlip { public float x, y, z; }
+// a ring farm when it falls: walk-grid cells that open (to openV) or close, the gate road's cells, the hub and capture pad (game x, z),
+// the fighting decks [x, z, height, level 0 outer / 1 inner] and its size's hp / rebuild cost / rebuild time / pad radius
+[Serializable] public class DGFarm { public int[] open, openV, close, gate; public float[] hub, pad, gd; public DGDeck[] decks; public float hp, cost, time, padR; }
+[Serializable] public class DGDeck { public float x, z, h; public int lv; }
+// a walled base: the gate road's walk-grid cells (locked to the holder), where the gate stands (gx, gz; ox, oz its middle), its hit
+// points, its moving leaf (world triangles, Unity axes, and how far it sinks), the posts on its walls (top x, y, z and the foot of the
+// stair up to it) and how many may man them
+[Serializable] public class DGWall { public int[] cells; public float gx, gz, ox, oz, hp, drop; public float[] leafPos, leafCol; public DGWallPost[] posts; public int cap; }
+[Serializable] public class DGWallPost { public float x, y, z, fx, fz; }
 [Serializable] public class DGFaction { public string name, @short, css, blurb; }
 [Serializable] public class DGGrid { public int GW, GH; public float CELL, X0, Z0, W, H; }
 [Serializable] public class DGCapture { public float @base, perUnit, maxUnits, rivalDrain, decay, threatPause, outnumber; }
@@ -41,9 +67,10 @@ using UnityEngine;
 [Serializable] public class DGRetaliate { public float leash = 65f, memory = 8f, idleLeash = 20f; }
 [Serializable] public class DGTargeting { public float antiVehOnVeh, antiVehOnInf, gunOnVeh, stickiness, uselessBelow, uselessPenalty; }
 [Serializable] public class DGSight { public float min, pad; }
+[Serializable] public class DGMapInfo { public string id, name; public int maxPlayers; }   // set on maps exported from the web game
 [Serializable] public class DGData
 {
-    public DGGrid grid; public string pass, wpass;
+    public DGMapInfo map; public DGGrid grid; public string pass, wpass;
     public DGUnitDef[] units; public DGWeapon[] weapons; public DGArmor armor; public DGZType[] ztypes; public DGZone[] zones; public DGFaction[] factions;
     public DGCapture capture; public DGEconomy economy; public DGStart start; public DGCombat combat; public DGTargeting targeting; public DGSight sight;
     public DGOrders orders = new DGOrders(); public DGMovement movement = new DGMovement(); public DGGuard guard = new DGGuard(); public DGRetaliate retaliate = new DGRetaliate();

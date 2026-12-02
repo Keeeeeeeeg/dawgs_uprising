@@ -98,15 +98,13 @@ public static class DawgsPlayBuilder
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene, ScenePath);
-        var list = EditorBuildSettings.scenes.Where(s => s.path != ScenePath).ToList();
-        list.Insert(0, new EditorBuildSettingsScene(ScenePath, true));
-        EditorBuildSettings.scenes = list.ToArray();
+        DawgsMapBuilder.UpdateBuildScenes();
         AssetDatabase.SaveAssets();
         log.AppendLine("done: " + ScenePath);
         return log.ToString();
     }
 
-    static void UiTexture(string path)
+    internal static void UiTexture(string path)
     {
         var ti = AssetImporter.GetAtPath(path) as TextureImporter; if (ti == null) return;
         ti.textureType = TextureImporterType.Default; ti.mipmapEnabled = false; ti.wrapMode = TextureWrapMode.Clamp;
@@ -215,9 +213,9 @@ public static class DawgsPlayBuilder
     }
 
     // the whole map from straight above (image top = Unity +z = the game's -z, as the browser's minimap)
-    static Texture2D RenderMinimap(int w, int h)
+    internal static Texture2D RenderMinimap(int w, int h)
     {
-        var meta = JsonUtility.FromJson<DGData>(File.ReadAllText(Abs(Root + "/Data/game_data.json"))).grid;
+        var meta = JsonUtility.FromJson<DGData>(DawgsMapCtx.ReadText(DawgsMapCtx.Data + "/game_data.json")).grid;
         var c = TempCamera("miniCam"); c.orthographic = true; c.orthographicSize = meta.H / 2f; c.aspect = w / (float)h;
         c.transform.SetPositionAndRotation(new Vector3(meta.X0 + meta.W / 2f, 700f, -(meta.Z0 + meta.H / 2f)), Quaternion.Euler(90f, 0f, 0f));
         c.nearClipPlane = 1f; c.farClipPlane = 1500f;

@@ -163,6 +163,31 @@ window.__dawgsExport = function () {
       portOf[best.id] = Object.assign(portOf[best.id] || {}, { gate: { x: R.position.x, z: R.position.z, ry: R.rotation.y, off: dR !== R ? dR.position.x : 0, n: (((portOf[best.id] || {}).gate || {}).n || 0) + 1 } });
     }
   } catch (e) { console.warn('sea gates', e); }
+  // (27.28) walled bases: each gate's moving leaf (sinks into its slot for the holder's troops) leaves the bake; Unity builds it
+  const leafOf = {};
+  try {
+    const ZV = g._ev ? g._ev('zoneVis') : null, M4 = new THREE.Matrix4();
+    if (ZV) for (const z of G.zones) {
+      const v = ZV[z.id], W = v && v.wall; if (!W || !W.leafL) continue;
+      W.leafL.updateMatrixWorld(true);
+      const pos = [], col = [];
+      W.leafL.traverse(o => {
+        if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
+        const ge = o.geometry, P = ge.attributes.position, C = ge.attributes.color, idx = ge.index, mats = Array.isArray(o.material) ? o.material : [o.material];
+        const mc = mats[0] && mats[0].color ? mats[0].color : new THREE.Color(1, 1, 1);
+        const n = idx ? idx.count : P.count, V = new THREE.Vector3();
+        for (let t = 0; t < n; t += 3) for (const k of [0, 2, 1]) {   // mirrored z: rewind
+          const vi = idx ? idx.getX(t + k) : t + k; V.fromBufferAttribute(P, vi).applyMatrix4(o.matrixWorld);
+          pos.push(+V.x.toFixed(3), +V.y.toFixed(3), +(-V.z).toFixed(3));
+          const r = C ? C.getX(vi) : 1, gg = C ? C.getY(vi) : 1, b = C ? C.getZ(vi) : 1;
+          col.push(+(r * mc.r).toFixed(3), +(gg * mc.g).toFixed(3), +(b * mc.b).toFixed(3));
+        }
+      });
+      const e = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3(); W.leafL.parent.matrixWorld.decompose(e, q, sc);
+      leafOf[z.id] = { pos, col, drop: (W.kind === 'fort' ? 2.25 : 2.65) * sc.y };
+      if (W.leafL.visible) { W.leafL.visible = false; hidden.push(W.leafL); }
+    }
+  } catch (e) { console.warn('gate leaves', e); }
   S.traverse(o => { const D = o.userData; if (!D) return;
     if (D.vk && D.zid != null) { const w = new THREE.Vector3(); D.vk.getWorldPosition(w); hideObj(o);
       const P = portOf[D.zid] = portOf[D.zid] || {}; P.slip = { x: w.x, y: w.y, z: w.z }; }
@@ -259,9 +284,32 @@ window.__dawgsExport = function () {
     if (sg) r.sea = { gx: sg.gx, gz: sg.gz, ux: sg.ux, uz: sg.uz, cells: Array.from(z.seaGateCells || []), cove: Array.from(z.coveCells || []) };
     return r;
   }
+  // (27.28) a walled base's gate (its walk-grid cells, locked to the holder; where the gate stands; its hit points), its leaf, and
+  // the posts on its walls (top, the foot of the nearest stair, in the world), as the web game's manLayout gives them
+  function wallData(z) {
+    if (!z.wall || !z.wallCells || !z.wallCells.length) return null;
+    const WL = G.BALANCE.walls, gp = G.wallWorld(z, z.wall.front + .4, z.wall.gateB || 0), go = G.wallWorld(z, z.wall.front, z.wall.gateB || 0);
+    const r = { cells: Array.from(z.wallCells), gx: gp.x, gz: gp.z, ox: go.x, oz: go.z, hp: Math.round((z.wall.gateHp || 1400) * WL.gateHpLevel[0] * (WL.gateK || 1)), posts: [], cap: 0 };
+    const lf = leafOf[z.id]; if (lf) { r.leafPos = lf.pos; r.leafCol = lf.col; r.drop = lf.drop; }
+    try {
+      const L = G.manLayout(z);
+      if (L && L.walls) {
+        const KL = L.k || 1, KY = z.wall && !z.wall.light ? G.wallKY(z) : 1, foot = [];
+        for (const key in L.routes) { const rt = L.routes[key]; if (rt && rt.length) { const p0 = rt[0], w = G.wallWorld(z, p0[0] * KL, p0[2] * KL); foot.push({ key, x: w.x, z: w.z }); } }
+        for (const w of L.walls) {
+          const p = G.wallWorld(z, w[0] * KL, w[2] * KL), y = z.y + w[1] * KY + .3;
+          let f = null, bd = 1e9; for (const ft of foot) { if (w[3] && ft.key !== w[3]) continue; const d = Math.hypot(ft.x - p.x, ft.z - p.z); if (d < bd) { bd = d; f = ft; } }
+          if (!f) for (const ft of foot) { const d = Math.hypot(ft.x - p.x, ft.z - p.z); if (d < bd) { bd = d; f = ft; } }
+          r.posts.push({ x: p.x, y, z: p.z, fx: f ? f.x : z.x, fz: f ? f.z : z.z });
+        }
+        const MB = G.BALANCE.manning; r.cap = z.type === 'fortress' ? MB.fortCap[0] : z.type === 'hq' ? MB.hqCap[0] : r.posts.length;
+      }
+    } catch (e) { console.warn('posts', z.name, e); }
+    return r;
+  }
   const cam = g._cam();
   const zones = G.zones.map(z => ({ name: z.name, type: z.type, x: z.x, z: z.z, r: z.r, owner: z.owner == null ? -1 : z.owner, mega: !!z.mega, gate: z.gate || 0, port: !!z.port, y: z.farm && z.y != null ? z.y : G.heightAt(z.x, z.z),
-    farmSize: z.farm ? z.farm.size : '', farmBio: z.farm ? z.farm.bio : '', port2: portData(z) }));   // (27.26) a ring farm: its size and biome; y = its level pad
+    farmSize: z.farm ? z.farm.size : '', farmBio: z.farm ? z.farm.bio : '', port2: portData(z), wall2: wallData(z) }));   // (27.26) a ring farm: its size and biome; y = its level pad
   const bg = S.background && S.background.isColor ? hex(S.background) : (S.fog ? hex(S.fog.color) : '1b4a5c');
   const terrain = {
     x0: X0, z0: Z0, width: W, depth: H, hmin, hmax, res: RES, alphaRes: AR, water: 0.05,
@@ -272,7 +320,7 @@ window.__dawgsExport = function () {
   const u8b64 = a => b64(new Uint8Array(a.buffer, a.byteOffset, a.byteLength));
   const mapDef = { id: G.mapId, name: G.mapName, maxPlayers: window.__maxPlayers || 0,
     grid: { GW: G.GW, GH: G.GH, CELL: G.CELL, X0: G.X0, Z0: G.Z0, W: G.WORLD_W, H: G.WORLD_H },
-    pass: u8b64(G._pass), wpass: u8b64(G._wpass), zones: zones.map((z, i) => ({ id: i, name: z.name, type: z.type, x: z.x, z: z.z, r: z.r, owner: z.owner, port: z.port, y: z.y, gate: z.gate, farmSize: z.farmSize, farmBio: z.farmBio, dock: z.port2 && z.port2.dock, sea: z.port2 && z.port2.sea, gateVis: z.port2 && z.port2.gate, slip: z.port2 && z.port2.slip })),
+    pass: u8b64(G._pass), wpass: u8b64(G._wpass), zones: zones.map((z, i) => ({ id: i, name: z.name, type: z.type, x: z.x, z: z.z, r: z.r, owner: z.owner, port: z.port, y: z.y, gate: z.gate, farmSize: z.farmSize, farmBio: z.farmBio, dock: z.port2 && z.port2.dock, sea: z.port2 && z.port2.sea, gateVis: z.port2 && z.port2.gate, slip: z.port2 && z.port2.slip, wall2: z.wall2 })),
     factions: G.factions.map(f => ({ name: f.name, short: f.short, css: f.css, player: !!f.player, locals: !!f.locals })) };
   return {
     entryCount: entries.length, materials: mats.map(m => { const c = Object.assign({}, m); delete c._sig; return c; }),

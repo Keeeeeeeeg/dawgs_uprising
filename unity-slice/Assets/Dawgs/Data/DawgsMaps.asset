@@ -1,0 +1,104 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a986bc1d6eef4da48909ef9902edc676, type: 3}
+  m_Name: DawgsMaps
+  m_EditorClassIdentifier: Assembly-CSharp::DawgsMapList
+  maps:
+  - id: twinvalleys
+    name: Twin Valleys
+    scene: twinvalleys
+    blurb: 
+    maxPlayers: 2
+    zones: 19
+    width: 960
+    height: 640
+    preview: {fileID: 2800000, guid: 02e66a081504f504bb92a0f64312cf61, type: 3}
+  - id: fourcrowns
+    name: Four Crowns
+    scene: fourcrowns
+    blurb: 
+    maxPlayers: 4
+    zones: 29
+    width: 1180
+    height: 1180
+    preview: {fileID: 2800000, guid: be53821e31c01d34ab49040816a9d3e5, type: 3}
+  - id: hexfall
+    name: Hexfall
+    scene: hexfall
+    blurb: 
+    maxPlayers: 6
+    zones: 41
+    width: 1400
+    height: 1280
+    preview: {fileID: 2800000, guid: 90b3db1e8af89df438fef4f41abf5c4c, type: 3}
+  - id: isthmus
+    name: Great Clench
+    scene: isthmus
+    blurb: 
+    maxPlayers: 8
+    zones: 51
+    width: 2200
+    height: 1600
+    preview: {fileID: 2800000, guid: 7028b0aedfaf74a43b166e1096bb1376, type: 3}
+  factions:
+  - name: Free Militia
+    shortName: Militia
+    css: '#7cc94f'
+  - name: Crimson Legion
+    shortName: Legion
+    css: '#e8705f'
+  - name: Worshippers of the Tribal Skull
+    shortName: The Tribal Skull
+    css: '#e6b54a'
+  - name: Iron Covenant
+    shortName: Covenant
+    css: '#b27be6'
+  - name: The Ear Gaugers
+    shortName: Ear Gaugers
+    css: '#5a6ed0'
+  - name: Crimson Legion II
+    shortName: Legion II
+    css: '#ef9b8f'
+  - name: Worshippers of the Tribal Skull II
+    shortName: The Tribal Skull II
+    css: '#eecb80'
+  - name: Iron Covenant II
+    shortName: Covenant II
+    css: '#c9a3ee'
+  - name: The Ear Gaugers II
+    shortName: Ear Gaugers II
+    css: '#8c9ade'
+  - name: Crimson Legion III
+    shortName: Legion III
+    css: '#9e4c41'
+  - name: Worshippers of the Tribal Skull III
+    shortName: The Tribal Skull III
+    css: '#9c7b32'
+  - name: Iron Covenant III
+    shortName: Covenant III
+    css: '#79549c'
+  - name: The Ear Gaugers III
+    shortName: Ear Gaugers III
+    css: '#3d4b8d'
+  - name: Crimson Legion IV
+    shortName: Legion IV
+    css: '#f4bab2'
+  - name: Worshippers of the Tribal Skull IV
+    shortName: The Tribal Skull IV
+    css: '#f3dba8'
+  - name: Iron Covenant IV
+    shortName: Covenant IV
+    css: '#dac0f3'
+  - name: The Ear Gaugers IV
+    shortName: Ear Gaugers IV
+    css: '#b0b9e8'
+  devtestScene: DawgsSkirmish

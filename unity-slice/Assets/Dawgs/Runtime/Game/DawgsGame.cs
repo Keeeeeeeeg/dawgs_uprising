@@ -1,5 +1,6 @@
-// Dawgs Uprising -> Unity: a playable 1v1 skirmish on Test Town, on the browser game's own rules.
-// Free Militia (you) start at Test HQ, the Crimson Legion at the far HQ; the five zones between are neutral.
+// Dawgs Uprising -> Unity: a playable skirmish on the browser game's own rules: 1v1 on Test Town, or free for all on
+// a map exported from the web game (Twin Valleys, Four Crowns, Hexfall, Great Clench) against 1-7 AI armies picked in
+// the main menu (DawgsLaunch). Free Militia (you) and each AI army start on their own slot's bases; the rest are neutral.
 // Hold ground units in a zone to take it (BALANCE.capture), zones pay funds and manpower (BALANCE.economy, zone types),
 // recruit at your bases, and the Legion recruits from its own funds and sends waves at your zones (BALANCE.start.ai*).
 // Take every zone, or wipe the other army out, to win. DawgsHud draws the browser game's HUD over it, DawgsCommand takes
@@ -10,7 +11,7 @@ using System.Linq;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
-public class DawgsGame : MonoBehaviour
+public partial class DawgsGame : MonoBehaviour
 {
     [Serializable] public class UnitPrefab { public string key; public GameObject prefab; }
     [Serializable] public class Thumb { public string key; public Texture2D tex; }
@@ -48,16 +49,19 @@ public class DawgsGame : MonoBehaviour
     public static readonly string[][] RecruitGroups =
     {
         new[] { "Barracks", "rifle", "mg", "at", "sniper", "flagb" },
-        new[] { "Motor Pool", "tech", "ltank", "mtank", "htank", "qaa", "flak", "sam" },
+        new[] { "Motor Pool", "tech", "ltank", "mtank", "htank", "qaa", "flak", "sam", "rover" },
         new[] { "Artillery Foundry", "spg", "how" },
+        new[] { "Helipad", "lheli", "heli", "vtol", "airship" },   // an HQ or a Fortress
+        new[] { "Hangar", "intc", "cas", "bomb" },                 // an Airbase
+        new[] { "Shipyard", "boat", "monitor", "bmar", "lcvp" },   // (27.28) only at a port's Shipyard (DawgsGame.Naval: NavalRoster)
     };
     static readonly Dictionary<string, float> AiComp = new Dictionary<string, float>
     { { "rifle", .28f }, { "mg", .16f }, { "at", .10f }, { "sniper", .054f }, { "tech", .04f }, { "ltank", .04f }, { "mtank", .08f }, { "htank", .14f }, { "spg", .04f } };
 
     public class Army
     {
-        public int id; public string name, shortName; public Color color; public string css;
-        public float money, manpower, incomeSec, mpMin; public int kills, losses; public bool alive = true;
+        public int id, faction; public string name, shortName; public Color color; public string css;
+        public float money, manpower, incomeSec, mpMin; public int kills, losses; public bool alive = true; public bool locals;
     }
     public class Zone
     {
@@ -66,6 +70,10 @@ public class DawgsGame : MonoBehaviour
         public readonly List<QItem> queue = new List<QItem>();
         public int[] count = new int[2];
         public LineRenderer ringLr;
+        public Port port; public Farm farm;   // (27.28) its Shipyard and sea gate; a ring farm's hub, decks and rubble
+        public float threatT = -1e9f;         // the last time an enemy stood in it
+        public Wall wall;                     // a walled base's gate and wall posts
+        public float prodT; public int prodI; // its own production (DawgsGameBases)
     }
     public class QItem { public string type; public float left, total; }
     public class Message { public float t; public string text; public int army = -1; public bool alert; }
@@ -77,13 +85,15 @@ public class DawgsGame : MonoBehaviour
     Terrain terrain; Transform unitsRoot;
     AudioSource music; float musicBase = 0.45f;
     readonly Dictionary<Zone, float> attackWarnT = new Dictionary<Zone, float>();
-    int nextId = 1; float econT, zoneT, aiT, aiWaveT, winT;
+    int nextId = 1; float econT, zoneT, aiT, winT;
+    readonly Dictionary<int, float> aiWaveT = new Dictionary<int, float>();   // each AI army sends its own waves
 
     // ================================================================ setup
     void Awake()
     {
         R = new DawgsRules(dataJson.text);
         Grid = new DawgsGrid(R.D.grid, R.D.pass);
+        WGrid = new DawgsGrid(R.D.grid, string.IsNullOrEmpty(R.D.wpass) ? R.D.pass : R.D.wpass);
         terrain = Terrain.activeTerrain;
         foreach (var u in unitPrefabs) if (u.prefab) prefabOf[u.key] = u.prefab;
         foreach (var t in thumbs) if (t.tex) thumbOf[t.key] = t.tex;
@@ -98,7 +108,7 @@ public class DawgsGame : MonoBehaviour
 
     void OnDestroy() { DawgsAudio.Changed -= ApplyAudio; }
     void ApplyAudio() { if (music) music.volume = Mathf.Clamp01(musicBase * DawgsAudio.MusicGain); }
-    public string NowPlaying => music && music.clip ? music.clip.name : "";
+    public string NowPlaying { get { var r = music ? music.GetComponent<DawgsMusicRotation>() : null; return r && r.CurrentName.Length > 0 ? r.CurrentName : music && music.clip ? music.clip.name : ""; } }
 
     public Texture2D ThumbOf(string type) => thumbOf.TryGetValue(type, out var t) ? t : null;
     public float GroundY(Vector3 p) => terrain ? terrain.SampleHeight(p) + terrain.transform.position.y : 0f;
@@ -109,13 +119,23 @@ public class DawgsGame : MonoBehaviour
         units.Clear(); selection.Clear(); impacts.Clear(); messages.Clear(); armies.Clear(); forms.Clear();
         foreach (var z in zones) if (z.ringLr) Destroy(z.ringLr.gameObject);
         zones.Clear();
+        Grid = new DawgsGrid(R.D.grid, R.D.pass);   // fresh grids: farms fallen to rubble and locked gates from the last battle are undone
+        WGrid = new DawgsGrid(R.D.grid, string.IsNullOrEmpty(R.D.wpass) ? R.D.pass : R.D.wpass);
         time = 0f; over = false; winner = -1; Time.timeScale = 1f;
         var S = R.D.start;
-        for (int i = 0; i < 2; i++)
+        int nAI = MapMode ? Mathf.Clamp(DawgsLaunch.aiCount < 0 ? 1 : DawgsLaunch.aiCount, 1, MaxAI) : 1;
+        for (int i = 0; i <= nAI; i++)
         {
-            var f = R.D.factions[i];
+            int fi = i == 0 ? 0 : DawgsLaunch.aiFactions != null && i - 1 < DawgsLaunch.aiFactions.Count ? DawgsLaunch.aiFactions[i - 1] : i;
+            var f = R.D.factions[Mathf.Clamp(fi, 0, R.D.factions.Length - 1)];
             ColorUtility.TryParseHtmlString(f.css, out var col);
-            armies.Add(new Army { id = i, name = f.name, shortName = f.@short, color = col, css = f.css, money = i == player ? S.money.player : S.money.ai, manpower = S.manpower });
+            armies.Add(new Army { id = i, faction = MapMode ? fi : i, name = f.name, shortName = f.@short, color = col, css = f.css, money = i == player ? S.money.player : S.money.ai, manpower = S.manpower });
+        }
+        localsArmy = -1;
+        if (MapMode)
+        {   // (27.28) the Locals' militia holds every neutral base
+            localsArmy = armies.Count;
+            armies.Add(new Army { id = localsArmy, faction = 0, name = "Locals", shortName = "Locals", color = new Color(0.78f, 0.7f, 0.5f), css = "#c7b27f", money = 0, manpower = 0, locals = true });
         }
         Fx.armyColors = armies.Select(a => a.color).ToArray();
         // zones: the two HQs belong to their armies, everything between is up for grabs
@@ -124,13 +144,15 @@ public class DawgsGame : MonoBehaviour
         {
             var z = new Zone { d = d, pos = new Vector3(d.x, 0f, -d.z), r = d.r, name = d.name };
             z.pos.y = GroundY(z.pos);
-            if (hqs.Count >= 2 && d == hqs[0]) z.owner = player;
+            z.count = new int[armies.Count];
+            if (MapMode) z.owner = d.owner >= 0 && d.owner <= nAI ? d.owner : -1;   // each army on its own slot's bases
+            else if (hqs.Count >= 2 && d == hqs[0]) z.owner = player;
             else if (hqs.Count >= 2 && d == hqs[hqs.Count - 1]) { z.owner = 1 - player; if (z.name.StartsWith("Idle")) z.name = "Legion HQ"; }
             zones.Add(z);
             MakeZoneRing(z);
         }
         // the opening squads (BALANCE.start.squad, less the construction rover: no base building here yet)
-        foreach (var z in zones.Where(z => z.owner >= 0))
+        foreach (var z in zones.Where(z => z.owner >= 0 && (!MapMode || z.d.type == "hq")))
         {
             var squad = S.squad.Where(t => t != "rover").ToList();
             var dirIn = (Vector3.zero - z.pos); dirIn.y = 0f; dirIn.Normalize();
@@ -141,8 +163,11 @@ public class DawgsGame : MonoBehaviour
             }
             Msg($"{armies[z.owner].name} raises the flag over {z.name}.", z.owner);
         }
+        SetupPortsAndFarms();
+        SetupBases();
         Msg("Every army is your enemy. Take every zone.", -1, true);
-        aiT = 3f; aiWaveT = S.aiWave + 10f;
+        aiT = 3f; aiWaveT.Clear();
+        foreach (var A in armies) if (A.id != player && !A.locals) aiWaveT[A.id] = S.aiWave + 10f + A.id * 4f;
         var cam = Camera.main ? Camera.main.GetComponent<DawgsRtsCamera>() : null;
         if (cam) { var home = Home(player); if (home != null) { cam.target = home.pos + new Vector3(35f, 0f, -10f); cam.distance = 120f; cam.pitch = 0.95f; cam.yaw = 0f; cam.Apply(); } }
     }
@@ -165,15 +190,34 @@ public class DawgsGame : MonoBehaviour
         c.a = 0.55f; z.ringLr.startColor = c; z.ringLr.endColor = c;
     }
 
+    /// a map exported from the web game (its data names the map), rather than the Test Town slice
+    public bool MapMode => R != null && R.D.map != null && !string.IsNullOrEmpty(R.D.map.id);
+    public string MapName => MapMode ? R.D.map.name : "Test Town";
+    /// how many AI armies this map has room for (one per start slot after yours)
+    public int MaxAI => MapMode ? Mathf.Max(1, R.D.zones.Where(z => z.type == "hq" && z.owner >= 0).Select(z => z.owner).Distinct().Count() - 1) : 1;
+    /// the older Blender-rigged models: yours in green, every AI army in the Legion's red
+    int Model(int army) => army == player ? 0 : 1;
+    /// the web game's own unit models (Dawgs > Import Web Units), painted in each army's colours
+    DawgsUnitLibrary lib; bool libLoaded;
+    DawgsUnitLibrary Lib { get { if (!libLoaded) { lib = DawgsUnitLibrary.Get(); libLoaded = true; } return lib; } }
+    public bool HasModel(string type, int army) => (Lib && Lib.Prefab(type, 0, 0)) || prefabOf.ContainsKey($"u_{type}_{Model(army)}");
+
+    /// (27.26) a Ring Farm or Small Ring Farm: a base to hold for its income, with no build plots (nothing is recruited there)
+    public static bool IsFarm(Zone z) => z != null && z.d != null && !string.IsNullOrEmpty(z.d.farmSize);
     public Zone Home(int army) => zones.FirstOrDefault(z => z.owner == army && z.d.type == "hq") ?? zones.FirstOrDefault(z => z.owner == army);
 
     public DawgsUnit Spawn(string type, int army, Vector3 pos, float heading)
     {
         if (!R.unit.TryGetValue(type, out var def)) return null;
         GameObject go;
-        if (prefabOf.TryGetValue($"u_{type}_{army}", out var pf)) go = Instantiate(pf, unitsRoot);
-        else { go = GameObject.CreatePrimitive(PrimitiveType.Cube); go.transform.SetParent(unitsRoot, false); Destroy(go.GetComponent<Collider>()); }
         int id = nextId++;
+        int fac = armies[army].faction;
+        var lp = Lib ? Lib.Prefab(type, fac, id * 7 + army, armies[army].locals) : null;
+        if (lp) go = Instantiate(lp, unitsRoot);
+        else if (prefabOf.TryGetValue($"u_{type}_{Model(army)}", out var pf)) go = Instantiate(pf, unitsRoot);
+        else { go = GameObject.CreatePrimitive(PrimitiveType.Cube); go.transform.SetParent(unitsRoot, false); Destroy(go.GetComponent<Collider>()); }
+        var um = go.GetComponent<DawgsUnitModel>();
+        if (um && Lib) um.SetArmy(Lib.TeamColor(fac), Lib.Flag(fac));
         go.name = $"{def.name} #{id} ({armies[army].shortName})";
         var u = go.AddComponent<DawgsUnit>();
         go.transform.position = pos;
@@ -231,7 +275,7 @@ public class DawgsGame : MonoBehaviour
 
     public void OrderAttack(List<DawgsUnit> us, DawgsUnit t)
     {
-        foreach (var u in Mine(us)) if (u.armed && R.Eff(u.def, t.def) > 0f) { u.Release(); u.OrderAttack(t); }
+        foreach (var u in Mine(us)) if ((u.armed || u.Bomber) && R.Eff(u.def, t.def) > 0f) { u.Release(); u.waving = false; u.OrderAttack(t); }
         Fx.Marker(t.Pos, AttackCol, t.radius * 2f + 1f);
     }
 
@@ -282,6 +326,20 @@ public class DawgsGame : MonoBehaviour
         var O = R.D.orders;
         foreach (var u in us) { u.form = null; u.capV = 0f; }
         Vector3 c = Centre(us);
+        foreach (var u in us) u.waving = false;
+        if (us.Any(u => u.Flier))
+        {   // aircraft straight through the air (and the rest of a mixed group by land or water)
+            AirMove(us.Where(u => u.Flier).ToList(), to, fight);
+            us = us.Where(u => !u.Flier).ToList(); if (us.Count == 0) return;
+            c = Centre(us);
+        }
+        if (us.Any(u => u.def.naval))
+        {   // ships on the water grid (and the rest of a mixed group on land)
+            NavalMove(us.Where(u => u.def.naval).ToList(), to, fight);
+            us = us.Where(u => !u.def.naval).ToList(); if (us.Count == 0) return;
+            c = Centre(us);
+        }
+        Grid.asArmy = us[0].army;
         if (us.Count >= O.formMin && Flat(c, to) > O.formDist) { MarchOrder(us, to, fight); return; }
         var shared = Grid.FindPath(c, to);
         bool veh = us.Any(u => u.def.isVeh);
@@ -316,7 +374,7 @@ public class DawgsGame : MonoBehaviour
     // ---- orderSlots: each unit to its own point (a line the player drew) ----
     void SlotGroup(List<DawgsUnit> us, List<Vector3> slots, bool fight)
     {
-        var O = R.D.orders; int n = us.Count;
+        var O = R.D.orders; int n = us.Count; Grid.asArmy = us[0].army;
         Vector3 a = slots[0], b = slots[slots.Count - 1], d = b - a; d.y = 0f; d = d.sqrMagnitude > 1e-6f ? d.normalized : Vector3.right;
         var uo = us.OrderBy(u => Vector3.Dot(u.Pos - a, d)).ToList();
         Vector3 c = Centre(us), sc = Vector3.zero; foreach (var q in slots) sc += q; sc /= slots.Count;
@@ -380,7 +438,7 @@ public class DawgsGame : MonoBehaviour
 
     void MarchOrder(List<DawgsUnit> us, Vector3 to, bool fight)
     {
-        Vector3 c = Centre(us), h = to - c; h.y = 0f; h = h.sqrMagnitude > 1e-6f ? h.normalized : Vector3.right;
+        Vector3 c = Centre(us), h = to - c; h.y = 0f; h = h.sqrMagnitude > 1e-6f ? h.normalized : Vector3.right; Grid.asArmy = us[0].army;
         Vector3 a0 = Grid.Snap(c + h * 2f);
         var route = Grid.FindPath(a0, to) ?? new List<Vector3> { to };
         route.Insert(0, a0);
@@ -404,6 +462,7 @@ public class DawgsGame : MonoBehaviour
             var F = forms[i];
             var us = F.units.Where(u => u && u.alive && u.form == F).ToList();
             if (us.Count == 0) { forms.RemoveAt(i); continue; }
+            Grid.asArmy = us[0].army;
             int ready = 0; bool fighting = false; var lags = new List<float>();
             foreach (var u in us)
             {
@@ -470,6 +529,8 @@ public class DawgsGame : MonoBehaviour
     public bool Recruit(int army, string type, Zone at)
     {
         if (at == null || at.owner != army) return false;
+        if (IsFarm(at)) { if (army == player) Toast($"{at.name} is a farm: nothing is recruited there", true); return false; }
+        if (!CanRecruitAt(at, type, out var whyAt)) { if (army == player) Toast(whyAt, true); return false; }
         if (!CanRecruit(army, type, out var why)) { if (army == player) Toast(why, true); return false; }
         if (at.queue.Count >= 6) { if (army == player) Toast($"{at.name}: the queue is full", true); return false; }
         var d = R.unit[type]; var A = armies[army];
@@ -486,14 +547,17 @@ public class DawgsGame : MonoBehaviour
             if (z.owner < 0) { z.queue.Clear(); continue; }
             var q = z.queue[0]; q.left -= dt;
             if (q.left > 0f) continue;
-            z.queue.RemoveAt(0);
+            z.queue.RemoveAt(0); Grid.asArmy = z.owner;
             Vector3 dirIn = (Vector3.zero - z.pos); dirIn.y = 0f; dirIn.Normalize();
             var at = Grid.Snap(z.pos + dirIn * (z.r * 0.6f) + Random.insideUnitSphere.WithY(0f) * 3f);
-            var u = Spawn(q.type, z.owner, at, Mathf.Atan2(-dirIn.z, dirIn.x));
+            if (ShipyardBuilt(z, q.type)) continue;   // a ship (or Boarding Marines) out of the zone's Shipyard
+            bool air = R.unit.TryGetValue(q.type, out var qd) && (qd.air || qd.plane);
+            var u = Spawn(q.type, z.owner, air ? z.pos + Random.insideUnitSphere.WithY(0f) * 3f : at, Mathf.Atan2(-dirIn.z, dirIn.x));
             if (u != null)
             {
                 var rally = Grid.Snap(z.pos + dirIn * (z.r + 8f) + Random.insideUnitSphere.WithY(0f) * 5f);
-                u.OrderMove(rally, true, Grid.FindPath(u.Pos, rally));
+                if (air) { AirBorn(u, z); AirMove(new List<DawgsUnit> { u }, z.pos + dirIn * (z.r + 14f), true); }
+                else u.OrderMove(rally, true, Grid.FindPath(u.Pos, rally));
                 if (z.owner == player) Msg($"{u.def.name} ready at {z.name}.", player);
             }
         }
@@ -525,13 +589,14 @@ public class DawgsGame : MonoBehaviour
             time += dt;
             pathBudget = 8;
             FormTick(dt);
+            PortsFarmsTick(dt);
             for (int i = 0; i < units.Count; i++) units[i].Step(dt);
             Separate(dt);
             Impacts();
             zoneT += dt; if (zoneT >= 0.25f) { ZonesTick(zoneT); zoneT = 0f; }
             econT += dt; while (econT >= 1f) { econT -= 1f; Economy(); }
             QueueTick(dt);
-            if (enemyAI) { aiT -= dt; if (aiT <= 0f) { aiT = R.D.start.aiThink; AiThink(); } }
+            if (enemyAI) { aiT -= dt; if (aiT <= 0f) { aiT = R.D.start.aiThink; foreach (var A in armies) if (A.id != player && A.alive && !A.locals) AiThink(A.id); } }
             winT += dt; if (winT > 1f) { winT = 0f; CheckWin(); }
         }
         else if (over) { for (int i = 0; i < units.Count; i++) units[i].Step(dt); }
@@ -546,10 +611,11 @@ public class DawgsGame : MonoBehaviour
         var O = R.D.orders; int n = units.Count;
         for (int i = 0; i < n; i++)
         {
-            var u = units[i]; if (!u.alive || u.def.isStatic) continue;
+            var u = units[i]; if (!u.alive || u.def.isStatic || u.post != null || u.Hidden) continue;
             for (int j = i + 1; j < n; j++)
             {
-                var o = units[j]; if (!o.alive || o.def.isStatic) continue;
+                var o = units[j]; if (!o.alive || o.def.isStatic || o.post != null || o.Hidden) continue;
+                if (u.Flier != o.Flier) continue;   // the air and the ground keep out of each other's way by height
                 float rr = u.rad + o.rad;
                 if (u.army == o.army) { if (u.infantry && o.infantry) rr = Mathf.Max(rr, O.infSpace); else rr += O.vehSpace * 0.5f; }
                 float dx = u.Pos.x - o.Pos.x, dz = u.Pos.z - o.Pos.z, d2 = dx * dx + dz * dz; if (d2 >= rr * rr) continue;
@@ -558,8 +624,8 @@ public class DawgsGame : MonoBehaviour
                 float push = Mathf.Min(0.5f, (rr - d) * 0.5f) * Mathf.Min(1f, dt * 12f);
                 float wu = u.def.isVeh && !o.def.isVeh ? 0.3f : 1f, wo = o.def.isVeh && !u.def.isVeh ? 0.3f : 1f;
                 var pu = u.Pos + new Vector3(dx, 0f, dz) * (push * wu); var po = o.Pos - new Vector3(dx, 0f, dz) * (push * wo);
-                if (Grid.Passable(pu)) u.ApplyTransform(pu);
-                if (Grid.Passable(po)) o.ApplyTransform(po);
+                Grid.asArmy = u.army; WGrid.asArmy = u.army; if (u.Flier || (u.def.naval ? WGrid : Grid).Passable(pu)) u.ApplyTransform(pu);
+                Grid.asArmy = o.army; WGrid.asArmy = o.army; if (o.Flier || (o.def.naval ? WGrid : Grid).Passable(po)) o.ApplyTransform(po);
             }
         }
     }
@@ -570,7 +636,8 @@ public class DawgsGame : MonoBehaviour
         var C = R.D.combat;
         Vector3 from = u.Muzzle(), tp = t.Pos + Vector3.up * t.AimHeight;
         float d = new Vector2(tp.x - from.x, tp.z - from.z).magnitude;
-        float acc = u.def.acc * (R.IsSoft(t.def) ? 1f : C.vsVehicleAcc) * (d > u.def.range * C.longRange ? C.longRangeAcc : 1f);
+        if (u.def.plane) u.ammo--;
+        float acc = u.def.acc * t.coverK * (R.IsSoft(t.def) ? 1f : C.vsVehicleAcc) * (d > u.Range * C.longRange ? C.longRangeAcc : 1f);
         bool hit = Random.value < Mathf.Clamp01(acc);
         Vector3 at = tp;
         if (!hit) { var m = Random.insideUnitCircle * (C.missSpread + d * 0.05f); at = tp + new Vector3(m.x, 0f, m.y); at.y = GroundY(at) + 0.1f; }
@@ -601,28 +668,40 @@ public class DawgsGame : MonoBehaviour
             {
                 foreach (var o in units)
                 {
-                    if (!o.alive || o == im.target || o.army == im.army) continue;
+                    if (!o.alive || o == im.target || o.army == im.army || o.Hidden) continue;
+                    if (o.Flier && im.weapon != "flak" && im.weapon != "autocannon" && im.weapon != "sam" && im.weapon != "aam" && im.weapon != "aa") continue;   // ground blast doesn't reach the air
                     float d = new Vector2(o.Pos.x - im.at.x, o.Pos.z - im.at.z).magnitude; if (d > im.splash + o.radius) continue;
                     float k = R.D.combat.splashFalloff * (1f - Mathf.Clamp01(d / (im.splash + o.radius)));
                     Damage(o, R.Hit(im.weapon, im.dmg, o.def) * k, im.shooter);
                 }
                 Fx.Blast(im.at, Mathf.Max(1.6f, im.splash * 1.4f), false);
+                Fx.Play(im.weapon == "artillery" ? "artyhit" : im.weapon == "bomb" ? "boom" : im.splash > 2.5f ? "boom" : "pop", im.at, 0.7f);
             }
-            else if (im.weapon == "rocket" || im.weapon == "shell" || im.weapon == "apshell") Fx.Blast(im.at, 1.4f, false);
+            else if (im.weapon == "rocket" || im.weapon == "shell" || im.weapon == "apshell") { Fx.Blast(im.at, 1.4f, false); Fx.Play("pop", im.at, 0.55f); }
         }
     }
 
     void Damage(DawgsUnit t, float dmg, DawgsUnit src)
     {
         if (dmg <= 0f || !t.alive) return;
+        dmg *= t.armorK;
+        if (t.flagAura) dmg /= 1.15f;                     // near a Flag Bearer: thicker armour
+        if (t.type == "bmar" && !t.breacher)
+            foreach (var b in units) if (b.alive && b.breacher && b.army == t.army && Flat(b.Pos, t.Pos) < 3.5f) { dmg *= 0.5f; break; }   // behind the breacher's shield
         t.hp -= dmg; t.hitT = time; if (src && src.alive) t.attacker = src;
         t.Struck();
         if (t.hp > 0f) return;
         t.hp = 0f; t.Die();
         armies[t.army].losses++;
         if (src) armies[src.army].kills++;
-        if (!t.infantry) { Fx.Blast(t.Pos + Vector3.up, 5f, true); Fx.Play("collapse", t.Pos, 0.8f); }
-        if (t.army == player && !t.infantry) Msg($"{t.def.name} destroyed.", t.army, true);
+        if (!t.infantry) { Fx.Blast(t.Pos + Vector3.up, 5f, true); Fx.Play("wreck", t.Pos, 0.85f); }
+        if (t.army == player && !t.infantry && !t.structure) Msg($"{t.def.name} destroyed.", t.army, true);
+        if (t.post != null) Unman(t);
+        if (t.cargo.Count > 0)
+        {   // a landing craft goes down with everyone aboard
+            foreach (var c in t.cargo.ToList()) { if (!c) continue; c.carrier = null; c.gameObject.SetActive(true); c.hp = 0f; c.Die(); armies[c.army].losses++; }
+            t.cargo.Clear();
+        }
     }
 
     // ---- zones: BALANCE.capture ----
@@ -631,15 +710,18 @@ public class DawgsGame : MonoBehaviour
         var K = R.D.capture;
         foreach (var z in zones)
         {
-            z.count[0] = z.count[1] = 0;
+            Array.Clear(z.count, 0, z.count.Length);
             foreach (var u in units)
-                if (u.alive && u.Military && R.IsGround(u.def) && new Vector2(u.Pos.x - z.pos.x, u.Pos.z - z.pos.z).sqrMagnitude <= (z.r + 2f) * (z.r + 2f))
-                    z.count[Mathf.Clamp(u.army, 0, 1)]++;
-            int present = (z.count[0] > 0 ? 1 : 0) + (z.count[1] > 0 ? 1 : 0);
+                if (u.alive && u.Military && !u.Hidden && R.IsGround(u.def) && ((u.post != null && u.post.z == z) || new Vector2(u.Pos.x - z.pos.x, u.Pos.z - z.pos.z).sqrMagnitude <= (z.r + 2f) * (z.r + 2f)))   // its own wall-top posts count as in it
+                    z.count[u.army]++;
+            int present = 0, a = -1;
+            for (int k = 0; k < z.count.Length; k++) if (z.count[k] > 0) { present++; a = k; }
             z.contested = present > 1;
+            for (int k = 0; k < z.count.Length; k++) if (z.count[k] > 0 && k != z.owner) { z.threatT = time; break; }
+            if (z.farm != null && z.farm.dead) { z.capP = 0f; z.capF = -1; continue; }   // rubble: nobody can take it till it is rebuilt
             if (present == 0) { z.capP = Mathf.Max(0f, z.capP - K.decay * dt); if (z.capP <= 0f) z.capF = -1; continue; }
             if (present > 1) continue;
-            int a = z.count[0] > 0 ? 0 : 1;
+            if (IsLocals(a)) { z.capP = Mathf.Max(0f, z.capP - K.decay * dt); if (z.capP <= 0f) z.capF = -1; continue; }   // the Locals hold, never take
             if (a == z.owner) { z.capP = Mathf.Max(0f, z.capP - K.rivalDrain * dt); if (z.capP <= 0f) z.capF = -1; continue; }
             if (z.capF >= 0 && z.capF != a) { z.capP -= K.rivalDrain * dt; if (z.capP <= 0f) { z.capP = 0f; z.capF = -1; } continue; }
             z.capF = a;
@@ -649,10 +731,11 @@ public class DawgsGame : MonoBehaviour
                 Msg($"{z.name} is under attack!", player, true); Toast($"{z.name} is under attack", true);
                 Fx.Alert("alarm", 0.7f, 6f);
             }
-            z.capP += (K.@base + K.perUnit * Mathf.Min(z.count[a], K.maxUnits)) * dt;
+            z.capP += (K.@base + K.perUnit * Mathf.Min(z.count[a], K.maxUnits)) * dt * CaptureK(z, a);
             if (z.capP >= 100f)
             {
                 int prev = z.owner; z.owner = a; z.capP = 0f; z.capF = -1; z.queue.Clear(); TintZone(z);
+                OwnerChanged(z, prev);
                 Msg(prev >= 0 ? $"{armies[a].name} took {z.name} from {armies[prev].name}." : $"{armies[a].name} secured {z.name}.", a, prev == player);
                 if (prev == player) { Toast($"{z.name} lost!", true); Fx.Alert("siren", 0.6f, 10f); }
                 else if (a == player) Toast($"{z.name} secured");
@@ -681,40 +764,43 @@ public class DawgsGame : MonoBehaviour
             bool hasUnits = units.Any(u => u.alive && u.army == A.id && u.Military);
             A.alive = hasZone || hasUnits;
         }
-        int held = zones.Count(z => z.owner == player);
-        if (!armies[1 - player].alive || held == zones.Count) End(player);
-        else if (!armies[player].alive || zones.Count(z => z.owner == 1 - player) == zones.Count) End(1 - player);
+        int held = zones.Count(z => z.owner == player), total = zones.Count(z => z.farm == null || !z.farm.dead);
+        if (!armies.Any(a => a.id != player && !a.locals && a.alive) || held >= total) End(player);
+        else if (!armies[player].alive) End(armies.Where(a => a.id != player && !a.locals).OrderByDescending(a => zones.Count(z => z.owner == a.id)).First().id);
+        else foreach (var A in armies) if (A.id != player && !A.locals && zones.All(z => z.owner == A.id || (z.farm != null && z.farm.dead))) { End(A.id); break; }
     }
-    void End(int w) { if (over) return; over = true; winner = w; Msg(w == player ? "Victory: the island is yours." : "Defeat: the Legion holds the island.", w, true); }
+    void End(int w) { if (over) return; over = true; winner = w; Msg(w == player ? $"Victory: {MapName} is yours." : $"Defeat: {armies[w].name} holds {MapName}.", w, true); }
 
-    // ---- the Legion: recruit by its army mix, send waves at the nearest zone it doesn't hold, defend what it has ----
-    void AiThink()
+    // ---- each AI army: recruit by its army mix, send waves at the nearest zone it doesn't hold, defend what it has ----
+    void AiThink(int me)
     {
-        int me = 1 - player; var A = armies[me];
+        var A = armies[me];
         // recruit: two in hand at the HQ, one at each other base, up to the army cap
-        int alive = units.Count(u => u.alive && u.army == me) + zones.Sum(z => z.owner == me ? z.queue.Count : 0);
+        int alive = units.Count(u => u.alive && u.army == me && !u.structure) + zones.Sum(z => z.owner == me ? z.queue.Count : 0);
         foreach (var z in zones.Where(z => z.owner == me))
         {
             if (alive >= aiUnitCap) break;
-            if (z.queue.Count >= (z.d.type == "hq" ? 2 : 1)) continue;
+            if (IsFarm(z) || z.queue.Count >= (z.d.type == "hq" ? 2 : 1)) continue;
             alive++;
-            var opts = AiComp.Where(kv => prefabOf.ContainsKey($"u_{kv.Key}_{me}") && R.unit.ContainsKey(kv.Key) && R.unit[kv.Key].cost <= A.money && R.unit[kv.Key].mp <= A.manpower).ToList();
+            var opts = AiComp.Where(kv => HasModel(kv.Key, me) && R.unit.ContainsKey(kv.Key) && R.unit[kv.Key].cost <= A.money && R.unit[kv.Key].mp <= A.manpower).ToList();
             if (opts.Count == 0) break;
             float tot = opts.Sum(o => o.Value), r = Random.value * tot; string pick = opts[0].Key;
             foreach (var o in opts) { r -= o.Value; if (r <= 0f) { pick = o.Key; break; } }
+            if (z.port != null && Random.value < 0.35f) { var nv = AiNavalPick(me, z); if (nv != null) pick = nv; }
+            else if (Random.value < 0.15f) { var av = AiAirPick(me, z); if (av != null) pick = av; }
             Recruit(me, pick, z);
         }
         var mine = units.Where(u => u.alive && u.army == me && u.Military).ToList();
         // defend: zones with enemies in them pull in idle units nearby
-        foreach (var z in zones.Where(z => z.owner == me && z.count[player] > 0))
+        foreach (var z in zones.Where(z => z.owner == me && z.count.Where((c, k) => k != me && c > 0).Any()))
         {
             var near = mine.Where(u => u.order == DOrder.Idle && (u.Pos - z.pos).magnitude < 140f).ToList();
             if (near.Count > 0) IssueMove(near, z.pos, true);
         }
         // waves
-        aiWaveT -= R.D.start.aiThink;
-        if (aiWaveT > 0f) return;
-        aiWaveT = R.D.start.aiWave + Random.value * R.D.start.aiWaveStagger;
+        aiWaveT[me] = (aiWaveT.TryGetValue(me, out var wt) ? wt : 0f) - R.D.start.aiThink;
+        if (aiWaveT[me] > 0f) return;
+        aiWaveT[me] = R.D.start.aiWave + Random.value * R.D.start.aiWaveStagger;
         var home = Home(me);
         var idle = mine.Where(u => u.order == DOrder.Idle).ToList();
         if (home != null && idle.Count > 4)

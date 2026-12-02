@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: DawgsWater
+  m_Shader: {fileID: 4800000, guid: d0f7973c7bbb0954aa6d25849341006f, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _DataTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EffectsTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _FoamTex:
+        m_Texture: {fileID: 2800000, guid: 03cd9e6505c9674408435f6dbff88407, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NormalA:
+        m_Texture: {fileID: 2800000, guid: 78a0b81e3daab43479b87f613c8017f7, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NormalB:
+        m_Texture: {fileID: 2800000, guid: 9e1f0b28c1b044046a02427026f3d5af, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NormalC:
+        m_Texture: {fileID: 2800000, guid: c7956c24b96a7e0408a990e2a6dce428, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ReflectionTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Breakers: 1
+    - _Caustics: 1.2
+    - _ChopStrength: 1
+    - _Debug: 0
+    - _FoamAmount: 1
+    - _ReflOn: 0
+    - _Reflect: 1
+    - _Refraction: 0.05
+    - _Smoothness: 0.94
+    - _WaveAmp: 1.15
+    m_Colors:
+    - _Absorb: {r: 0.42, g: 0.085, b: 0.055, a: 0}
+    - _DeepColor: {r: 0.035, g: 0.16999996, b: 0.23999995, a: 1}
+    - _ShallowColor: {r: 0.16999996, g: 0.47999996, b: 0.5, a: 1}
+    - _SkyHorizon: {r: 0.62, g: 0.7, b: 0.76, a: 1}
+    - _SkyZenith: {r: 0.21999997, g: 0.39999998, b: 0.62, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

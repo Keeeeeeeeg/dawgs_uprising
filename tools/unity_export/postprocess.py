@@ -125,8 +125,11 @@ if 'bmar' not in U and 'rifle' in U:
     b = dict(U['rifle']); b.update({'key': 'bmar', 'name': 'Boarding Marine', 'hot': '', 'cost': 40, 'mp': 1, 'hp': 85, 'speed': 5.2, 'range': 12, 'dmg': 21,
         'rof': 1.2, 'acc': 0.82, 'splash': 0, 'weapon': 'bullet', 'armor': 'inf', 'build': 14, 'mag': 12, 'reload': 3.4, 'semi': True, 'burst': [], 'hardK': 0.85,
         'noRecruit': False, 'vision': 26, 'sight': 22})
+    b['name'] = 'Boarding Marines'; b['cost'] = 144; b['mp'] = 2; b['build'] = 22   # (27.28) a squad of four (sim.js SQUADS.bmar: x3.6 cost, x1.6 build)
     gd['units'].append(b)
 if 'lcvp' in U: U['lcvp']['noRecruit'] = False
+for k in ('intc', 'cas', 'bomb'):   # built at an Airbase's Hangar
+    if k in U: U[k]['noRecruit'] = False
 gd['zones'] = mp['zones']
 # (27.28) ring farms: what probe_farm.js found (the walls that open when one falls, its gate road, hub, pad and decks)
 fp = os.path.join(raw, 'farms.json')

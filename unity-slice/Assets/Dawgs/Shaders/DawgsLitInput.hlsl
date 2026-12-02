@@ -39,6 +39,7 @@ CBUFFER_START(UnityPerMaterial)
     half   _Grime;
     half   _GlassFromAlpha;
     half   _GlassSmoothness;
+    half   _CardUp;
 CBUFFER_END
 
 struct DawgsAttributes

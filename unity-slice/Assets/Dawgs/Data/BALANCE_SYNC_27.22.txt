@@ -1,0 +1,50 @@
+unit marine.name: "Marine" -> "Boarding Marine"
+unit marine.hp: 70 -> 85
+unit marine.range: 14 -> 12
+unit marine.dmg: 8 -> 12
+unit marine.rof: 1 -> 0.8
+unit marine.acc: 0.7 -> 0.82
+unit rifle.hp: 60 -> 50
+unit rifle.dmg: 3.5 -> 5
+unit rifle.burst: [] -> [3,0.09,0]
+unit mg.dmg: 3.6 -> 4.8
+unit at.cost: 45 -> 58
+unit at.dmg: 70 -> 56
+unit at.rof: 3 -> 3.5
+unit sniper.cost: 45 -> 65
+unit sniper.dmg: 70 -> 52
+unit sniper.rof: 3.4 -> 4
+unit ltank.hp: 330 -> 300
+unit ltank.speed: 10 -> 12.5
+unit ltank.burst: [] -> [10,0.08,1.3]
+unit ltank.turret: 3.4 -> 4.2
+unit mtank.rof: 2.6 -> 2.2
+unit mtank.burst: [] -> [3,0.16,6.2]
+unit mtank.turret: 2.4 -> 3
+unit htank.hp: 1100 -> 950
+unit htank.arm: 20 -> 16
+unit how.range: 52 -> 104
+unit how.deploy: 0 -> 1.4
+unit heli.hp: 340 -> 440
+unit lcvp.build: 0 -> 28
+unit qaa.rof: 0.15 -> 0.21
+unit sam.range: 50 -> 80
+unit sam.dmg: 110 -> 88
+unit aagun.turret: 0 -> 2.4
+unit airship.range: 64 -> 100
+unit airship.splash: 3.5 -> 6
+weapon shell.speed: 50 -> 34
+weapon apshell.speed: 60 -> 40
+start.hqRadar: 140 -> 0
+movement.inf.acc: 22 -> 9
+movement.inf.dec: 26 -> 12
+movement.inf.turn: 11 -> 8
+movement.light.acc: 11 -> 4
+movement.light.dec: 14 -> 6
+movement.light.turn: 5.5 -> 3.2
+movement.tank.acc: 5 -> 2.2
+movement.tank.dec: 8 -> 4
+movement.tank.turn: 2.6 -> 1.9
+movement.heavy.acc: 2.8 -> 1.5
+movement.heavy.dec: 5.5 -> 3
+movement.heavy.turn: 1.5 -> 1.15

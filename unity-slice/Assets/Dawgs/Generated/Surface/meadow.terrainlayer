@@ -7,15 +7,15 @@ TerrainLayer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: meadow
-  m_DiffuseTexture: {fileID: 2800000, guid: ed79a1f02b81bf74e9dfe83f2a0baf75, type: 3}
-  m_NormalMapTexture: {fileID: 2800000, guid: 6fe62b2009f4772479b2b43b22f77de6, type: 3}
-  m_MaskMapTexture: {fileID: 2800000, guid: 31c0ccf90aad10a4e8f889b9fcdfba08, type: 3}
-  m_TileSize: {x: 6, y: 6}
+  m_DiffuseTexture: {fileID: 2800000, guid: d2e5c1eaf04bbf54997bfdbf774a5f44, type: 3}
+  m_NormalMapTexture: {fileID: 2800000, guid: 921163a4cc4b50c4a8f36e4e3b9b4506, type: 3}
+  m_MaskMapTexture: {fileID: 2800000, guid: e107cb0d0e6f8c245b21c3ace5e8ac88, type: 3}
+  m_TileSize: {x: 14, y: 14}
   m_TileOffset: {x: 0, y: 0}
   m_Specular: {r: 0, g: 0, b: 0, a: 0}
   m_Metallic: 0
-  m_Smoothness: 0.12
-  m_NormalScale: 0.5
+  m_Smoothness: 0.15
+  m_NormalScale: 1
   m_DiffuseRemapMin: {x: 0, y: 0, z: 0, w: 0}
   m_DiffuseRemapMax: {x: 1, y: 1, z: 1, w: 1}
   m_MaskMapRemapMin: {x: 0, y: 0, z: 0, w: 0}

@@ -14,3 +14,8 @@
 Assets/Dawgs/Generated/**/*.asset filter=lfs diff=lfs merge=lfs -text
 Assets/Dawgs/Generated/*.asset    filter=lfs diff=lfs merge=lfs -text
 DawgsRig/rigsrc.json filter=lfs diff=lfs merge=lfs -text
+
+# map sources, unit animations and unit meshes (hundreds of MB): LFS too
+*.gz         filter=lfs diff=lfs merge=lfs -text
+*.anim       filter=lfs diff=lfs merge=lfs -text
+Assets/Dawgs/Units/**/*.asset filter=lfs diff=lfs merge=lfs -text

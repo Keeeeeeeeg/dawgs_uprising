@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: um_7a09e1a0
+  m_Shader: {fileID: 4800000, guid: 2375b3a53876162479a1f77462eb81c2, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 955341bb1f6961e438c273463b1b5ede, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 2800000, guid: c0518936d832f5c49bf23783c3b5aff3, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MaskMap:
+        m_Texture: {fileID: 2800000, guid: 6f2878553e5561d4088ef88a6194e766, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _BumpScale: 1
+    - _Burn: 0
+    - _Cull: 2
+    - _Cutoff: 0
+    - _DetailScale: 0.13
+    - _DetailStrength: 0
+    - _DstBlend: 0
+    - _Metallic: 0
+    - _RimStrength: 0.6
+    - _ScrollU: 0
+    - _Smoothness: 0.34749377
+    - _SrcBlend: 1
+    - _Unlit: 0
+    - _UseMask: 1
+    - _UseNormal: 1
+    - _VertexColor: 0
+    - _VertexTeam: 0
+    - _ZWrite: 1
+    m_Colors:
+    - _BaseColor: {r: 1.215, g: 1.215, b: 1.215, a: 1}
+    - _DetailMean: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+    - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
+    - _GlowColor: {r: 1.1, g: 1.045, b: 0.88, a: 1}
+    - _TeamColor: {r: 0.30999997, g: 0.6, b: 0.16999996, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

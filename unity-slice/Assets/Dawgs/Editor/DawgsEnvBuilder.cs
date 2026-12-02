@@ -86,7 +86,8 @@ public static class DawgsEnvBuilder
     public static void ApplyToOpenScene(StringBuilder log)
     {
         if (!File.Exists(Abs(Root + "/Data/env_trees.bytes"))) { log.AppendLine("env: no Blender environment data yet"); return; }
-        ApplyToScene(BuildAssets(log), log);
+        // a skirmish map reuses the slice's built trees and grass (its own track is not modelled yet)
+        ApplyToScene(DawgsMapCtx.IsMap && LoadAssets().grass.Count > 0 ? LoadAssets() : BuildAssets(log), log);
     }
 
     // ------------------------------------------------------------------ assets
@@ -278,7 +279,7 @@ public static class DawgsEnvBuilder
     public static void ApplyToScene(Assets a, StringBuilder log)
     {
         var props = GameObject.Find("Props");
-        var pl = JsonUtility.FromJson<ProtoList>(File.ReadAllText(Abs(Root + "/Data/instances.json")));
+        var pl = JsonUtility.FromJson<ProtoList>(DawgsMapCtx.ReadText(DawgsMapCtx.Data + "/instances.json"));
         var protos = pl.protos.ToDictionary(p => p.key);
         var variants = new Dictionary<string, Material>();
         int trees = 0;
@@ -320,14 +321,18 @@ public static class DawgsEnvBuilder
         }
         log.AppendLine($"trees: {trees} upgraded, {variants.Count} tint variants");
 
-        // railway: hide the flat bed ribbon, lay the modelled track
-        int bed = 0;
-        var world = GameObject.Find("World");
-        if (world) foreach (var mr in world.GetComponentsInChildren<MeshRenderer>(true))
-                if (mr.gameObject.name == "m" + RailBedMat) { mr.gameObject.SetActive(false); bed++; }
-        var oldRail = GameObject.Find("Railway"); if (oldRail) UnityEngine.Object.DestroyImmediate(oldRail);
-        var rail = (GameObject)PrefabUtility.InstantiatePrefab(a.railway);
-        log.AppendLine($"railway: {rail.transform.childCount} chunks, rail-bed ribbons hidden: {bed}");
+        // railway: hide the flat bed ribbon, lay the modelled track (the Devtest slice's own line only)
+        if (DawgsMapCtx.IsMap) log.AppendLine("railway: the game's own track kept (no modelled track for this map)");
+        else
+        {
+            int bed = 0;
+            var world = GameObject.Find("World");
+            if (world) foreach (var mr in world.GetComponentsInChildren<MeshRenderer>(true))
+                    if (mr.gameObject.name == "m" + RailBedMat) { mr.gameObject.SetActive(false); bed++; }
+            var oldRail = GameObject.Find("Railway"); if (oldRail) UnityEngine.Object.DestroyImmediate(oldRail);
+            var rail = (GameObject)PrefabUtility.InstantiatePrefab(a.railway);
+            log.AppendLine($"railway: {rail.transform.childCount} chunks, rail-bed ribbons hidden: {bed}");
+        }
 
         // grass on the terrain
         var terrain = UnityEngine.Object.FindFirstObjectByType<Terrain>();
@@ -346,9 +351,9 @@ public static class DawgsEnvBuilder
     static string ApplyGrass(Terrain terrain, Assets a)
     {
         var td = terrain.terrainData;
-        string coverPath = Abs(Root + "/Data/grass_cover.raw");
-        if (!File.Exists(coverPath)) return "grass: no grass_cover.raw";
-        var cover = File.ReadAllBytes(coverPath);
+        string coverPath = DawgsMapCtx.Data + "/grass_cover.raw";
+        if (!DawgsMapCtx.Exists(coverPath)) return "grass: no grass_cover.raw";
+        var cover = DawgsMapCtx.Read(coverPath);
         int layers = Grass.Length, res = (int)Math.Round(Math.Sqrt(cover.Length / layers));
         var protos = new List<DetailPrototype>();
         for (int i = 0; i < layers && i < a.grass.Count; i++)
@@ -364,6 +369,7 @@ public static class DawgsEnvBuilder
         td.SetDetailScatterMode(DetailScatterMode.InstanceCountMode);
         td.SetDetailResolution(res, 32);
         td.detailPrototypes = protos.ToArray();
+        DawgsGroundSetup.TintGrass(td);                             // tufts tinted to sit on the realistic grass
         float cellArea = (td.size.x / res) * (td.size.z / res);
         var rng = new System.Random(11);
         long total = 0;

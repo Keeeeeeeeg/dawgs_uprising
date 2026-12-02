@@ -1,0 +1,15 @@
+C:\Users\Keeg\Documents\dawgs_uprising\tests\SimTests\bin\Release\net10.0\SimTests.exe
+C:\Users\Keeg\Documents\dawgs_uprising\tests\SimTests\bin\Release\net10.0\SimTests.deps.json
+C:\Users\Keeg\Documents\dawgs_uprising\tests\SimTests\bin\Release\net10.0\SimTests.runtimeconfig.json
+C:\Users\Keeg\Documents\dawgs_uprising\tests\SimTests\bin\Release\net10.0\SimTests.dll
+C:\Users\Keeg\Documents\dawgs_uprising\tests\SimTests\bin\Release\net10.0\SimTests.pdb
+C:\Users\Keeg\Documents\dawgs_uprising\tests\SimTests\obj\Release\net10.0\SimTests.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\Keeg\Documents\dawgs_uprising\tests\SimTests\obj\Release\net10.0\SimTests.AssemblyInfoInputs.cache
+C:\Users\Keeg\Documents\dawgs_uprising\tests\SimTests\obj\Release\net10.0\SimTests.AssemblyInfo.cs
+C:\Users\Keeg\Documents\dawgs_uprising\tests\SimTests\obj\Release\net10.0\SimTests.csproj.CoreCompileInputs.cache
+C:\Users\Keeg\Documents\dawgs_uprising\tests\SimTests\obj\Release\net10.0\SimTests.sourcelink.json
+C:\Users\Keeg\Documents\dawgs_uprising\tests\SimTests\obj\Release\net10.0\SimTests.dll
+C:\Users\Keeg\Documents\dawgs_uprising\tests\SimTests\obj\Release\net10.0\refint\SimTests.dll
+C:\Users\Keeg\Documents\dawgs_uprising\tests\SimTests\obj\Release\net10.0\SimTests.pdb
+C:\Users\Keeg\Documents\dawgs_uprising\tests\SimTests\obj\Release\net10.0\SimTests.genruntimeconfig.cache
+C:\Users\Keeg\Documents\dawgs_uprising\tests\SimTests\obj\Release\net10.0\ref\SimTests.dll
