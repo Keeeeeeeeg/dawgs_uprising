@@ -228,16 +228,6 @@ namespace DawgsUprising.Sim
             foreach (var z in Zones) { z.Msl = 0; z.MslT = 0; }
         }
 
-        // ---------- rovers (web updateRover; building jobs arrive with construction) ----------
-
-        void UpdateRover(Unit u, double dt)
-        {
-            var M = _ur.MO;
-            if (u.Mode == "move") { FollowPath(u, dt); return; }
-            if (DMath.Hypot(u.X - u.Ax, u.Z - u.Az) > M.Num("homeDrift")) GoToward(u, u.Ax, u.Az, dt, M.Num("homeArrive"));
-            else u.Cpath = null;
-        }
-
         // ---------- healing (web heal): units recover inside friendly zones once out of combat briefly ----------
 
         void Heal(double dt)

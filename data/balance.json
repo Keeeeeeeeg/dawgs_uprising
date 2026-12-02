@@ -1,5 +1,5 @@
 {
- "_about": "Every gameplay number. Ported from BALANCE in the web game v22.5 (tools/extract_balance.js). Added for the port: 'engine' (fixed-step timing, pathfinding, spatial hash) and 'motion' (how units turn, follow paths, get unstuck and push apart), plus a few keys in combat, targeting, guard, retaliate, walls, start, build and heal, and 'garrison', all numbers the web SIM writes inline.",
+ "_about": "Every gameplay number. Ported from BALANCE in the web game v22.5 (tools/extract_balance.js). Added for the port: 'engine' (fixed-step timing, pathfinding, spatial hash) and 'motion' (how units turn, follow paths, get unstuck and push apart), plus a few keys in combat, targeting, guard, retaliate, walls, start, build and heal, 'garrison', 'capShrink' (smaller unit caps in big battles) and 'fortLayout' (the Fortress model's geometry: exits, wall walks, pits), all numbers the web SIM writes inline.",
  "engine": {
   "step": 0.03333333333333333,
   "maxFrame": 0.25,
@@ -1171,6 +1171,259 @@
   "gateOut": 0.4,
   "gateApproach": 2.6
  },
+ "fortLayout": {
+  "k": 1,
+  "ky": 1,
+  "bay": {
+   "x": -4.05
+  },
+  "courtX": 1.3,
+  "gateOut": 14,
+  "pad": {
+   "x": 2.105,
+   "z": -3.446
+  },
+  "loop": [
+   [
+    10.45,
+    4.329
+   ],
+   [
+    4.329,
+    10.45
+   ],
+   [
+    -4.329,
+    10.45
+   ],
+   [
+    -10.45,
+    4.329
+   ],
+   [
+    -10.45,
+    -4.329
+   ],
+   [
+    -4.329,
+    -10.45
+   ],
+   [
+    4.329,
+    -10.45
+   ],
+   [
+    10.45,
+    -4.329
+   ]
+  ],
+  "walkY": 2.4,
+  "routes": {
+   "Sp": [
+    [
+     2.29,
+     0,
+     7.3
+    ],
+    [
+     -1.92,
+     2.58,
+     9.15
+    ],
+    [
+     -1.92,
+     2.4,
+     10.45
+    ]
+   ],
+   "Sm": [
+    [
+     2.29,
+     0,
+     -7.3
+    ],
+    [
+     -1.92,
+     2.58,
+     -9.15
+    ],
+    [
+     -1.92,
+     2.4,
+     -10.45
+    ]
+   ],
+   "Dfp": [
+    [
+     5,
+     0,
+     7.9
+    ],
+    [
+     7.2,
+     2.8,
+     5.2
+    ],
+    [
+     7.71,
+     2.4,
+     7.07
+    ]
+   ],
+   "Dfm": [
+    [
+     7.9,
+     0,
+     -5
+    ],
+    [
+     5.2,
+     2.8,
+     -7.2
+    ],
+    [
+     7.07,
+     2.4,
+     -7.71
+    ]
+   ],
+   "Dbp": [
+    [
+     -7.9,
+     0,
+     5
+    ],
+    [
+     -5.2,
+     2.8,
+     7.2
+    ],
+    [
+     -7.07,
+     2.4,
+     7.71
+    ]
+   ],
+   "Dbm": [
+    [
+     -5,
+     0,
+     -7.9
+    ],
+    [
+     -7.2,
+     2.8,
+     -5.2
+    ],
+    [
+     -7.71,
+     2.4,
+     -7.07
+    ]
+   ]
+  },
+  "walls": [
+   [
+    8.73,
+    2.4,
+    6.05
+   ],
+   [
+    6.05,
+    2.4,
+    8.73
+   ],
+   [
+    1.9,
+    2.4,
+    10.45
+   ],
+   [
+    0,
+    2.4,
+    10.45
+   ],
+   [
+    -1.9,
+    2.4,
+    10.45
+   ],
+   [
+    -6.05,
+    2.4,
+    8.73
+   ],
+   [
+    -8.73,
+    2.4,
+    6.05
+   ],
+   [
+    -10.45,
+    2.4,
+    1.9
+   ],
+   [
+    -10.45,
+    2.4,
+    0
+   ],
+   [
+    -10.45,
+    2.4,
+    -1.9
+   ],
+   [
+    -8.73,
+    2.4,
+    -6.05
+   ],
+   [
+    -6.05,
+    2.4,
+    -8.73
+   ],
+   [
+    -1.9,
+    2.4,
+    -10.45
+   ],
+   [
+    0,
+    2.4,
+    -10.45
+   ],
+   [
+    1.9,
+    2.4,
+    -10.45
+   ],
+   [
+    6.05,
+    2.4,
+    -8.73
+   ],
+   [
+    8.73,
+    2.4,
+    -6.05
+   ]
+  ],
+  "pits": [
+   [
+    -1,
+    -5.6
+   ],
+   [
+    5.6,
+    -5
+   ],
+   [
+    5.6,
+    5
+   ]
+  ]
+ },
  "zones": {
   "hq": {
    "label": "HQ",
@@ -1394,6 +1647,11 @@
  },
  "unitCap": 300,
  "aiUnitCap": 260,
+ "capShrink": {
+  "from": 6,
+  "min": 0.36,
+  "k": 4.8
+ },
  "missile": {
   "siloCost": 1800,
   "siloTime": 90,
@@ -1646,7 +1904,37 @@
   "lift": 3.2,
   "float": 1,
   "door": 0.6,
-  "exitSpeed": 0.9
+  "exitSpeed": 0.9,
+  "minTime": 2,
+  "minExitSpeed": 2,
+  "hqDoorOut": 4.5,
+  "hqDoorJitter": 2,
+  "hqOpenJitter": 2,
+  "hqOpenOut": 6.5,
+  "hqOpenDoor": 1.2,
+  "hqExtra": 0.6,
+  "hatchHq": 0.55,
+  "hatchOther": 3.4,
+  "hatchHqTurn": 1.1,
+  "liftJitter": 1.4,
+  "liftOut": 3.2,
+  "fortJitter": 2.4,
+  "fortCourtJitter": 2,
+  "fortCourtSide": 2.4,
+  "fortCourtSideJitter": 1.2,
+  "liftStart": 0.6,
+  "liftSpan": 0.4,
+  "easeIn": 0.15,
+  "easeInK": 0.3,
+  "easeOut": 0.9,
+  "easeOutK": 0.2,
+  "riseFrac": 0.42,
+  "riseDepth": 2.6,
+  "riseUp": 2.9,
+  "riseClear": 0.3,
+  "liftDepth": 2.6,
+  "liftFrac": 0.55,
+  "fortPadY": 0.14
  },
  "production": {
   "fieldPerFacility": 2,
@@ -1655,7 +1943,14 @@
   "afterBuild": 0.5,
   "afterCapture": 0.7,
   "zoneAfterCapture": 0.6,
-  "planeReady": 2
+  "planeReady": 2,
+  "sendOutJitter": 1.4,
+  "sendOutR": 5,
+  "sendOutRSpread": 4,
+  "rallyTurn": 6.28,
+  "rallyJitter": 4,
+  "boatWander": 14,
+  "doorBack": 3
  },
  "combat": {
   "acquire": 0.3,
@@ -1771,7 +2066,24 @@
   "footTurn": 6.2832,
   "footMin": 0.8,
   "waterReach": 9.5,
-  "plotBlock": 2.6
+  "plotBlock": 2.6,
+  "siteMinH": 0.75,
+  "siteProbe": 2.8,
+  "siteStep": 0.785,
+  "siteWaterH": 0.6,
+  "siteMaxRise": 6,
+  "siteZoneClear": 5,
+  "siteCorrClear": 3,
+  "prepR": 3.2,
+  "prepFade": 4.4,
+  "prepSteep": 1.9,
+  "prepLevel": 1.2,
+  "prepMinH": 0.95,
+  "prepTimeK": 1.3,
+  "reachPad": 0.5,
+  "builderSpread": 0.9,
+  "builderBack": 1.5,
+  "roverTurn": 4
  },
  "orders": {
   "spacingInf": 1.7,

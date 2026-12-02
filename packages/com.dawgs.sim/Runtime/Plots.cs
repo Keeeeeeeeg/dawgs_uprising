@@ -72,7 +72,7 @@ namespace DawgsUprising.Sim
         // ---------- ground levelling (web level / repass) ----------
 
         /// <summary>Blend heights toward Hh with weight w(x, z) in a box, and remember which cells to recheck.</summary>
-        void Level(double x0, double z0, double x1, double z1, Func<double, double, double> w, double Hh)
+        internal void Level(double x0, double z0, double x1, double z1, Func<double, double, double> w, double Hh)
         {
             double cell = _t.Cell;
             int j1 = Math.Min(_t.GH, (int)Math.Ceiling((z1 - _t.Z0) / cell));
@@ -91,9 +91,14 @@ namespace DawgsUprising.Sim
                 }
         }
 
-        void Touch(int k)
+        internal void Touch(int k)
         {
             if (_touchedSet.Add(k)) _touched.Add(k);
+        }
+
+        internal void Untouch(Func<int, bool> pred)
+        {
+            _touched.RemoveAll(k => { if (!pred(k)) return false; _touchedSet.Remove(k); return true; });
         }
 
         bool NearProp(double x, double z)
@@ -105,7 +110,7 @@ namespace DawgsUprising.Sim
             return false;
         }
 
-        void Repass()
+        internal void Repass()
         {
             var T = _sim.Data.Mapgen.Obj("terrain");
             double minH = T.Num("passMinH"), maxAvg = T.Num("passMaxAvg"), maxSlope = T.Num("passMaxSlope");
@@ -130,7 +135,7 @@ namespace DawgsUprising.Sim
 
         // ---------- airbases: runway, taxiway, apron (web "airbases, laid out like an airport diagram") ----------
 
-        bool InCorr(double x, double z, double pad)
+        internal bool InCorr(double x, double z, double pad)
         {
             foreach (var A in AirCorr)
             {

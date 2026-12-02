@@ -70,7 +70,17 @@ namespace DawgsUprising.Sim
         public Point Water;         // nearest water cell for a naval yard, or null
         public int? Zone;           // a placed building's base
         public bool Used;           // a laid-out spot something was built on
+        public SitePrep Prepped;    // site-prep metadata for Construction Rover jobs
+        public bool Gone;           // demolition flag for Construction Rover jobs
         public Unit Body;           // the building's hit points, as a structure unit
+    }
+
+    /// <summary>A queued recruitment item at a base.</summary>
+    public sealed class RecruitItem
+    {
+        public int Id, F;
+        public string Type;
+        public double T, Duration;
     }
 
     /// <summary>A building on a plot (web plot.fac): type, level, building/ready state and production timers.</summary>
@@ -110,6 +120,7 @@ namespace DawgsUprising.Sim
         public int? Drill;                  // drill level (null = 1)
         public bool Hosp;                   // Field Hospital upgrade
         public double Msl, MslT;            // ballistic missiles stocked, and the build timer
+        public List<RecruitItem> Rq;        // queued unit recruitment items
     }
 
     /// <summary>
@@ -204,7 +215,8 @@ namespace DawgsUprising.Sim
             SetupFactions(ST);
             SetupZones(ST);
             checkpoint?.Invoke("zones", this);
-            var plots = new Plots(this);
+            _plots = new Plots(this);
+            var plots = _plots;
             plots.Run();
             Streets = plots.Streets;
             AirCorr = plots.AirCorr;

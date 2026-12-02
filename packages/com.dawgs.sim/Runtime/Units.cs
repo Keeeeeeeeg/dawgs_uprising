@@ -22,6 +22,8 @@ namespace DawgsUprising.Sim
         public int? F;                      // army, or null for a neutral base's buildings
         public double X, Z, Ang, Hp, MaxHp;
         public bool Alive;
+        public bool Building;
+        public BuildJob Job;
         public string Mode;
         public List<double[]> Path;
         public int Pi;
