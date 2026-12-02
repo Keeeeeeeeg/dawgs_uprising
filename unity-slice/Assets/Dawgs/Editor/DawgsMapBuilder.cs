@@ -165,8 +165,11 @@ public static class DawgsMapBuilder
             xe.kinds = s.xKinds.Select(k => new DawgsExplosions.Kind { key = k.key, colour = k.colour, glow = k.glow, flow = k.flow, cols = k.cols, frames = k.frames, life = k.life, hold = k.hold, fade = k.fade, size = k.size, v0 = k.v0, flowRange = k.flowRange, lift = k.lift, noRot = k.noRot }).ToList();
         }
         var hudGo = new GameObject("HUD");
-        var docu = hudGo.AddComponent<UIDocument>(); docu.panelSettings = s.panel;
-        var hud = hudGo.AddComponent<DawgsHud>(); hud.game = game; hud.cmd = cmd; hud.style = s.hudStyle;
+        var docu = hudGo.AddComponent<UIDocument>();
+        // loaded here, not kept from ReadShared: opening the map's scenes unloads assets nothing holds, and a panel settings unloaded
+        // in between is saved as an empty slot (the battle then has no HUD)
+        docu.panelSettings = AssetDatabase.LoadAssetAtPath<PanelSettings>(Root + "/UI/DawgsPanelSettings.asset") ?? s.panel;
+        var hud = hudGo.AddComponent<DawgsHud>(); hud.game = game; hud.cmd = cmd; hud.style = AssetDatabase.LoadAssetAtPath<StyleSheet>(Root + "/UI/DawgsHud.uss") ?? s.hudStyle;
         cmd.hud = hud;
         var es = new GameObject("EventSystem");
         es.AddComponent<UnityEngine.EventSystems.EventSystem>();

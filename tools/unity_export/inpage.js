@@ -188,6 +188,27 @@ window.__dawgsExport = function () {
       if (W.leafL.visible) { W.leafL.visible = false; hidden.push(W.leafL); }
     }
   } catch (e) { console.warn('gate leaves', e); }
+  // (27.28) quay cranes and freighters: the crane's trolley (cable, hook, crate) and its container stack, and the freighters
+  // sailing the sea lanes, leave the bake; Unity animates them (DawgsCranes). The crane's frame stays baked.
+  const transit = { quays: [], lanes: [] };
+  try {
+    const TR = g._ev ? g._ev('TRANSIT') : null, QY = g._ev ? g._ev('QY') : null;
+    if (TR && TR.quays) for (const zid in TR.quays) {
+      const Q = TR.quays[zid]; if (!Q.cr) continue;
+      hideObj(Q.cr.trolley); for (const c of Q.cr.stack) hideObj(c);
+      const cr = Q.cr.cr; cr.updateMatrixWorld(true);
+      transit.quays.push({ zid: +zid, cx: cr.position.x, cy: cr.position.y, cz: cr.position.z, ang: Q.ang, top: Q.top, scale: QY.scale, stack: Q.stack,
+        bx: Q.berth[0], bz: Q.berth[1] });
+    }
+    if (TR && TR.sea) for (const L of TR.sea) {
+      const pts = []; for (const p of L.pts) pts.push(+p[0].toFixed(2), +p[1].toFixed(2));
+      transit.lanes.push({ pts, qA: L.qA ? L.qA.z.id : -1, qB: L.qB ? L.qB.z.id : -1 });
+    }
+    if (QY) transit.qy = { move: QY.move, crates: QY.crates, dock: QY.dock, scale: QY.scale };
+    // the freighters: one instanced mesh of the Blender cargo ship
+    const cargoN = g._ev(`packGeo('cargo',{HULL:hexC(0x2e3c48)}).attributes.position.count`);
+    S.traverse(o => { if (o.isInstancedMesh && o.geometry && o.geometry.attributes.position && o.geometry.attributes.position.count === cargoN) { hideObj(o); transit.ships = (transit.ships || 0) + o.count; } });
+  } catch (e) { console.warn('cranes', e); }
   S.traverse(o => { const D = o.userData; if (!D) return;
     if (D.vk && D.zid != null) { const w = new THREE.Vector3(); D.vk.getWorldPosition(w); hideObj(o);
       const P = portOf[D.zid] = portOf[D.zid] || {}; P.slip = { x: w.x, y: w.y, z: w.z }; }
@@ -309,7 +330,8 @@ window.__dawgsExport = function () {
   }
   const cam = g._cam();
   const zones = G.zones.map(z => ({ name: z.name, type: z.type, x: z.x, z: z.z, r: z.r, owner: z.owner == null ? -1 : z.owner, mega: !!z.mega, gate: z.gate || 0, port: !!z.port, y: z.farm && z.y != null ? z.y : G.heightAt(z.x, z.z),
-    farmSize: z.farm ? z.farm.size : '', farmBio: z.farm ? z.farm.bio : '', port2: portData(z), wall2: wallData(z) }));   // (27.26) a ring farm: its size and biome; y = its level pad
+    farmSize: z.farm ? z.farm.size : '', farmBio: z.farm ? z.farm.bio : '', port2: portData(z), wall2: wallData(z),
+    silo: z.type === 'hq' && G.siloSpot ? (sp => [sp.x, sp.z])(G.siloSpot(z)) : null }));   // (27.28) where an HQ's Nuke Silo goes   // (27.26) a ring farm: its size and biome; y = its level pad
   const bg = S.background && S.background.isColor ? hex(S.background) : (S.fog ? hex(S.fog.color) : '1b4a5c');
   const terrain = {
     x0: X0, z0: Z0, width: W, depth: H, hmin, hmax, res: RES, alphaRes: AR, water: 0.05,
@@ -320,8 +342,8 @@ window.__dawgsExport = function () {
   const u8b64 = a => b64(new Uint8Array(a.buffer, a.byteOffset, a.byteLength));
   const mapDef = { id: G.mapId, name: G.mapName, maxPlayers: window.__maxPlayers || 0,
     grid: { GW: G.GW, GH: G.GH, CELL: G.CELL, X0: G.X0, Z0: G.Z0, W: G.WORLD_W, H: G.WORLD_H },
-    pass: u8b64(G._pass), wpass: u8b64(G._wpass), zones: zones.map((z, i) => ({ id: i, name: z.name, type: z.type, x: z.x, z: z.z, r: z.r, owner: z.owner, port: z.port, y: z.y, gate: z.gate, farmSize: z.farmSize, farmBio: z.farmBio, dock: z.port2 && z.port2.dock, sea: z.port2 && z.port2.sea, gateVis: z.port2 && z.port2.gate, slip: z.port2 && z.port2.slip, wall2: z.wall2 })),
-    factions: G.factions.map(f => ({ name: f.name, short: f.short, css: f.css, player: !!f.player, locals: !!f.locals })) };
+    pass: u8b64(G._pass), wpass: u8b64(G._wpass), zones: zones.map((z, i) => ({ id: i, name: z.name, type: z.type, x: z.x, z: z.z, r: z.r, owner: z.owner, port: z.port, y: z.y, gate: z.gate, farmSize: z.farmSize, farmBio: z.farmBio, dock: z.port2 && z.port2.dock, sea: z.port2 && z.port2.sea, gateVis: z.port2 && z.port2.gate, slip: z.port2 && z.port2.slip, wall2: z.wall2, silo: z.silo })),
+    factions: G.factions.map(f => ({ name: f.name, short: f.short, css: f.css, player: !!f.player, locals: !!f.locals })), transit };
   return {
     entryCount: entries.length, materials: mats.map(m => { const c = Object.assign({}, m); delete c._sig; return c; }),
     textures: texs, protos: [...protos.values()], terrain, height: u8b64(h16), splat: b64(spl), map: mapDef,

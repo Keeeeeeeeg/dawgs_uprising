@@ -355,13 +355,17 @@ public class DawgsHud : MonoBehaviour
         return own[deployIdx];
     }
 
+    // what the Silo tab shows changes when a silo is started or finished, or a nuke is made or fired
+    string SiloSig(DawgsGame.Zone dz) =>
+        $"{game.MissileStock(game.player)}|{game.HasSilo(game.player)}|{(dz != null ? dz.silo + "" + (dz.siloUp >= 0f) + (game.CanSilo(game.player, dz) == null) : "")}";
+
     void RefreshCard()
     {
         bool own = cmd.OwnSelection;
         string mode = cardMode != "" ? cardMode : own ? "orders" : "recruit";
         if (!own && mode == "orders") mode = "recruit";
         var dz = DeployZone();
-        string sig = mode + "|" + selSig + "|" + (dz != null ? dz.name : "-") + "|" + cmd.armed;
+        string sig = mode + "|" + selSig + "|" + (dz != null ? dz.name : "-") + "|" + cmd.armed + "|" + SiloSig(dz);
         if (sig != cardSig)
         {
             cardSig = sig; cardTabs.Clear(); cardGrid.Clear(); recruitTiles.Clear(); orderBtns.Clear();
@@ -481,6 +485,21 @@ public class DawgsHud : MonoBehaviour
             L(g[0].ToUpperInvariant(), null, tb, F.Display); L(special && nU == 0 ? "none here" : $"{nU} units", "fac-tab-n", tb);
             foreach (var c in tb.Children()) c.pickingMode = PickingMode.Ignore;
         }
+        {   // (27.28) the HQ's Nuke Silo and the tactical nuke
+            int k = DawgsGame.RecruitGroups.Length; var tb = Btn(E(recruitFac == k ? "fac-tab on" : "fac-tab", tabs), _ => { recruitFac = k; cardSig = ""; });
+            int stock = game.MissileStock(game.player);
+            L("SILO", null, tb, F.Display); L(stock > 0 ? $"{stock} nuke{(stock == 1 ? "" : "s")} ready" : dz != null && dz.d.type == "hq" ? "HQ upgrade" : "at an HQ", "fac-tab-n", tb);
+            foreach (var c in tb.Children()) c.pickingMode = PickingMode.Ignore;
+        }
+        if (recruitFac == DawgsGame.RecruitGroups.Length)
+        {
+            bool hq = dz != null && dz.d.type == "hq";
+            string why = hq ? game.CanSilo(game.player, dz) : "Select an HQ (‹ ›)";
+            OrderButton(hq && dz.silo ? "Nuke Silo: built" : hq && dz.siloUp >= 0f ? "Nuke Silo: building" : $"Nuke Silo ${DawgsGame.SiloCost:0}", "", DawgsIcon.Kind.Silo,
+                () => hq && dz.silo, () => { if (game.BuildSilo(game.player, dz)) Toast("Nuke Silo under construction"); else Toast(game.CanSilo(game.player, dz) ?? "", true); }, why == null);
+            OrderButton($"Tactical nuke ({game.MissileStock(game.player)})", "Q", DawgsIcon.Kind.Nuke, () => cmd.armed == DawgsCommand.Armed.Missile, () => cmd.ArmMissile(), game.HasSilo(game.player));
+        }
+        else
         {
             var grp = DawgsGame.RecruitGroups[Mathf.Clamp(recruitFac, 0, DawgsGame.RecruitGroups.Length - 1)];
             for (int i = 1; i < grp.Length; i++)
@@ -507,6 +526,16 @@ public class DawgsHud : MonoBehaviour
             pb.style.width = Length.Percent(head != null ? (1f - head.left / head.total) * 100f : 0f);
         }
         if (dz == null) { cardHint.text = "You hold no bases to recruit at."; return; }
+        if (recruitFac == DawgsGame.RecruitGroups.Length)
+        {
+            int n = game.MissileStock(game.player); float nx = game.MissileNext(game.player);
+            string next = nx < 0f ? "" : $" Next one in {Mathf.FloorToInt(nx / 60f)}:{Mathf.FloorToInt(nx % 60f):00}.";
+            cardHint.text = dz.d.type != "hq" ? $"A Nuke Silo is sunk into an HQ. {(game.HasSilo(game.player) ? $"Yours: {n} tactical nuke{(n == 1 ? "" : "s")} ready.{next} Press Q to fire." : "Use ‹ › to pick one of your HQs.")}"
+                : dz.siloUp >= 0f ? $"Nuke Silo going in at {dz.name}: {Mathf.CeilToInt(DawgsGame.SiloTime - dz.siloUp)}s left{(dz.contested ? " (paused: the base is under attack)" : "")}."
+                : dz.silo ? $"{n} tactical nuke{(n == 1 ? "" : "s")} ready (at most {DawgsGame.MslMax} per silo).{next} Press Q, then click: everything within 13 m is flattened, your own troops too."
+                : $"Nuke Silo (endgame): an ICBM silo sunk into {dz.name}. It makes a tactical nuke every {Mathf.RoundToInt(DawgsGame.MslEvery / 60f)} minutes (up to {DawgsGame.MslMax}) that flattens everything in 13 m. ${DawgsGame.SiloCost:0}, {DawgsGame.SiloTime:0}s to build.";
+            return;
+        }
         string tab = DawgsGame.RecruitGroups[Mathf.Clamp(recruitFac, 0, DawgsGame.RecruitGroups.Length - 1)][0];
         if ((tab == "Helipad" || tab == "Hangar") && dz.queue.Count == 0)
         {
