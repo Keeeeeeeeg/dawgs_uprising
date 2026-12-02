@@ -39,7 +39,8 @@ public class DawgsHud : MonoBehaviour
     readonly List<(VisualElement fill, string type)> tileHp = new List<(VisualElement, string)>();
     // overlays
     VisualElement hpLayer, zoneLayer, selRect; Label toast; float toastUntil;
-    readonly List<VisualElement> hpPool = new List<VisualElement>();
+    readonly List<DawgsHpBar> hpPool = new List<DawgsHpBar>();
+    readonly Dictionary<DawgsUnit, float> hpTrail = new Dictionary<DawgsUnit, float>();   // the drained-health trail behind each bar
     readonly Dictionary<DawgsGame.Zone, (VisualElement box, Label kick, VisualElement sq, Label nm, VisualElement capF, Label sub, VisualElement nbox)> zoneTags = new Dictionary<DawgsGame.Zone, (VisualElement, Label, VisualElement, Label, VisualElement, Label, VisualElement)>();
     // menus
     VisualElement modalBg; bool modalOpen, endShown;
@@ -96,7 +97,7 @@ public class DawgsHud : MonoBehaviour
     // ---------------------------------------------------------------- the HUD
     void Build()
     {
-        speedBtns.Clear(); facRows.Clear(); hpPool.Clear(); zoneTags.Clear(); recruitTiles.Clear(); orderBtns.Clear(); tileHp.Clear();
+        speedBtns.Clear(); facRows.Clear(); hpPool.Clear(); hpTrail.Clear(); zoneTags.Clear(); recruitTiles.Clear(); orderBtns.Clear(); tileHp.Clear();
         selSig = ""; cardSig = ""; logShown = -1; cardTop = null;
         root = doc.rootVisualElement; root.Clear();
         if (style) root.styleSheets.Add(style);
@@ -266,7 +267,7 @@ public class DawgsHud : MonoBehaviour
     }
 
     // ---------------------------------------------------------------- the selection box
-    public void SelectionChanged() { selSig = ""; cardSig = ""; if (!cardForced) cardMode = ""; }
+    public void SelectionChanged() { selSig = ""; cardSig = ""; if (!cardForced) cardMode = ""; if (game.selection.Count > 0) inspectZone = null; }
 
     void RefreshSelection()
     {
@@ -362,21 +363,27 @@ public class DawgsHud : MonoBehaviour
     void RefreshCard()
     {
         bool own = cmd.OwnSelection;
-        string mode = cardMode != "" ? cardMode : own ? "orders" : "recruit";
+        if (inspectZone != null && (own || inspectZone.owner == game.player)) inspectZone = null;
+        bool intel = inspectZone != null;
+        string mode = intel ? "intel" : cardMode != "" ? cardMode : own ? "orders" : "recruit";
         if (!own && mode == "orders") mode = "recruit";
         var dz = DeployZone();
-        string sig = mode + "|" + selSig + "|" + (dz != null ? dz.name : "-") + "|" + cmd.armed + "|" + SiloSig(dz);
+        string sig = mode + "|" + selSig + "|" + (dz != null ? dz.name : "-") + "|" + cmd.armed + "|" + SiloSig(dz) + (intel ? IntelSig(inspectZone) : "");
         if (sig != cardSig)
         {
             cardSig = sig; cardTabs.Clear(); cardGrid.Clear(); recruitTiles.Clear(); orderBtns.Clear();
-            if (own) Btn(L("ORDERS", mode == "orders" ? "tab on" : "tab", cardTabs, F.Display), _ => { cardMode = "orders"; cardForced = true; });
-            Btn(L("RECRUIT", mode == "recruit" ? "tab on" : "tab", cardTabs, F.Display), _ => { cardMode = "recruit"; cardForced = own; });
-            if (mode == "orders") BuildOrders(); else BuildRecruit(dz);
+            cardGrid.EnableInClassList("intel-mode", intel);
+            if (intel) BuildIntel(inspectZone);
+            else if (own) Btn(L("ORDERS", mode == "orders" ? "tab on" : "tab", cardTabs, F.Display), _ => { cardMode = "orders"; cardForced = true; });
+            Btn(L("RECRUIT", mode == "recruit" ? "tab on" : "tab", cardTabs, F.Display), _ => { inspectZone = null; cardMode = "recruit"; cardForced = own; cardSig = ""; });
+            if (intel) { }
+            else if (mode == "orders") BuildOrders(); else BuildRecruit(dz);
             cardGrid.schedule.Execute(FitCardGrid);                          // once the new tiles have been laid out
         }
         // live state
         foreach (var (ic, btn, on) in orderBtns) { bool o = on(); btn.EnableInClassList("on", o); ic.SetColor(o ? Ink : Militia); }
-        if (mode == "recruit") UpdateRecruit(dz);
+        if (intel) cardHint.text = IntelHint(inspectZone);
+        else if (mode == "recruit") UpdateRecruit(dz);
         else
         {
             int n = game.selection.Count(u => u.alive && u.army == game.player && u.Military);
@@ -384,6 +391,105 @@ public class DawgsHud : MonoBehaviour
                 : cmd.armed == DawgsCommand.Armed.Guard ? "Guard: click one of your units. The selection follows it and fights off whatever threatens it."
                 : $"Stance applies to {n} ground unit{(n == 1 ? "" : "s")}. Right-click to move or attack.";
         }
+    }
+
+    // ---------------------------------------------------------------- base intel (27.28 "more5")
+    // Click inside a base that is not yours (or on its gate) and the card becomes its Intel dossier, as in the web game:
+    // a tag (HOSTILE / LOCALS / NEUTRAL, its type and name) and recon state, then two columns. Fortifications: its gate's hp
+    // (sealed, breached or unwalled), its sea gate, the strength of everything defending it, and what else it has (wall posts
+    // manned, sea-gate guns, parked aircraft, a Nuke Silo). Defenders: a tile per unit type with how many and their health.
+    // (The web game lists the base's buildings there; these bases raise defenders instead.) Click inside one of your own
+    // bases instead and it becomes the base you recruit at.
+    DawgsGame.Zone inspectZone;
+    public void InspectZone(DawgsGame.Zone z) { inspectZone = z; cardSig = ""; }
+    public void SetDeployZone(DawgsGame.Zone z)
+    {
+        inspectZone = null;
+        var own = game.zones.Where(q => q.owner == game.player).ToList(); int i = own.IndexOf(z); if (i < 0) return;
+        deployIdx = i; cardMode = "recruit"; cardForced = false; cardSig = "";
+    }
+
+    List<DawgsUnit> Defenders(DawgsGame.Zone z, int army)
+    {
+        var L = new List<DawgsUnit>(); if (army < 0) return L;
+        foreach (var u in game.units)
+        {
+            if (!u.alive || u.army != army || u.structure || u.Flier) continue;
+            bool onWall = u.post != null && u.post.z == z;
+            if (onWall || (!u.Hidden && new Vector2(u.Pos.x - z.pos.x, u.Pos.z - z.pos.z).magnitude <= z.r + 4f)) L.Add(u);
+        }
+        return L;
+    }
+    int ParkedAt(DawgsGame.Zone z) => game.units.Count(u => u.alive && u.Flier && u.home == z && u.landed);
+    DawgsUnit SeaGate(DawgsGame.Zone z) => z.port != null && z.port.gateU && z.port.gateU.alive ? z.port.gateU : null;
+    DawgsUnit Gate(DawgsGame.Zone z) => z.wall != null && z.wall.gateU && z.wall.gateU.alive ? z.wall.gateU : null;
+
+    string IntelSig(DawgsGame.Zone z)
+    {
+        int h = game.Holder(z); var d = Defenders(z, h); var g = Gate(z); var sg = SeaGate(z);
+        return $"|I{z.name}|{z.owner}|{h}|{(g ? Mathf.CeilToInt(g.hp / 50f) : -1)}|{(sg ? Mathf.CeilToInt(sg.hp / 50f) : -1)}|{z.wall?.breached}|{d.Count}|{Mathf.CeilToInt(d.Sum(u => u.hp) / 25f)}|{ParkedAt(z)}|{z.silo}";
+    }
+
+    VisualElement HiBar(VisualElement parent, string label, string value, float k, string cls)
+    {
+        var lb = E("hi-bar-lbl", parent); L(label, "hi-bar-k", lb, F.Display); L(value, "hi-bar-v", lb, F.Mono);
+        var bar = E("hi-bar " + cls, parent); var f = E("hi-bar-f", bar); f.style.width = Length.Percent(Mathf.Clamp01(k) * 100f);
+        return bar;
+    }
+
+    void BuildIntel(DawgsGame.Zone z)
+    {
+        int h = game.Holder(z);
+        bool locals = h >= 0 && game.IsLocals(h);
+        string who = z.owner >= 0 ? "HOSTILE" : locals ? "LOCALS" : h >= 0 ? "HOSTILE" : "NEUTRAL";
+        string kind = z.d.type == "hq" ? "HQ" : char.ToUpper(z.d.type[0]) + z.d.type.Substring(1);
+        var tag = E("hi-tag " + (locals ? "loc" : who == "NEUTRAL" ? "neu" : "foe"), cardTabs);
+        L($"{who} {kind.ToUpperInvariant()} · {z.name.ToUpperInvariant()}", "hi-tag-t", tag, F.Display);
+        var rec = E("hi-recon", cardTabs); E("hi-recon-dot", rec); L("LIVE", "hi-recon-t", rec, F.Display);
+
+        var wrap = E("hi-wrap", cardGrid);
+        var left = E("hi-col hi-left", wrap); var right = E("hi-col hi-right", wrap);
+        // fortifications
+        L("FORTIFICATIONS", "hi-hdr", left, F.Display);
+        var g = Gate(z);
+        if (z.wall != null)
+        {
+            bool br = z.wall.breached || !g; float max = g ? g.maxHp : z.d.wall2 != null ? z.d.wall2.hp : 0f;
+            HiBar(left, "GATE HP", br ? "BREACHED" : $"{Mathf.CeilToInt(g.hp):N0} / {max:N0}", br ? 0f : g.hp / Mathf.Max(1f, max), "gate");
+        }
+        else HiBar(left, "PERIMETER", "UNWALLED", 1f, "open");
+        var sg = SeaGate(z);
+        if (z.port != null && (sg || z.port.breached))
+            HiBar(left, "SEA GATE", !sg || z.port.breached ? "BREACHED" : $"{Mathf.CeilToInt(sg.hp):N0} / {sg.maxHp:N0}", sg && !z.port.breached ? sg.hp / sg.maxHp : 0f, "sea");
+        var def = Defenders(z, h); float now = def.Sum(u => u.hp), mx = def.Sum(u => u.maxHp);
+        HiBar(left, "DEFENCE", def.Count == 0 ? "NONE" : $"{Mathf.CeilToInt(now):N0} / {mx:N0}", mx > 0f ? now / mx : 0f, "def");
+        var specs = E("hi-specs", left);
+        void Spec(string k, string v) { var s = E("hi-spec", specs); L(k, "hi-spec-k", s, F.Mono); L(v, "hi-spec-v", s, F.Mono); }
+        if (z.wall != null) Spec("Wall posts", $"{z.wall.posts.Count(p => p.u && p.u.alive)}/{z.wall.posts.Count}");
+        if (z.port != null) Spec("Sea guns", $"{z.port.turrets.Count(t => t && t.alive)}");
+        int parked = ParkedAt(z); if (parked > 0 || z.d.type == "airbase") Spec("Aircraft", $"{parked}");
+        if (z.d.type == "hq") Spec("Nuke Silo", z.silo ? "YES" : z.siloUp >= 0f ? "BUILDING" : "no");
+        // defenders, a tile per type
+        L(def.Count == 0 ? "DEFENDERS" : $"DEFENDERS · {def.Count}", "hi-hdr", right, F.Display);
+        var grid = E("hi-grid", right);
+        if (def.Count == 0) L(h < 0 ? "No one holds it. Move troops in to take it." : "No defenders in sight.", "hi-empty", grid, F.Mono);
+        foreach (var grp in def.GroupBy(u => u.type).OrderByDescending(q => q.Sum(u => u.maxHp)))
+        {
+            var t = E("hi-tile" + (h == game.player ? " ally" : ""), grid);
+            var th = game.ThumbOf(grp.Key); if (th) { var im = E("hi-thumb", t); im.style.backgroundImage = new StyleBackground(th); }
+            L(grp.Count() > 1 ? $"×{grp.Count()}" : "", "hi-n", t, F.Mono);
+            L(grp.First().def.name, "hi-name", t, F.Display);
+            var hp = E("hi-tile-hp", t); var f = E("hi-tile-hp-f", hp); f.style.width = Length.Percent(Mathf.Max(4f, grp.Sum(u => u.hp) / grp.Sum(u => u.maxHp) * 100f));
+            foreach (var c in t.Children()) c.pickingMode = PickingMode.Ignore;
+        }
+    }
+
+    string IntelHint(DawgsGame.Zone z)
+    {
+        int h = game.Holder(z);
+        if (h < 0) return $"{z.name} is empty: the first army with troops inside takes it.";
+        if (z.wall != null && !z.wall.breached && Gate(z)) return "Break the gate (or bring Boarding Marines' breaching charge), or wait for the holders to open it. Its walls are manned from the posts.";
+        return z.wall != null ? "The gate is down: the base lies open until its holders rebuild it." : "No walls: clear the defenders and hold the ground.";
     }
 
     // ---------------------------------------------------------------- tiles that fill the card
@@ -567,23 +673,12 @@ public class DawgsHud : MonoBehaviour
     }
 
     // ---------------------------------------------------------------- overlays
-    // Health bars, as the browser draws them: over every unit (Settings: "Always show unit health bars"), or only over
-    // selected and damaged ones. They grow as you zoom in (1x at the default view, up to 2.6x up close). Enemy bars are
-    // red; yours go green, amber, red as they take damage. A small square in the army's colour sits to the left.
-    static readonly Color HpBack = new Color(0, 0, 0, 0.65f), SqBack = new Color(0, 0, 0, 0.75f), HpFoe = Hex("#ff3b2e"),
-        HpGood = Hex("#5fe08a"), HpMid = Hex("#ffb22e"), HpLow = Hex("#ff4b3a");
+    // Health bars (27.28 "more5": the web game's Concept 3, DawgsHpBar): over every unit (Settings: "Always show unit health
+    // bars"), or only over selected and damaged ones. Sized to the unit and the zoom (14 to 70 px across); heavy armour gets a
+    // thicker bar with a capped end, infantry a thinner one. Enemy bars are red; yours go green, amber, then a pulsing red.
     readonly Dictionary<string, float> modelTop = new Dictionary<string, float>();
 
-    VisualElement HpBar()
-    {
-        var w = E(null, hpLayer); w.pickingMode = PickingMode.Ignore;
-        w.style.position = Position.Absolute; w.style.width = 0; w.style.height = 0;
-        for (int i = 0; i < 4; i++) { var c = E(null, w); c.pickingMode = PickingMode.Ignore; c.style.position = Position.Absolute; }
-        w[0].style.backgroundColor = HpBack; w[2].style.backgroundColor = SqBack;   // [0] bar back, [1] fill, [2] square back, [3] square
-        hpPool.Add(w); return w;
-    }
-
-    static void Rect(VisualElement e, float x, float y, float w, float h) { e.style.left = x; e.style.top = y; e.style.width = w; e.style.height = h; }
+    DawgsHpBar HpBar() { var b = new DawgsHpBar(); hpLayer.Add(b); hpPool.Add(b); return b; }
 
     // height of a unit type's model above its feet (from its renderers, once), so bars sit just over the model
     float TopOf(DawgsUnit u)
@@ -603,33 +698,42 @@ public class DawgsHud : MonoBehaviour
     {
         int k = 0;
         var rc = cam ? cam.GetComponent<DawgsRtsCamera>() : null;
-        float HS = Mathf.Clamp(110f / Mathf.Max(1f, rc ? rc.distance : 110f), 0.85f, 2.6f);
+        float HS = Mathf.Clamp(110f / Mathf.Max(1f, rc ? rc.distance : 110f), 0.85f, 2.6f), now = Time.unscaledTime, dt = Mathf.Min(.1f, Time.unscaledDeltaTime);
+        float pulse = .5f + .5f * Mathf.Sin(now * 9f);
         bool always = DawgsPrefs.HpAlways;
         if (cam && root.panel != null)
             foreach (var u in game.units)
             {
-                if (!u.alive || u.Hidden) continue;
+                if (!u.alive || u.Hidden) { hpTrail.Remove(u); continue; }
+                float kk = Mathf.Clamp01(u.hp / u.maxHp);
+                // the trail: jumps up with healing, drains after damage at 1.35 of the bar a second
+                if (!hpTrail.TryGetValue(u, out float tr) || kk >= tr) tr = kk; else tr = Mathf.Max(kk, tr - dt * 1.35f);
+                hpTrail[u] = tr;
                 bool hurt = u.hp < u.maxHp - 0.01f;
                 if (!(u.selected || hurt || (always && !u.def.isStatic))) continue;
                 // the browser's heights over the feet (infantry 1.65, vehicles 2, buildings 3.6), never inside a taller model
                 float over = u.def.@struct ? 3.6f : u.def.builder || u.def.naval ? 2.8f : u.def.air ? 2f : u.infantry ? 1.65f : 2f;
                 over = Mathf.Max(over, TopOf(u) + (u.infantry ? 0.45f : 0.35f));
                 Vector3 sp = cam.WorldToScreenPoint(u.Pos + Vector3.up * over);
-                if (sp.z <= 0f || sp.x < -40 || sp.x > cam.pixelWidth + 40 || sp.y < -20 || sp.y > cam.pixelHeight + 20) continue;
+                if (sp.z <= 0f || sp.x < -60 || sp.x > cam.pixelWidth + 60 || sp.y < -30 || sp.y > cam.pixelHeight + 30) continue;
                 var p = ToPanel(sp);
                 var bar = k < hpPool.Count ? hpPool[k] : HpBar(); k++; Show(bar, true);
                 bar.style.left = p.x; bar.style.top = p.y;
-                float w = (u.def.@struct ? 46f : !u.infantry ? 26f : 16f) * HS, kk = Mathf.Clamp01(u.hp / u.maxHp);
-                float bh = Mathf.Max(2f, Mathf.Round(2f * HS)), sq = Mathf.Round(5f * Mathf.Min(1.8f, HS));
-                Rect(bar[0], -w / 2f - 1f, -1f, w + 2f, bh + 2f);
-                Rect(bar[1], -w / 2f, 0f, w * kk, bh);
-                bool foe = u.army != game.player;
-                bar[1].style.backgroundColor = foe ? HpFoe : kk > 0.6f ? HpGood : kk > 0.3f ? HpMid : HpLow;
-                Rect(bar[2], -w / 2f - sq - 3f, bh / 2f - sq / 2f - 1f, sq + 2f, sq + 2f);
-                Rect(bar[3], -w / 2f - sq - 2f, bh / 2f - sq / 2f, sq, sq);
-                bar[3].style.backgroundColor = game.armies[u.army].color;
+                string ar = u.def.armor;
+                bool heavy = ar == "hvy" || ar == "hair" || ar == "boat" || ar == "ship", inf = ar == "inf";
+                float w = Mathf.Clamp((u.def.@struct ? 46f : !u.infantry ? 26f : 16f) * HS, 14f, 70f), s = Mathf.Clamp(w / 36f, .55f, 1.55f);
+                bar.w = w; bar.k = kk; bar.trail = tr; bar.maxHp = u.maxHp; bar.pulse = pulse;
+                bar.h = heavy ? Mathf.Clamp(Mathf.Round(5.6f * s), 5f, 9.5f) : inf ? Mathf.Clamp(Mathf.Round(3.6f * s), 3.2f, 6.2f) : Mathf.Clamp(Mathf.Round(4.6f * s), 4f, 7.8f);
+                bar.heavy = heavy; bar.med = !heavy && !inf; bar.sel = u.selected;
+                bar.foe = u.army != game.player; bar.team = game.armies[u.army].color;
+                bar.healing = game.time - u.healedAt < 1.5f && hurt;
+                bar.builder = u.def.builder;
+                bar.pennant = u.home != null && !u.Flier && !u.def.naval && !u.def.builder;
+                bar.rank = 0; bar.sqN = 0;
+                bar.Commit();
             }
         for (int i = k; i < hpPool.Count; i++) Show(hpPool[i], false);
+        if (hpTrail.Count > game.units.Count + 64) { var dead = new List<DawgsUnit>(); foreach (var kv in hpTrail) if (!kv.Key || !kv.Key.alive) dead.Add(kv.Key); foreach (var d in dead) hpTrail.Remove(d); }
     }
 
     void UpdateZoneTags()

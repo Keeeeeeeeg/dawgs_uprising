@@ -27,7 +27,7 @@ public partial class DawgsGame
     bool AirAt(Zone z, string type, out string why)
     {
         why = null; string n = R.unit.TryGetValue(type, out var d) ? d.name : type;
-        if (IsHelipadType(type)) { if (z != null && (z.d.type == "hq" || z.d.type == "fortress")) return true; why = $"{n}: built at an HQ's or a Fortress's Helipad"; return false; }
+        if (IsHelipadType(type)) { if (z != null && (z.d.type == "hq" || z.d.type == "fortress" || z.d.type == "airbase")) return true; why = $"{n}: built at a Helipad (an HQ, a Fortress or an Airbase)"; return false; }
         if (IsHangarType(type)) { if (z != null && z.d.type == "airbase") return true; why = $"{n}: built at an Airbase's Hangar"; return false; }
         return true;
     }

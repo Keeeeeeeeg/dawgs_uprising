@@ -1226,3 +1226,42 @@
     font-size: 16px;
     letter-spacing: 0.6px;
 }
+
+/* (27.28 "more5") Base Intel: the dossier on someone else's base */
+#cardGrid.intel-mode { flex-wrap: nowrap; padding: 2px 0; }
+.hi-tag { flex-direction: row; align-items: center; margin-bottom: 3px; padding: 2px 9px; border-width: 1px; border-color: #c94436; background-color: rgba(165, 42, 32, 0.34); }
+.hi-tag.loc { border-color: #d89c2b; background-color: rgba(165, 112, 24, 0.28); }
+.hi-tag.neu { border-color: rgba(255, 255, 255, 0.25); background-color: rgba(255, 255, 255, 0.06); }
+.hi-tag-t { font-size: 10.5px; letter-spacing: 1px; color: #ffd5cf; -unity-font-style: bold; white-space: nowrap; }
+.hi-tag.loc .hi-tag-t { color: #ffe4a8; }
+.hi-tag.neu .hi-tag-t { color: #9aa396; }
+.hi-recon { flex-direction: row; align-items: center; margin-left: 8px; margin-bottom: 5px; flex-grow: 1; flex-shrink: 0; }
+.hi-recon-dot { width: 7px; height: 7px; border-radius: 4px; background-color: #7cc94f; margin-right: 5px; }
+.hi-recon-t { font-size: 10.5px; letter-spacing: 0.8px; color: #7cc94f; white-space: nowrap; flex-shrink: 0; }
+.hi-wrap { flex-direction: row; flex-grow: 1; width: 100%; min-height: 0; }
+.hi-col { flex-direction: column; min-width: 0; min-height: 0; }
+.hi-left { width: 38%; min-width: 215px; padding-right: 12px; margin-right: 12px; border-right-width: 1px; border-right-color: rgba(255, 255, 255, 0.12); }
+.hi-right { flex-grow: 1; }
+.hi-hdr { font-size: 10.5px; letter-spacing: 1.2px; color: #8a9488; margin-bottom: 4px; }
+.hi-bar-lbl { flex-direction: row; justify-content: space-between; align-items: flex-end; margin-top: 3px; }
+.hi-bar-k { font-size: 10.5px; letter-spacing: 0.6px; color: #8a9488; }
+.hi-bar-v { font-size: 10.5px; color: #e8eef2; }
+.hi-bar { height: 7px; margin-top: 2px; background-color: rgba(0, 0, 0, 0.55); border-width: 1px; border-color: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.hi-bar-f { height: 100%; background-color: #e2603a; }
+.hi-bar.def .hi-bar-f { background-color: #e07a34; }
+.hi-bar.sea .hi-bar-f { background-color: #5fb8e2; }
+.hi-bar.open .hi-bar-f { background-color: #5a7a48; }
+.hi-specs { flex-direction: row; flex-wrap: wrap; margin-top: 6px; }
+.hi-spec { flex-direction: row; margin-right: 10px; margin-bottom: 2px; }
+.hi-spec-k { font-size: 10.5px; color: #8a9488; margin-right: 4px; }
+.hi-spec-v { font-size: 10.5px; color: #e8eef2; }
+.hi-grid { flex-direction: row; flex-wrap: wrap; align-content: flex-start; flex-grow: 1; min-height: 0; overflow: hidden; }
+.hi-tile { width: 84px; height: 66px; margin: 0 6px 6px 0; border-width: 1px; border-color: #7a3434; background-color: #2b1212; justify-content: flex-end; align-items: center; padding: 3px 4px 5px 4px; overflow: hidden; }
+.hi-tile.ally { border-color: #3c5468; background-color: #141f2a; }
+.hi-thumb { position: absolute; left: 10%; top: 2px; width: 80%; height: 68%; -unity-background-scale-mode: scale-to-fit; }
+.hi-name { font-size: 9.5px; color: #e8eef2; -unity-text-align: middle-center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; text-shadow: 0 1px 2px rgba(0, 0, 0, 1); }
+.hi-n { position: absolute; top: 2px; right: 4px; font-size: 9px; color: #e8a830; -unity-font-style: bold; }
+.hi-tile-hp { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background-color: rgba(0, 0, 0, 0.6); }
+.hi-tile-hp-f { height: 100%; background-color: #e04838; }
+.hi-tile.ally .hi-tile-hp-f { background-color: #7cc94f; }
+.hi-empty { padding: 14px 10px; border-width: 1px; border-color: rgba(255, 255, 255, 0.15); color: #8a9488; font-size: 11px; -unity-text-align: middle-center; width: 100%; }

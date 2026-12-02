@@ -83,7 +83,7 @@
    "type": "hq",
    "x": 0,
    "z": -515,
-   "r": 18,
+   "r": 38,
    "owner": 0,
    "mega": false,
    "gate": 0.17453333333333332
@@ -103,7 +103,7 @@
    "type": "fortress",
    "x": 0,
    "z": -385,
-   "r": 21,
+   "r": 40,
    "owner": -1,
    "mega": false,
    "gate": 0
@@ -113,10 +113,10 @@
    "type": "airbase",
    "x": 93,
    "z": -459,
-   "r": 13,
+   "r": 17,
    "owner": 0,
    "mega": false,
-   "gate": -2.87978898038469
+   "gate": 2.0943963267948966
   },
   {
    "name": "Frostgate",
@@ -133,20 +133,20 @@
    "type": "fortress",
    "x": 236,
    "z": -287,
-   "r": 21,
+   "r": 40,
    "owner": -1,
    "mega": false,
-   "gate": 4.7124
+   "gate": 2.618
   },
   {
    "name": "Stonebridge",
    "type": "hq",
    "x": 446,
    "z": -257,
-   "r": 18,
+   "r": 38,
    "owner": 2,
    "mega": false,
-   "gate": 0.34906666666666664
+   "gate": 0.8726666666666667
   },
   {
    "name": "Millford",
@@ -163,7 +163,7 @@
    "type": "fortress",
    "x": 333,
    "z": -192,
-   "r": 21,
+   "r": 40,
    "owner": -1,
    "mega": false,
    "gate": 0
@@ -173,10 +173,10 @@
    "type": "airbase",
    "x": 444,
    "z": -149,
-   "r": 13,
+   "r": 17,
    "owner": 2,
    "mega": false,
-   "gate": -1.83258898038469
+   "gate": -2.61798898038469
   },
   {
    "name": "Rivermouth",
@@ -193,17 +193,17 @@
    "type": "fortress",
    "x": 367,
    "z": 61,
-   "r": 21,
+   "r": 40,
    "owner": -1,
    "mega": false,
-   "gate": 5.585066666666666
+   "gate": 3.490666666666667
   },
   {
    "name": "Redcliff",
    "type": "hq",
    "x": 446,
    "z": 257,
-   "r": 18,
+   "r": 38,
    "owner": 5,
    "mega": false,
    "gate": 0.17453333333333332
@@ -223,7 +223,7 @@
    "type": "fortress",
    "x": 333,
    "z": 192,
-   "r": 21,
+   "r": 40,
    "owner": -1,
    "mega": false,
    "gate": 0
@@ -233,10 +233,10 @@
    "type": "airbase",
    "x": 351,
    "z": 310,
-   "r": 13,
+   "r": 17,
    "owner": 5,
    "mega": false,
-   "gate": -0.7853889803846898
+   "gate": -1.0471889803846899
   },
   {
    "name": "Ochreton",
@@ -253,20 +253,20 @@
    "type": "fortress",
    "x": 131,
    "z": 348,
-   "r": 21,
+   "r": 40,
    "owner": -1,
    "mega": false,
-   "gate": 0.5236
+   "gate": 0.6981333333333333
   },
   {
    "name": "Sunscar",
    "type": "hq",
    "x": 0,
    "z": 515,
-   "r": 18,
+   "r": 38,
    "owner": 1,
    "mega": false,
-   "gate": 1.0472
+   "gate": 0.17453333333333332
   },
   {
    "name": "Dustwell",
@@ -283,7 +283,7 @@
    "type": "fortress",
    "x": 0,
    "z": 385,
-   "r": 21,
+   "r": 40,
    "owner": -1,
    "mega": false,
    "gate": 0
@@ -293,7 +293,7 @@
    "type": "airbase",
    "x": -93,
    "z": 459,
-   "r": 13,
+   "r": 17,
    "owner": 1,
    "mega": false,
    "gate": 0.000011019615309842456
@@ -313,20 +313,20 @@
    "type": "fortress",
    "x": -236,
    "z": 287,
-   "r": 21,
+   "r": 40,
    "owner": -1,
    "mega": false,
-   "gate": 1.2217333333333333
+   "gate": 5.7596
   },
   {
    "name": "Willowmere",
    "type": "hq",
    "x": -446,
    "z": 258,
-   "r": 18,
+   "r": 38,
    "owner": 4,
    "mega": false,
-   "gate": 0.6981333333333333
+   "gate": 0.17453333333333332
   },
   {
    "name": "Fernlow",
@@ -343,7 +343,7 @@
    "type": "fortress",
    "x": -333,
    "z": 193,
-   "r": 21,
+   "r": 40,
    "owner": -1,
    "mega": false,
    "gate": 0
@@ -353,10 +353,10 @@
    "type": "airbase",
    "x": -444,
    "z": 149,
-   "r": 13,
+   "r": 17,
    "owner": 4,
    "mega": false,
-   "gate": 1.30901101961531
+   "gate": 1.04721101961531
   },
   {
    "name": "Fenwick",
@@ -373,20 +373,20 @@
    "type": "fortress",
    "x": -367,
    "z": -61,
-   "r": 21,
+   "r": 40,
    "owner": -1,
    "mega": false,
-   "gate": 0.8726666666666667
+   "gate": 0.34906666666666664
   },
   {
    "name": "Greymark",
    "type": "hq",
    "x": -446,
    "z": -257,
-   "r": 18,
+   "r": 38,
    "owner": 3,
    "mega": false,
-   "gate": 0.6981333333333333
+   "gate": 2.4434666666666667
   },
   {
    "name": "Ashby",
@@ -403,7 +403,7 @@
    "type": "fortress",
    "x": -333,
    "z": -192,
-   "r": 21,
+   "r": 40,
    "owner": -1,
    "mega": false,
    "gate": 0
@@ -413,10 +413,10 @@
    "type": "airbase",
    "x": -351,
    "z": -310,
-   "r": 13,
+   "r": 17,
    "owner": 3,
    "mega": false,
-   "gate": 2.3561963267948967
+   "gate": 2.0943963267948966
   },
   {
    "name": "Pinecross",
@@ -433,10 +433,10 @@
    "type": "fortress",
    "x": -131,
    "z": -348,
-   "r": 21,
+   "r": 40,
    "owner": -1,
    "mega": false,
-   "gate": 3.1416
+   "gate": 1.3962666666666665
   },
   {
    "name": "The Citadel",
@@ -449,11 +449,11 @@
    "gate": 0
   },
   {
-   "name": "Granary Ring",
+   "name": "Crook Farm",
    "type": "farm",
-   "x": -552,
-   "z": 230,
-   "r": 27.3,
+   "x": -352,
+   "z": 460,
+   "r": 17.6,
    "owner": -1,
    "mega": false,
    "gate": 2.39
@@ -471,22 +471,12 @@
   {
    "name": "Furrow Farm",
    "type": "farm",
-   "x": -55,
-   "z": 566,
+   "x": -562,
+   "z": -86,
    "r": 17.6,
    "owner": -1,
    "mega": false,
    "gate": 2.57
-  },
-  {
-   "name": "Millrace Farm",
-   "type": "farm",
-   "x": -262,
-   "z": -147,
-   "r": 17.6,
-   "owner": -1,
-   "mega": false,
-   "gate": 2.28
   }
  ]
 }

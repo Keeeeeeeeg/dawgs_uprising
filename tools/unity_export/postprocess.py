@@ -11,6 +11,12 @@ import numpy as np
 from PIL import Image
 
 raw, out, web, base_gd, orig = sys.argv[1:6]
+HERE = os.path.dirname(os.path.abspath(__file__))
+# web texture (md5 of the exported file) -> its replacement in overrides/ (CC0, see overrides/README.md)
+OVERRIDES = {
+    '6e734436028e3041d87bdb4b7510fd52': 'rail_ballast.png',    # the temperate gravelTex (railway ballast and embankments)
+    '3b15e4760b48631d7f91574c119cd20f': 'road_shoulder.png',   # tex/road_shld_c.png (the road's gravel verge)
+}
 os.makedirs(os.path.join(out, 'Baked'), exist_ok=True)
 J = lambda p: json.load(open(p))
 
@@ -57,6 +63,9 @@ for t in nt:
             fn = name + '.jpg'; rgba.convert('RGB').save(os.path.join(out, 'Baked', fn), quality=90)
         else:
             fn = name + '.png'; shutil.copy(f, os.path.join(out, 'Baked', fn))
+    op = os.path.join(out, 'Baked', fn)   # (more5) a few web textures are swapped for better ones (overrides/README.md)
+    ov = OVERRIDES.get(hashlib.md5(open(op, 'rb').read()).hexdigest())
+    if ov and fn.endswith('.png'): shutil.copy(os.path.join(HERE, 'overrides', ov), op); print('override', fn, '->', ov)
     tex_out.append({'i': t['i'], 'name': t['name'], 'wrap': t['wrap'], 'file': fn})
 
 # ---------------- material ids ----------------
