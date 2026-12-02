@@ -56,7 +56,7 @@ const FACTIONS=[PLAYER_FACTION].concat(AI_POOL);
 // scale = world units per model unit. Walls: slots on the wall walks where infantry stand, reached up a route
 // (ramp or stairs, listed from the courtyard foot to the wall). Pits: armoured revetments in the courtyard for artillery.
 // HQ and Fortress walls, towers and keeps are drawn 30% taller than their models (21.3 rescale); wall-walk heights scale with them
-const WALL_KY=3.9,FORT_KY=1.44;   // Fortress walls stand taller than the HQ's: +20% in v23.68, another +20% in v23.69 (3x base size)
+const WALL_KY=2.73,FORT_KY=1.44;   // Fortress walls stand taller than the HQ's (2.1x base scale)
 const wallKY=z=>WALL_KY*(z&&z.type==='fortress'?FORT_KY:1);
 // Fortress walls 15% thinner: in the model's octagon frame (ap = inner face, t = wall thickness) everything between the inner and
 // outer faces is pulled in toward the inner face, and anything outside the walls moves in by the same amount, so nothing floats
@@ -69,7 +69,7 @@ const fortThinPt=(a,b,k)=>{k=k||1;const P=[a/k,0,b/k];fortThin(P,0,1);return [P[
 // the walk round the top of the walls (loop, walkY), the six courtyard tower doors troops go up through (routes R<i>: the door at the foot,
 // then the walk inside the tower; no stairs), the snap positions along the walk (walls: one every 1.2 m between the towers and over the
 // gate), two gun pits, the helipad and the vehicle bay
-const FORT_LAYOUT={k:4.68,ky:1,bay:{x:-4.05},courtX:1.3,gateOut:14,pad:{x:0,z:-7.35},v2:true,
+const FORT_LAYOUT={k:3.276,ky:1,bay:{x:-4.05},courtX:1.3,gateOut:14,pad:{x:0,z:-7.35},v2:true,
   loop:[[10.148, 4.203], [4.203, 10.148], [-4.203, 10.148], [-10.148, 4.203], [-10.148, -4.203], [-4.203, -10.148], [4.203, -10.148], [10.148, -4.203]],walkY:2.4,
   routes:{"R0": [[7.964, 0, 3.299], [10.148, 2.4, 4.203]], "R1": [[3.299, 0, 7.964], [4.203, 2.4, 10.148]], "R2": [[-3.299, 0, 7.964], [-4.203, 2.4, 10.148]], "R5": [[-3.299, 0, -7.964], [-4.203, 2.4, -10.148]], "R6": [[3.299, 0, -7.964], [4.203, 2.4, -10.148]], "R7": [[7.964, 0, -3.299], [10.148, 2.4, -4.203]]},
   walls:[[8.732,2.4,5.619,null,"t"],[8.213,2.4,6.138,null,"h"],[7.694,2.4,6.657,null,"t"],[6.657,2.4,7.694,null,"h"],[6.138,2.4,8.213,null,"t"],[5.619,2.4,8.732,null,"h"],[2.2,2.4,10.148,null,"t"],[1.466,2.4,10.148,null,"h"],[0.734,2.4,10.148,null,"t"],[0.0,2.4,10.148,null,"h"],[-0.734,2.4,10.148,null,"t"],[-1.466,2.4,10.148,null,"h"],[-2.2,2.4,10.148,null,"t"],[-5.619,2.4,8.732,null,"h"],[-6.138,2.4,8.213,null,"t"],[-6.657,2.4,7.694,null,"h"],[-7.694,2.4,6.657,null,"t"],[-8.213,2.4,6.138,null,"h"],[-8.732,2.4,5.619,null,"t"],[-10.148,2.4,2.2,null,"h"],[-10.148,2.4,1.466,null,"t"],[-10.148,2.4,0.734,null,"h"],[-10.148,2.4,0.0,null,"t"],[-10.148,2.4,-0.734,null,"h"],[-10.148,2.4,-1.466,null,"t"],[-10.148,2.4,-2.2,null,"h"],[-8.732,2.4,-5.619,null,"t"],[-8.213,2.4,-6.138,null,"h"],[-7.694,2.4,-6.657,null,"t"],[-6.657,2.4,-7.694,null,"h"],[-6.138,2.4,-8.213,null,"t"],[-5.619,2.4,-8.732,null,"h"],[-2.2,2.4,-10.148,null,"t"],[-1.466,2.4,-10.148,null,"h"],[-0.734,2.4,-10.148,null,"t"],[-0.0,2.4,-10.148,null,"h"],[0.734,2.4,-10.148,null,"t"],[1.466,2.4,-10.148,null,"h"],[2.2,2.4,-10.148,null,"t"],[5.619,2.4,-8.732,null,"h"],[6.138,2.4,-8.213,null,"t"],[6.657,2.4,-7.694,null,"h"],[7.694,2.4,-6.657,null,"t"],[8.213,2.4,-6.138,null,"h"],[8.732,2.4,-5.619,null,"t"],[10.148,2.4,-2.2,null,"s"],[10.148,2.4,-1.466,null,"s"],[10.148,2.4,-0.734,null,"s"],[10.148,2.4,0.734,null,"s"],[10.148,2.4,1.466,null,"s"],[10.148,2.4,2.2,null,"s"]],
@@ -77,7 +77,7 @@ const FORT_LAYOUT={k:4.68,ky:1,bay:{x:-4.05},courtX:1.3,gateOut:14,pad:{x:0,z:-7
 // HQ wall walk (same frame): a rectangle round all four walls; stairs inside the front wall either side of the gate and on each side wall
 // (v25.9) the HQ rebuilt as a firebase (Blender scene DU_HQ2, hq2.blend): the walk loop, its four corner towers' courtyard doors (routes R<i>),
 // 66 wall spots in loop order (front, +z side, back, -z side) and no gun pits
-const HQ_LAYOUT={v2:true,k:3,loop:[[12.09, 15.0], [-12.09, 15.0], [-12.09, -15.0], [12.09, -15.0]],walkY:2.91,
+const HQ_LAYOUT={v2:true,k:2.1,loop:[[12.09, 15.0], [-12.09, 15.0], [-12.09, -15.0], [12.09, -15.0]],walkY:2.91,
   routes:{"R0": [[8.458, 0, 11.368], [12.09, 2.91, 15.0]], "R1": [[8.458, 0, -11.368], [12.09, 2.91, -15.0]], "R2": [[-8.458, 0, 11.368], [-12.09, 2.91, 15.0]], "R3": [[-8.458, 0, -11.368], [-12.09, 2.91, -15.0]]},
   walls:[[12.09,2.91,-11.6,null,"t"],[12.09,2.91,-10.379,null,"h"],[12.09,2.91,-9.158,null,"t"],[12.09,2.91,-6.716,null,"h"],[12.09,2.91,-5.495,null,"t"],[12.09,2.91,-4.274,null,"h"],[12.09,2.91,-3.053,null,"t"],[12.09,2.91,-1.832,null,"s"],[12.09,2.91,-0.611,null,"s"],[12.09,2.91,0.611,null,"s"],[12.09,2.91,1.832,null,"s"],[12.09,2.91,3.053,null,"h"],[12.09,2.91,4.274,null,"t"],[12.09,2.91,5.495,null,"h"],[12.09,2.91,6.716,null,"t"],[12.09,2.91,9.158,null,"h"],[12.09,2.91,10.379,null,"t"],[12.09,2.91,11.6,null,"h"],[8.7,2.91,15.0,null,"h"],[7.457,2.91,15.0,null,"t"],[6.214,2.91,15.0,null,"h"],[4.971,2.91,15.0,null,"t"],[3.729,2.91,15.0,null,"h"],[2.486,2.91,15.0,null,"t"],[1.243,2.91,15.0,null,"h"],[0.0,2.91,15.0,null,"t"],[-1.243,2.91,15.0,null,"h"],[-2.486,2.91,15.0,null,"t"],[-3.729,2.91,15.0,null,"h"],[-4.971,2.91,15.0,null,"t"],[-7.457,2.91,15.0,null,"h"],[-8.7,2.91,15.0,null,"t"],[-12.09,2.91,11.6,null,"h"],[-12.09,2.91,10.379,null,"t"],[-12.09,2.91,9.158,null,"h"],[-12.09,2.91,7.937,null,"t"],[-12.09,2.91,6.716,null,"h"],[-12.09,2.91,5.495,null,"t"],[-12.09,2.91,4.274,null,"h"],[-12.09,2.91,3.053,null,"t"],[-12.09,2.91,1.832,null,"h"],[-12.09,2.91,0.611,null,"t"],[-12.09,2.91,-0.611,null,"h"],[-12.09,2.91,-1.832,null,"t"],[-12.09,2.91,-3.053,null,"h"],[-12.09,2.91,-4.274,null,"t"],[-12.09,2.91,-5.495,null,"h"],[-12.09,2.91,-6.716,null,"t"],[-12.09,2.91,-7.937,null,"h"],[-12.09,2.91,-9.158,null,"t"],[-12.09,2.91,-10.379,null,"h"],[-12.09,2.91,-11.6,null,"t"],[-8.7,2.91,-15.0,null,"t"],[-7.457,2.91,-15.0,null,"h"],[-6.214,2.91,-15.0,null,"t"],[-4.971,2.91,-15.0,null,"h"],[-3.729,2.91,-15.0,null,"t"],[-2.486,2.91,-15.0,null,"h"],[-1.243,2.91,-15.0,null,"t"],[0.0,2.91,-15.0,null,"h"],[1.243,2.91,-15.0,null,"t"],[2.486,2.91,-15.0,null,"h"],[4.971,2.91,-15.0,null,"t"],[6.214,2.91,-15.0,null,"h"],[7.457,2.91,-15.0,null,"t"],[8.7,2.91,-15.0,null,"h"]],pits:[]};
 const BALANCE={
@@ -278,12 +278,12 @@ const BALANCE={
   // rebuilt once the base has been quiet for a while. Sizes match the Blender models, in game units: a runs out through
   // the gate, b across it; blocks = buildings inside the walls that troops walk around ([a0,a1,b0,b1]).
   walls:{padMargin:2.5, padFade:9, padMinH:.95, plotPad:4.6, plotFade:4, types:['hq','fortress','town','airbase'], openR:7, holdOpen:1.2, rebuild:45, rebuildQuiet:10, gateHpLevel:[1,1.35,1.7],
-    hq:{half:41.91,front:33.18,back:-33.18,gateHalf:7.56,thick:6.18,inner:3.3,gateHp:3200,keepDoor:-16.53,keepTop:8.65,keepA:-26.1,
-      blocks:[[-33.18,-16.8,-13.2,13.2],[-18.0,16.8,-42,-31.5],[-24.3,2.4,34.8,42],[-33.18,-26.1,-27.6,-12.3],[-33.18,-26.1,12.3,27.6]],silo:[-16.89,23.28]},
-    // the Fortress is drawn 4.68x its model across (3x base size): every horizontal size here already includes it
+    hq:{half:29.34,front:23.23,back:-23.23,gateHalf:5.29,thick:4.33,inner:2.31,gateHp:3200,keepDoor:-11.57,keepTop:8.65,keepA:-18.27,
+      blocks:[[-23.23,-11.76,-9.24,9.24],[-12.6,11.76,-29.4,-22.05],[-17.01,1.68,24.36,29.4],[-23.23,-18.27,-19.32,-8.61],[-23.23,-18.27,8.61,19.32]],silo:[-11.82,16.30]},
+    // the Fortress is drawn 3.276x its model across (2.1x base size): every horizontal size here already includes it
     gateK:1.5,   // (v25.8) every gate 1.5x tougher, so defenders have time to matter
-    fortress:{shape:'oct',ap:44.817,half:44.817,front:44.817,back:-44.817,gateHalf:11.841,thick:6.921,inner:4.212,gateHp:2200,keepDoor:-21.153,keepTop:6.0,keepA:-39.219,
-      blocks:[[-44.835,-21.06,-15.444,15.444],[-37.44,-23.4,15.444,25.26]],silo:[0,31.59]},
+    fortress:{shape:'oct',ap:31.372,half:31.372,front:31.372,back:-31.372,gateHalf:8.289,thick:4.845,inner:2.948,gateHp:2200,keepDoor:-14.807,keepTop:6.0,keepA:-27.453,
+      blocks:[[-31.385,-14.742,-10.811,10.811],[-26.208,-16.38,10.811,17.682]],silo:[0,22.113]},
     // light perimeters: a low barrier (barrierH) and a lighter gate; troops man steel guard towers (towers: [a,b,da,db], (da,db) the
     // way the stair runs down into the base; two posts on each platform at towerH). A Town's wall is a 12-sided ring (ap = apothem)
     // with houses built into four faces (fat: the wall band runs fat.in further in and fat.out further out there); an Airbase's is a
@@ -311,11 +311,11 @@ const BALANCE={
     // faces and a colony centre inside (blocks); troops man three steel guard towers. The other third of towns are cities (town above).
     townSmall:{shape:'poly',n:12,ap:11.6,half:11.6,front:11.6,back:-11.6,gateHalf:2.2,thick:1.0,inner:2.0,gateHp:900,light:true,barrierH:1.25,
       fat:{faces:[1,4,8,11],in:2.2,out:1.5},
-      blocks:[[-7.6,-4.4,3.2,6.8],[-7.6,-4.4,-6.8,-3.2],[-2.6,.6,6,8.8],[-2.6,.6,-8.8,-6],[6.2,8.6,3.6,5.2],[6.2,8.6,-5.2,-3.6]],
+      blocks:[[-8.2,-5.8,2.2,5.6],[-8.2,-5.8,-5.6,-2.2],[6.2,8.4,3.8,5.6],[6.2,8.4,-5.6,-3.8]],
       towerH:3.0,towers:[[4.366,8.211,-.4695,-.8829],[4.366,-8.211,-.4695,.8829],[-9.3,0,1,0]]},
-    airbase:{shape:'rect',light:true,barrierH:1.35,half:34,front:13.8,back:-13.2,gateHalf:2.4,thick:.9,inner:2.1,gateHp:1100,
-      blocks:[[9.4,13.8,3.2,7.8],[9.4,13.8,-7.8,-3.2],[7.6,13.8,9.2,16.0],[7.6,13.8,17.6,24.4],[7.6,13.8,-16.0,-9.2],[7.6,13.8,-24.4,-17.6],[.8,7.2,28,32.4],[-.4,1.8,-31.6,-28]],
-      towerH:3.2,towers:[[12.0,32.4,0,-1],[12.0,-32.4,0,1],[-11.4,32.4,0,-1],[-11.4,-32.4,0,1]]},
+    airbase:{shape:'rect',light:true,barrierH:1.35,half:44.2,front:21.0,back:-15.0,gateHalf:2.8,thick:.9,inner:2.1,gateHp:1100,
+      blocks:[[16.2,21.0,3.4,8.0],[16.2,21.0,-8.0,-3.4],[8.4,21.0,9.6,23.6],[8.4,21.0,-23.6,-9.6],[.8,7.2,38.2,42.6],[-.4,1.8,-41.8,-38.2]],
+      towerH:3.2,towers:[[19.2,42.6,0,-1],[19.2,-42.6,0,1],[-13.2,42.6,0,-1],[-13.2,-42.6,0,1]]},
     port:{shape:'rect',light:true,port:true,barrierH:3.2,half:54,halfL:26,halfR:54,front:18,back:-40,gateHalf:3.0,gateB:42,thick:1.4,inner:1.6,gateHp:1500,
       coveB:6.5,coveR:9.0,coveHead:3.5,
       blocks:[[-15,-5,-23,-14],[-1,8,-22,-13],[7.5,14.5,-11.5,-4],[-22,-14,19,29],[-6,2,19,29],[-23,-13,39,48],[-6.5,2.5,39,48]],
@@ -403,21 +403,21 @@ const BALANCE={
   props:{hp:{ruin:900, bunker:2200, wreck:700, leanto:320, block:950, tanks:480, yard:380}, rubbleK:{ruin:.62, bunker:.62, wreck:.55, leanto:.35, block:.6, tanks:.45, yard:.35},
     minR:1.2, heavyK:2.5, coverR:2.2, cover:{inf:.8, rubble:.9}},
   zones:{
-    hq:      {label:'HQ',      r:54,income:18,mp:1,  garrison:8,garrisonHp:1.6,capMult:.45,value:3,  slots:{mil:5,eco:2,fort:5},ecoMult:1,  heal:.06, repairs:true,
+    hq:      {label:'HQ',      r:38,income:18,mp:1,  garrison:8,garrisonHp:1.6,capMult:.45,value:3,  slots:{mil:5,eco:2,fort:5},ecoMult:1,  heal:.06, repairs:true,
       roster:['rifle','mg','at','sniper','flagb','tech','ltank','mtank','htank','spg','how','lheli','heli','vtol','qaa','flak','sam','airship'],naval:[],
       garrisonSeq:['rifle','mg','at','rifle','mg','at'],prod:{every:28,cap:5,seq:['rifle','mg','rifle','at']}},
-    fortress:{label:'Fortress',r:58,income:6, mp:.6, garrison:7,garrisonHp:1.5,capMult:.6, value:2.4,slots:{mil:4,eco:1,fort:5},ecoMult:.8, heal:.06, repairs:true,
+    fortress:{label:'Fortress',r:40,income:6, mp:.6, garrison:7,garrisonHp:1.5,capMult:.6, value:2.4,slots:{mil:4,eco:1,fort:5},ecoMult:.8, heal:.06, repairs:true,
       roster:['rifle','mg','at','sniper','flagb','tech','ltank','mtank','htank','spg','how','lheli','heli','vtol','qaa','flak','sam','airship'],naval:['boat','monitor','bmar','lcvp'],
       garrisonSeq:['rifle','mg','at','rifle','mg','at'],prod:{every:48,cap:4,seq:['rifle','mg','at','ltank']}},
     town:    {label:'Town',    r:18.9,income:15,mp:2.5,garrison:3,garrisonHp:1,  capMult:1.1,value:1.8,slots:{mil:3,eco:4,fort:2},ecoMult:1.4,heal:.035,repairs:false,
       roster:['rifle','mg','at','sniper','flagb','tech','ltank','qaa','flak'],naval:['boat','bmar'],
       garrisonSeq:['rifle','mg','rifle'],prod:{every:35,cap:3,seq:['rifle','rifle','mg']}},
-    airbase: {label:'Airbase', r:13,income:10,mp:1,  garrison:5,garrisonHp:1.25,capMult:.8,value:2.2,slots:{mil:2,eco:1,fort:3},ecoMult:1,  heal:.045,repairs:true,
+    airbase: {label:'Airbase', r:17,income:10,mp:1,  garrison:5,garrisonHp:1.25,capMult:.8,value:2.2,slots:{mil:2,eco:1,fort:3},ecoMult:1,  heal:.045,repairs:true,
       roster:['rifle','mg','lheli','heli','vtol','airship','intc','cas','bomb'],naval:[],
       garrisonSeq:['rifle','mg','rifle','at','mg'],prod:{every:45,cap:2,seq:['rifle','mg','rifle']},
       // planes = aircraft based here without a hangar; terminals = planes serviced at once (the rest circle until one frees up);
       // runway = runway length (m)
-      planes:2, terminals:3, runway:54},
+      planes:2, terminals:3, runway:70},
     // (27.26, Chris) Keegan's Colony Ring Farm: a walled farm compound to capture (no build plots, no garrison of its own). r = the
     // capture ring (inside the outer wall); a compact farm takes its own r, income and manpower from ringFarm below
     farm:    {label:'Ring Farm',r:27.3,income:8,mp:1.2, garrison:0,garrisonHp:1,  capMult:1.3,value:1.4,slots:{mil:0,eco:0,fort:0},ecoMult:1,  heal:.04, repairs:false,
@@ -468,10 +468,10 @@ const BALANCE={
   // taking buildTime[tier] s each (paused if the base comes under attack again). Each turret can be specialised once, for specCost[tier]: ai (anti-infantry),
   // av (anti-vehicle) or aa (anti-air), which changes its gun. The AI specialises once it has aiAt x the cost.
   turrets:{cap:{town:2,airbase:2,hq:3,fortress:3}, towerTop:1.62, lift:{2:.28,3:1.383,fort2:.384}, rebuild:60, quiet:10, buildTime:[0,10,14,18], specCost:[0,140,200,300], aiAt:3,
-    mounts:{hq:{sentry:[[34.572,2.91,23.28,0],[34.572,2.91,-23.28,0],[11.058,2.91,-43.302,1.571],[-18.042,2.91,43.302,-1.571]],
-                siege:[[33.174,6.2,41.904,-0.893],[33.174,6.2,-41.904,0.893],[-33.174,6.6,41.904,4.051],[-33.174,6.6,-41.904,2.232]]},   // (v25.9) on the firebase gun towers
-            fortress:{sentry:[[33.804,2.4,-33.804,0.785],[-33.804,2.4,-33.804,2.356],[-33.804,2.4,33.804,3.927],[33.804,2.4,33.804,-0.785]],
-                siege:[[44.817,5.0,18.567,-0.393],[44.817,5.0,-18.567,0.393],[-44.817,5.4,-18.567,2.749],[-44.817,5.4,18.567,3.534]]}},
+    mounts:{hq:{sentry:[[24.20,2.91,16.296,0],[24.20,2.91,-16.296,0],[7.741,2.91,-30.311,1.571],[-12.629,2.91,30.311,-1.571]],
+                siege:[[23.222,6.2,29.333,-0.893],[23.222,6.2,-29.333,0.893],[-23.222,6.6,29.333,4.051],[-23.222,6.6,-29.333,2.232]]},   // (v25.9) on the firebase gun towers
+            fortress:{sentry:[[23.663,2.4,-23.663,0.785],[-23.663,2.4,-23.663,2.356],[-23.663,2.4,23.663,3.927],[23.663,2.4,23.663,-0.785]],
+                siege:[[31.372,5.0,12.997,-0.393],[31.372,5.0,-12.997,0.393],[-31.372,5.4,-12.997,2.749],[-31.372,5.4,12.997,3.534]]}},
     tiers:{
       1:{name:'Auto Turret',     hp:600, range:25,dmg:3,  rof:.18,acc:.6, splash:0,  weapon:'hmg', arm:6},
       2:{name:'Twin Autocannon', hp:950, range:29,dmg:11, rof:.42,acc:.68,splash:.8, weapon:'autocannon', arm:9},
@@ -1766,7 +1766,7 @@ function buildMap(seed){
   const n1=makeNoise(seed),n2=makeNoise(seed+7),n3=makeNoise(seed+13);
   const VW=GW+1,VH=GH+1,hv=new Float32Array(VW*VH);
   const ZONES_DEF=MAP.zonesFinal,BLOBS=MAP.blobs,CARVES=MAP.carves,RIDGES=MAP.ridges,NECKS=MAP.necks,SX=MAP.ns[0],SZ=MAP.ns[1],CHANNELS=MAP.channels||[],SPANS=MAP.spans||[],ISLES=MAP.isles||[];
-  const baseOuterR=t=>t==='hq'?66:t==='fortress'?58:ZTYPES[t].r+(t==='town'?3.5:0);
+  const baseOuterR=t=>t==='hq'?46:t==='fortress'?41:t==='airbase'?50:ZTYPES[t].r+(t==='town'?3.5:0);
   const ISLES_EFF=ISLES.map(b=>{let rx=b.rx,rz=b.rz;for(const z of ZONES_DEF)if((z[1]==='hq'||z[1]==='fortress')&&Math.hypot(z[2]-b.x,z[3]-b.z)<Math.max(b.rx,b.rz)){const need=baseOuterR(z[1])+22;rx=Math.max(rx,need);rz=Math.max(rz,need);}return rx===b.rx&&rz===b.rz?b:{x:b.x,z:b.z,rx,rz};});
   const zblobs=ZONES_DEF.map(z=>({x:z[2],z:z[3],rx:baseOuterR(z[1])+7,rz:baseOuterR(z[1])+7}));
   const RIB=RIDGES.map(r=>[Math.min(r.a[0],r.b[0])-r.w,Math.max(r.a[0],r.b[0])+r.w,Math.min(r.a[1],r.b[1])-r.w,Math.max(r.a[1],r.b[1])+r.w]);   // (v26.71) each ridge's box
@@ -2566,9 +2566,9 @@ function createGame(opts){
   // (v25.17) a building blocks its real footprint (an oriented ellipse along the plot, BALANCE.plotFoot by type), not a small circle,
   // so troops walk round the long halls instead of through their ends
   function blockPlot(p,on){if(p.staticHangar)return;const t=p.fac&&p.fac.type,F=(BALANCE.plotFoot||{})[t];if(!F){p.blocked=on;blockArea(p.x,p.z,2.6,on);return;}
-    p.blocked=on;const a=F[0],b=F[1],c=Math.cos(p.ang||0),sn=Math.sin(p.ang||0),R=Math.hypot(a,b)+1.2;
+    p.blocked=on;const k0=p.compact?.72:1,pad=p.compact?.45:.9,a=F[0]*k0,b=F[1]*k0,c=Math.cos(p.ang||0),sn=Math.sin(p.ang||0),R=Math.hypot(a,b)+1.2;
     for(let j=Math.floor((p.z-R-Z0)/CELL);j<=Math.floor((p.z+R-Z0)/CELL);j++)for(let i=Math.floor((p.x-R-X0)/CELL);i<=Math.floor((p.x+R-X0)/CELL);i++){
-      if(i<0||j<0||i>=GW||j>=GH)continue;const k=j*GW+i,dx=X0+(i+.5)*CELL-p.x,dz=Z0+(j+.5)*CELL-p.z,u=dx*c+dz*sn,v=-dx*sn+dz*c;if(Math.abs(u)>a+.9||Math.abs(v)>b+.9)continue;   // (v26.42) the hall's full box plus a vehicle's half-width: routes go round the building, never through a gap a tank can't fit
+      if(i<0||j<0||i>=GW||j>=GH)continue;const k=j*GW+i,dx=X0+(i+.5)*CELL-p.x,dz=Z0+(j+.5)*CELL-p.z,u=dx*c+dz*sn,v=-dx*sn+dz*c;if(Math.abs(u)>a+pad||Math.abs(v)>b+pad)continue;   // (v26.42) the hall's full box plus a vehicle's half-width: routes go round the building, never through a gap a tank can't fit
       if(on){if(!plotSave.has(k))plotSave.set(k,pass[k]);pass[k]=0;}else if(plotSave.has(k)){pass[k]=plotSave.get(k);plotSave.delete(k);}syncCell(k);}}
   function blockArea(x,z,r,on){
     for(let j=Math.floor((z-r-Z0)/CELL);j<=Math.floor((z+r-Z0)/CELL);j++)for(let i=Math.floor((x-r-X0)/CELL);i<=Math.floor((x+r-X0)/CELL);i++){
@@ -2596,11 +2596,11 @@ function createGame(opts){
   // taxiway with links at both ends and the middle, and the apron with its terminal stands on the far side of the taxiway.
   // In runway coordinates (s along it, q across it, runway centre q=0): taxiway q=5.5, stands q=11, terminal q=16.5.
   const airCorr=[];G.airCorr=airCorr;
-  const AQ0=-7.2,AQ1=19.5;   // the cleared strip across the runway
+  const AQ0=-10.0,AQ1=28.5;   // the cleared strip across the runway
   function inCorr(x,z,pad){for(const A of airCorr){const s=(x-A.cx)*A.ux+(z-A.cz)*A.uz,q=(x-A.cx)*A.nx+(z-A.cz)*A.nz;
-    if(Math.abs(s)<=A.L/2+6+pad&&q>=AQ0-pad&&q<=AQ1+pad)return true;}return false;}
+    if(Math.abs(s)<=A.L/2+10+pad&&q>=AQ0-pad&&q<=AQ1+pad)return true;}return false;}
   for(const z of G.zones){if(z.type!=='airbase')continue;
-    const AB=ZTYPES.airbase,L=AB.runway,half=L/2+6,toC=Math.atan2(-z.z,-z.x);
+    const AB=ZTYPES.airbase,L=AB.runway,half=L/2+10,toC=Math.atan2(-z.z,-z.x);
     let best=toC,bs=1e9;
     for(let k=0;k<24;k++){const ang=k/24*TAU,ux=Math.cos(ang),uz=Math.sin(ang),nx=-uz,nz=ux,cx=z.x-nx*6,cz=z.z-nz*6;let sc=angD(ang,toC)*.4;
       for(let t=-half;t<=half;t+=4)for(const q of [AQ0,0,6,12,AQ1]){const x=cx+ux*t+nx*q,zz=cz+uz*t+nz*q;
@@ -2690,9 +2690,9 @@ function createGame(opts){
       const A=z.air;z.gate=Math.atan2(A.nz,A.nx);
       // a row behind the terminal, guard posts past each runway end, more along the far side of the runway
       for(const o of [0,-8,8,-16,16,-24,24])out.push({x:A.cx+A.nx*(AQ1+6)+A.ux*o,z:A.cz+A.nz*(AQ1+6)+A.uz*o,ang:z.gate,tag:'apron'});
-      for(const e of [1,-1])for(const q of [0,7,-7])out.push({x:A.cx+A.ux*e*(A.L/2+11)+A.nx*q,z:A.cz+A.uz*e*(A.L/2+11)+A.nz*q,ang:Math.atan2(A.uz*e,A.ux*e),tag:'end'});
+      for(const e of [1,-1])for(const q of [0,7,-7])out.push({x:A.cx+A.ux*e*(A.L/2+15)+A.nx*q,z:A.cz+A.uz*e*(A.L/2+15)+A.nz*q,ang:Math.atan2(A.uz*e,A.ux*e),tag:'end'});
       for(const o of [-10,10,0,-20,20])out.push({x:A.cx+A.nx*(AQ0-6.5)+A.ux*o,z:A.cz+A.nz*(AQ0-6.5)+A.uz*o,ang:z.gate+Math.PI,tag:'far'});
-      const s=addStreet(z,z.gate,22,3,null,[A.cx+A.nx*(AQ1+2.5),A.cz+A.nz*(AQ1+2.5)]);if(s){s.pts.unshift([A.cx+A.nx*16,A.cz+A.nz*16]);lineStreet(s,out,{start:0});}
+      const s=addStreet(z,z.gate,22,3,null,[A.cx+A.nx*(AQ1+2.5),A.cz+A.nz*(AQ1+2.5)]);if(s){s.pts.unshift([A.cx+A.nx*24,A.cz+A.nz*24]);lineStreet(s,out,{start:0});}
     }else if(T==='fortress'){
       // one gate and a short approach road; bastions hug the walls, the rest sit just outside on level ground
       z.gate=pickGate(z,[0],18,wa!=null?g=>-angD(g,wa)*.15:null);
@@ -3020,7 +3020,7 @@ function createGame(opts){
     // place nearby, and suggested building spots (the AI's and Devtest's choices) a line runs over move off it
     const KT={mil:'motorpool',eco:'market',fort:'pillbox'};
     for(const z of G.zones){
-      for(const p of z.plots){if(!p.fac||p.staticHangar||!lineErr(p.fac.type,p.x,p.z,p.ang))continue;
+      for(const p of z.plots){if(!p.fac||p.staticHangar||p.inBase||p.portSy||!lineErr(p.fac.type,p.x,p.z,p.ang))continue;
         const pos=freePos(z,p.fac.type,Math.atan2(p.z-z.z,p.x-z.x),true,p);if(!pos)continue;
         const on=p.blocked;if(on)blockPlot(p,false);p.x=pos.x;p.z=pos.z;p.ang=pos.ang;p.y=footH(pos.x,pos.z);const w=waterNear(pos.x,pos.z);if(w)p.water=w;else delete p.water;if(on)blockPlot(p,true);
         for(const u of G.units)if(u.plot===p){u.x=u.ax=u.lx=p.x;u.z=u.az=u.lz=p.z;u.ang=p.ang;}}
@@ -3057,7 +3057,7 @@ function createGame(opts){
     for(let b=0;b<TAU;b+=.785){const px=x+Math.cos(b)*2.8,pz=zz+Math.sin(b)*2.8;const h=heightAt(px,pz);if(h<.6)return 'Too close to the water.';lo=Math.min(lo,h);hi=Math.max(hi,h);}
     if(hi-lo>6)return 'Too sheer even to level: pick a gentler spot.';
     if(wallCell){const onWall=(px,pz)=>{const c=cellOf(px,pz);return c>=0&&wallCell[c];};if(onWall(x,zz))return 'A fortress wall is in the way.';for(let b=0;b<TAU;b+=.785)if(onWall(x+Math.cos(b)*2.8,zz+Math.sin(b)*2.8))return 'A fortress wall is in the way.';}
-    for(const o of G.zones){if(o!==z&&Math.hypot(o.x-x,o.z-zz)<Math.max(o.r,o.type==='hq'?66:o.type==='fortress'?58:o.r)+5)return `Too close to ${o.name}.`;
+    for(const o of G.zones){if(o!==z&&Math.hypot(o.x-x,o.z-zz)<Math.max(o.r,o.type==='hq'?46:o.type==='fortress'?41:o.type==='airbase'?48:o.r)+5)return `Too close to ${o.name}.`;
       for(const q of o.plots)if(!q.staticHangar&&Math.abs(q.x-x)<16&&Math.abs(q.z-zz)<16&&(Math.hypot(q.x-x,q.z-zz)<BLD.spacing||lotsHit(meB,plotLot(q),LT.gap/2)||lotsHit(meL,plotLot(q,false),LT.gap/2)))return 'Too close to another building: leave its yard clear.';}
     for(const s0 of streets)if(lotAny(meB,(px,pz)=>streetDist(s0,px,pz)<s0.w/2+LT.road))return 'Keep the road clear.';
     {const le=lineErr(type,x,zz,ang);if(le)return le;}
@@ -3106,8 +3106,49 @@ function createGame(opts){
   function facCountAt(z,type){let n=0;for(const p of z.plots)if(p.fac&&p.fac.type===type)n++;return n;}
   function fortCountAt(z){let n=0;for(const p of z.plots)if(p.fac&&FACILITIES[p.fac.type].slot==='fort')n++;return n;}
   function airbaseHangarPos(z){
-    const W=z.wall||BALANCE.walls.airbase,ca=(7.6+W.front+W.thick)/2,cb=12.6,pt=wallWorld(z,ca,cb);
+    const W=z.wall||BALANCE.walls.airbase,a0=8.4,L=W.front+W.thick-a0,ca=a0+L/2,cb=16.6,pt=wallWorld(z,ca,cb);
     return {x:pt.x,z:pt.z,ang:z.gate||0,staticHangar:true,hangarB:cb};
+  }
+  function baseMilSlots(z){
+    const W=z.wall;if(!W)return [];
+    if(z.type==='hq')return [
+      {a:11.5,b:-13.5,angOff:-Math.PI/2,type:'barracks'},
+      {a:-2.0,b:-13.5,angOff:-Math.PI/2,type:'motorpool'},
+      {a:1.5,b:14.0,angOff:Math.PI/2,type:'foundry'},
+      {a:13.5,b:10.5,angOff:Math.PI/2,type:'helipad'},
+    ];
+    if(z.type==='fortress')return [
+      {a:-5.5,b:-13.0,angOff:-Math.PI/2,type:'barracks'},
+      {a:-5.5,b:13.0,angOff:Math.PI/2,type:'motorpool'},
+      {a:5.5,b:11.5,angOff:Math.PI/2,type:'foundry'},
+      {a:5.5,b:-11.5,angOff:-Math.PI/2,type:'helipad'},
+    ];
+    if(z.type==='airbase')return [
+      {a:14.2,b:-31.0,angOff:0,type:'barracks'},
+      {a:14.2,b:31.0,angOff:0,type:'helipad'},
+    ];
+    if(z.portWall)return [
+      {a:10.5,b:28.5,angOff:0,type:'barracks'},
+    ];
+    if(z.type==='town'&&W.mega)return [
+      {a:7.5,b:-10.5,angOff:-Math.PI/2,type:'barracks'},
+      {a:7.5,b:10.5,angOff:Math.PI/2,type:'motorpool'},
+    ];
+    if(z.type==='town')return [
+      {a:-.8,b:-4.6,angOff:-Math.PI/2,type:'barracks',compact:true},
+      {a:-.8,b:4.6,angOff:Math.PI/2,type:'motorpool',compact:true},
+    ];
+    return [];
+  }
+  function findInnerMilSpot(z,type){
+    const slots=baseMilSlots(z);if(!slots.length)return null;
+    const ordered=slots.filter(s=>s.type===type).concat(slots.filter(s=>s.type!==type));
+    for(const s of ordered){
+      const pt=wallWorld(z,s.a,s.b);
+      if(z.plots.some(p=>!p.staticHangar&&Math.hypot(p.x-pt.x,p.z-pt.z)<4.5))continue;
+      return {x:pt.x,z:pt.z,ang:(z.gate||0)+(s.angOff||0),inBase:true,compact:!!s.compact};
+    }
+    return null;
   }
   function findBaseSpot(z,type){
     const D=FACILITIES[type];if(!z||!D)return null;
@@ -3122,6 +3163,7 @@ function createGame(opts){
           if(w&&!siteErr(z,x,zz,ang,type))return {x,z:zz,ang,water:w};}}
       return null;
     }
+    if(D.slot==='mil'&&z.wall){const ins=findInnerMilSpot(z,type);if(ins)return ins;}
     const spots=(z.spots||[]).filter(s=>!s.portSy&&!z.plots.some(p=>!p.staticHangar&&Math.hypot(p.x-s.x,p.z-s.z)<BLD.spacing));
     for(const wantKind of [true,false])for(const s of spots){
       if(wantKind&&s.kind!==D.slot)continue;
@@ -3164,10 +3206,11 @@ function createGame(opts){
     const z=G.zones[zid],D=FACILITIES[type],sp=findBaseSpot(z,type);
     if(!sp)return {ok:false,err:`No clear room left around ${z.name}.`};
     F[f].money-=D.cost;
-    const prep=!sp.staticHangar&&!sp.portSy&&sitePrep(sp.x,sp.z);if(prep)prepSite(sp.x,sp.z);
+    const prep=!sp.staticHangar&&!sp.portSy&&!sp.inBase&&sitePrep(sp.x,sp.z);if(prep)prepSite(sp.x,sp.z);
     if(sp.spot)sp.spot.used=true;
     const p=newPlot(z,sp.x,sp.z,sp.ang,type);
     if(sp.staticHangar){p.staticHangar=true;p.hangarB=sp.hangarB;p.y=z.y;}
+    if(sp.inBase){p.inBase=true;if(sp.compact)p.compact=true;p.y=z.y;}
     if(sp.portSy){p.portSy=true;p.y=z.y;}
     if(sp.water)p.water=sp.water;
     p.fac={type,level:1,state:'building',t:0,T:D.time*(prep?1.3:1),selfBuild:true,prodT:0,prodI:0,pstate:'idle',unit:null};
@@ -3786,7 +3829,10 @@ function createGame(opts){
   if(!CVM)for(let f=0;f<NF;f++){if(f===HF||f===LF)continue;
     const hq=G.zones[mapDef.slots[slotOf[f]]];
     ST.squad.forEach((t,i)=>{const u=spawnUnit(t,f,hq.x+3+(i%3)*2.2,hq.z+5+Math.floor(i/3)*2.2);if(u.def.builder)u.roverHome=hq.id;});
-    ST.facilities.forEach((type,k)=>{const s=hq.spots.find(q=>!q.used&&q.kind===FACILITIES[type].slot&&!siteErr(hq,q.x,q.z,q.ang,type))||hq.spots.find(q=>!q.used&&q.kind===FACILITIES[type].slot&&!lineErr(type,q.x,q.z,q.ang))||hq.spots.find(q=>!q.used&&q.kind===FACILITIES[type].slot);if(!s)return;s.used=true;const p=newPlot(hq,s.x,s.z,s.ang,type);
+    ST.facilities.forEach((type,k)=>{
+      if(FACILITIES[type].slot==='mil'){const sp=findBaseSpot(hq,type);if(!sp)return;const p=newPlot(hq,sp.x,sp.z,sp.ang,type);if(sp.inBase){p.inBase=true;if(sp.compact)p.compact=true;p.y=hq.y;}
+        p.fac={type,level:1,state:'ready',t:0,T:1,prodT:ST.facilityFirst+k*ST.facilityStagger,prodI:0,pstate:'idle',unit:null};blockPlot(p,true);attachBody(hq,p);return;}
+      const s=hq.spots.find(q=>!q.used&&q.kind===FACILITIES[type].slot&&!siteErr(hq,q.x,q.z,q.ang,type))||hq.spots.find(q=>!q.used&&q.kind===FACILITIES[type].slot&&!lineErr(type,q.x,q.z,q.ang))||hq.spots.find(q=>!q.used&&q.kind===FACILITIES[type].slot);if(!s)return;s.used=true;const p=newPlot(hq,s.x,s.z,s.ang,type);
       p.fac={type,level:1,state:'ready',t:0,T:1,prodT:ST.facilityFirst+k*ST.facilityStagger,prodI:0,pstate:'idle',unit:null};blockPlot(p,true);attachBody(hq,p);});
   }
   if(!CVM)for(const z of G.zones)if(!z.farm&&z.owner!=null&&z.owner!==LF&&z.owner!==HF)spawnBaseRover(z,false);
@@ -3811,6 +3857,8 @@ function createGame(opts){
         if(z.plots.some(p=>p.fac&&p.fac.type===type))continue;
         if(type==='hangar'&&z.type==='airbase'){const sp=airbaseHangarPos(z),p=newPlot(z,sp.x,sp.z,sp.ang,type);p.staticHangar=true;p.hangarB=sp.hangarB;p.y=z.y;
           p.fac={type,level:1,state:'ready',t:0,T:1,prodT:1e9,prodI:0,pstate:'idle',unit:null};attachBody(z,p);emit('facility',p,z);continue;}
+        if(D.slot==='mil'&&!D.coastal){const sp=findBaseSpot(z,type);if(sp&&sp.inBase){const p=newPlot(z,sp.x,sp.z,sp.ang,type);p.inBase=true;if(sp.compact)p.compact=true;p.y=z.y;
+            p.fac={type,level:1,state:'ready',t:0,T:1,prodT:ST.facilityFirst,prodI:0,pstate:'idle',unit:null};blockPlot(p,true);attachBody(z,p);emit('facility',p,z);continue;}}
         const s=z.spots.find(q=>!q.used&&q.kind===D.slot&&(!D.coastal||q.water)&&!lineErr(type,q.x,q.z,q.ang));
         if(!s){if(D.coastal||!z.spots.some(q=>!q.used&&q.kind===D.slot)||z.plots.length>=z.budget)continue;const pos=freePos(z,type,null,false);if(!pos)continue;if(sitePrep(pos.x,pos.z))prepSite(pos.x,pos.z);
           const p=newPlot(z,pos.x,pos.z,pos.ang,type);p.fac={type,level:1,state:'ready',t:0,T:1,prodT:type==='hangar'?1e9:ST.facilityFirst,prodI:0,pstate:'idle',unit:null};blockPlot(p,true);
@@ -3824,7 +3872,7 @@ function createGame(opts){
     const air=G.zones.find(z=>z.owner===me&&z.type==='airbase'),port=G.zones.find(z=>z.owner===me&&z.port);let k=0;
     const CVU=['destroyer','aaboat','lcvp'];   // (26.20, Keegan) no lone Deck Riflemen or Boarding Marines: those come as the Rifle and Boarding Marine squads   // the carrier battle's own units (its planes and the monitor come in anyway)
     for(const [t,d] of Object.entries(UTYPES)){if(d.struct||d.static||d.rail||d.bturret||d.carrier||d.builder||(d.noRecruit&&!d.plane&&!CVU.includes(t)))continue;
-      if(d.plane){if(!air)continue;const pl=air.plots.find(p=>p.fac&&p.fac.type==='hangar'),pt=pl&&pl.staticHangar?wallWorld(air,5.0,(pl.hangarB!=null?pl.hangarB:12.6)-k*3.5):null,x=pt?pt.x:(pl?pl.x:air.x),zz=pt?pt.z:(pl?pl.z:air.z);
+      if(d.plane){if(!air)continue;const pl=air.plots.find(p=>p.fac&&p.fac.type==='hangar'),pt=pl&&pl.staticHangar?wallWorld(air,5.2,(pl.hangarB!=null?pl.hangarB:16.6)-k*3.5):null,x=pt?pt.x:(pl?pl.x:air.x),zz=pt?pt.z:(pl?pl.z:air.z);
         const u=spawnUnit(t,me,pt?x:x+k%3*3,pt?zz:zz+3);u.homeZone=air;u.pstate='ground';u.landed=true;u.altK=0;u.term=null;u.rearmT=u.rearmMax=1;u.repairRate=0;u.ammo=u.def.ammo;u.manual=false;if(pt)u.ang=(air.gate||0)+Math.PI;k++;continue;}
       if(d.naval){if(!port)continue;const wp=port.spots.find(p=>p.water)||port.plots.find(p=>p.water);if(!wp)continue;const n=k++;   // spread out along the shore, big ships further out
         spawnUnit(t,me,wp.water.x+(n%4)*7,wp.water.z+Math.floor(n/4)*9+(HULL[t]||3));continue;}
@@ -6050,7 +6098,7 @@ function createGame(opts){
           if(planesAt(z)>=planeCap(z)||atCap(z.owner)){f.pstate='full';continue;}
           const type=airType(z.owner,f);f.next=type;f.pstate='building';f.prodT-=dt*devK(z.owner);if(f.prodT>0)continue;
           let sx=p.x,sz=p.z,ang=Math.atan2(z.z-sz,z.x-sx);
-          if(p.staticHangar){const out=wallWorld(z,5.0,p.hangarB!=null?p.hangarB:12.6);sx=out.x;sz=out.z;ang=(z.gate||0)+Math.PI;}
+          if(p.staticHangar){const out=wallWorld(z,5.2,p.hangarB!=null?p.hangarB:16.6);sx=out.x;sz=out.z;ang=(z.gate||0)+Math.PI;}
           else{const W=z.wall,inside=!W||cellZone[cellOf(p.x,p.z)]===z.id+1;if(!inside&&z.air&&z.air.terms){let bt=null,bd=1e9;for(const t of z.air.terms){if(t.u||t.off&&!z.apronUp)continue;const d=Math.hypot(t.x-p.x,t.z-p.z);if(d<bd){bd=d;bt=t;}}if(bt){sx=bt.x;sz=bt.z;ang=Math.atan2(z.z-sz,z.x-sx);}}}
           const u=spawnUnit(type,z.owner,sx,sz);u.homeZone=z;u.pstate='ground';u.landed=true;u.altK=0;u.term=null;
           u.rearmT=u.rearmMax=PR.planeReady;u.repairRate=0;u.ammo=u.def.ammo;u.manual=false;u.ang=ang;u.inHangar=p.i;emit('hangarDoor',p,u);
