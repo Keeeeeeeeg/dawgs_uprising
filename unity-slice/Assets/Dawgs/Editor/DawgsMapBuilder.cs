@@ -139,7 +139,8 @@ public static class DawgsMapBuilder
         foreach (var f in Directory.GetFiles(src))
         {
             string o = Path.Combine(dst, Path.GetFileName(f));
-            if (File.Exists(o) && new FileInfo(o).Length == new FileInfo(f).Length) continue;
+            // compare contents, not just sizes: a re-export renumbers its textures, and a different texture can have the same size
+            if (File.Exists(o) && new FileInfo(o).Length == new FileInfo(f).Length && System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(o), File.ReadAllBytes(f))) continue;
             File.Copy(f, o, true); n++;
         }
         AssetDatabase.Refresh();
