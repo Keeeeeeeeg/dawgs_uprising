@@ -47,7 +47,7 @@ public class DawgsFlag : VisualElement
 
 public class DawgsIcon : VisualElement
 {
-    public enum Kind { Fight, Halt, Guard, Aggressive, Hold, ReturnFire, Flag, Unload, Walls }
+    public enum Kind { Fight, Halt, Guard, Aggressive, Hold, ReturnFire, Flag, Unload, Walls, Silo, Nuke }
     public Kind kind;
     public Color color = new Color(0x7c / 255f, 0xc9 / 255f, 0x4f / 255f);
     public DawgsIcon(Kind k) { kind = k; generateVisualContent += Draw; pickingMode = PickingMode.Ignore; AddToClassList("cb-ic"); }
@@ -96,6 +96,17 @@ public class DawgsIcon : VisualElement
                 p.MoveTo(V(-1.2f, 0.9f)); p.LineTo(V(-1.2f, -0.7f)); p.LineTo(V(-0.85f, -0.7f)); p.LineTo(V(-0.85f, -0.35f)); p.LineTo(V(-0.45f, -0.35f)); p.LineTo(V(-0.45f, -0.7f));
                 p.LineTo(V(-0.1f, -0.7f)); p.LineTo(V(-0.1f, -0.35f)); p.LineTo(V(0.3f, -0.35f)); p.LineTo(V(0.3f, -0.7f)); p.LineTo(V(0.65f, -0.7f)); p.LineTo(V(0.65f, -0.35f));
                 p.LineTo(V(1.0f, -0.35f)); p.LineTo(V(1.0f, -0.7f)); p.LineTo(V(1.2f, -0.7f)); p.LineTo(V(1.2f, 0.9f)); p.ClosePath(); p.Fill();
+                break;
+            case Kind.Silo:   // the radiation trefoil
+            case Kind.Nuke:
+                for (int k = 0; k < 3; k++)
+                {
+                    float a0 = -90f + k * 120f - 30f, a1 = a0 + 60f;
+                    p.BeginPath(); p.MoveTo(V(0f, 0f)); p.Arc(V(0f, 0f), s * 0.95f, Angle.Degrees(a0), Angle.Degrees(a1)); p.ClosePath(); p.Fill();
+                }
+                p.fillColor = new Color(0.08f, 0.1f, 0.06f, 0.9f); p.BeginPath(); p.Arc(V(0f, 0f), s * 0.28f, Angle.Degrees(0f), Angle.Degrees(360f)); p.Fill();
+                p.fillColor = color; p.BeginPath(); p.Arc(V(0f, 0f), s * 0.17f, Angle.Degrees(0f), Angle.Degrees(360f)); p.Fill();
+                if (kind == Kind.Nuke) { p.BeginPath(); p.Arc(V(0f, 0f), s * 1.12f, Angle.Degrees(0f), Angle.Degrees(360f)); p.Stroke(); }
                 break;
         }
     }

@@ -74,6 +74,7 @@ public partial class DawgsGame : MonoBehaviour
         public float threatT = -1e9f;         // the last time an enemy stood in it
         public Wall wall;                     // a walled base's gate and wall posts
         public float prodT; public int prodI; // its own production (DawgsGameBases)
+        public bool silo; public float siloUp = -1f; public int msl; public float mslT; public Vector3 siloAt; public DawgsSiloVis siloVis;   // an HQ's Nuke Silo (DawgsGameMissiles)
     }
     public class QItem { public string type; public float left, total; }
     public class Message { public float t; public string text; public int army = -1; public bool alert; }
@@ -165,6 +166,8 @@ public partial class DawgsGame : MonoBehaviour
         }
         SetupPortsAndFarms();
         SetupBases();
+        SetupSilos();
+        SetupCranes();
         Msg("Every army is your enemy. Take every zone.", -1, true);
         aiT = 3f; aiWaveT.Clear();
         foreach (var A in armies) if (A.id != player && !A.locals) aiWaveT[A.id] = S.aiWave + 10f + A.id * 4f;

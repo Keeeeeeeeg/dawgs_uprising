@@ -131,6 +131,7 @@ if 'lcvp' in U: U['lcvp']['noRecruit'] = False
 for k in ('intc', 'cas', 'bomb'):   # built at an Airbase's Hangar
     if k in U: U[k]['noRecruit'] = False
 gd['zones'] = mp['zones']
+gd['transit'] = mp.get('transit') or {'quays': [], 'lanes': []}   # (27.28) quay cranes and freighter lanes (DawgsCranes)
 # (27.28) ring farms: what probe_farm.js found (the walls that open when one falls, its gate road, hub, pad and decks)
 fp = os.path.join(raw, 'farms.json')
 if os.path.exists(fp):

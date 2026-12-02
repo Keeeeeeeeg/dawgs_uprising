@@ -5,6 +5,7 @@
 //   F fight-move · H halt · G guard (click a unit to follow and protect) · Esc menu / cancel · Ctrl+A all military
 //   P pause · Space jump home · Home reset the camera view · middle drag orbit (Shift: pan) · mouse at a screen edge pans
 //   Tab scoreboard · M full-screen map · Shift+1-9 save a control group, 1-9 recall it (twice: jump to it) · Shift+M mute
+//   Q tactical nuke (click where to fire it: the nearest HQ with one ready launches it)
 //   unit hotkeys (Z rifleman, X machine gunner, C rocketeer, Shift+Z sniper ...) train at the base shown on the card
 using System.Collections.Generic;
 using System.Linq;
@@ -15,7 +16,7 @@ public class DawgsCommand : MonoBehaviour
 {
     public DawgsGame game;
     public DawgsHud hud;
-    public enum Armed { None, Fight, Guard, Ping }
+    public enum Armed { None, Fight, Guard, Ping, Missile }
     public Armed armed;
 
     Camera cam;
@@ -23,7 +24,7 @@ public class DawgsCommand : MonoBehaviour
     // right-button drag: a line to spread along, or (started on an enemy) a circle to attack
     bool rdrag, rLine, rCircle, rFight; float rLen, rRadius; Vector3 rCentre;
     readonly List<Vector2> rPts = new List<Vector2>(); readonly List<Vector3> rGround = new List<Vector3>();
-    LineRenderer lineLr, ringLr; float ringFade;
+    LineRenderer lineLr, ringLr, nukeLr; float ringFade;
     DawgsRtsCamera rts;
     float lastClickT; string lastClickType;
     readonly Dictionary<int, List<DawgsUnit>> groups = new Dictionary<int, List<DawgsUnit>>();
@@ -34,6 +35,7 @@ public class DawgsCommand : MonoBehaviour
     {
         cam = Camera.main; rts = cam ? cam.GetComponent<DawgsRtsCamera>() : null;
         lineLr = Preview("order line", 0.22f); ringLr = Preview("attack area", 0.3f); ringLr.loop = true;
+        nukeLr = Preview("nuke blast", 0.4f); nukeLr.loop = true;
     }
 
     LineRenderer Preview(string name, float width)
@@ -75,6 +77,9 @@ public class DawgsCommand : MonoBehaviour
         }
         else if (rdrag) CancelRightDrag();
         if (ringFade > 0f && !rdrag) { ringFade -= Time.unscaledDeltaTime; if (ringFade <= 0f) ringLr.enabled = false; }
+        // a tactical nuke armed: its blast ring follows the mouse over the ground
+        if (armed == Armed.Missile && !overUI && GroundAt(mp, out var ng)) Drape(nukeLr, ng, game.MissileSplash, new Color(1f, 0.3f, 0.2f, 0.95f));
+        else nukeLr.enabled = false;
         // the mouse at a screen edge pans, unless something is being dragged
         if (rts) rts.edgePan = !modal && !dragging && !rdrag && !rts.MiddleDragging && !(hud && hud.OverlayOpen);
 
@@ -98,6 +103,7 @@ public class DawgsCommand : MonoBehaviour
         if (kb.hKey.wasPressedThisFrame && OwnSelection) { game.OrderHalt(Sel); SetArmed(Armed.None); hud?.Toast("Halt"); }
         if (kb.gKey.wasPressedThisFrame && OwnSelection) SetArmed(armed == Armed.Guard ? Armed.None : Armed.Guard);
         if (kb.iKey.wasPressedThisFrame) SetArmed(armed == Armed.Ping ? Armed.None : Armed.Ping);
+        if (kb.qKey.wasPressedThisFrame) ArmMissile();
         for (int d = 1; d <= 9; d++)
         {
             var key = kb[(Key)((int)Key.Digit1 + d - 1)];
@@ -113,7 +119,7 @@ public class DawgsCommand : MonoBehaviour
                 string k = needShift ? def.hot.Substring(1) : def.hot;
                 if (k.Length != 1 || needShift != shift) continue;
                 Key key = KeyOf(k[0]); if (key == Key.None || !kb[key].wasPressedThisFrame) continue;
-                if (key == Key.F || key == Key.H || key == Key.G || key == Key.P || key == Key.I) continue;
+                if (key == Key.F || key == Key.H || key == Key.G || key == Key.P || key == Key.I || key == Key.Q) continue;
                 hud?.TrainHere(def.key);
             }
     }
@@ -131,6 +137,20 @@ public class DawgsCommand : MonoBehaviour
         if (a == Armed.Fight) hud?.Toast("Fight-move: right- or left-click where to go");
         else if (a == Armed.Guard) hud?.Toast("Guard: click one of your units to follow and protect it");
         else if (a == Armed.Ping) hud?.Toast("Ping: click the map");
+        else if (a == Armed.Missile) hud?.Toast("Tactical nuke: click where to fire it (Esc cancels)");
+    }
+
+    /// Q / the Silo tab: aim a tactical nuke, if one is ready
+    public void ArmMissile()
+    {
+        if (armed == Armed.Missile) { SetArmed(Armed.None); return; }
+        if (game.MissileStock(game.player) <= 0)
+        {
+            float n = game.MissileNext(game.player);
+            hud?.Toast(!game.HasSilo(game.player) ? "No Nuke Silo. Build one at your HQ: Recruit, Silo tab." : n < 0f ? "No tactical nuke ready." : $"No tactical nuke ready. Next one in {Mathf.CeilToInt(n / 60f)} min.", true);
+            return;
+        }
+        SetArmed(Armed.Missile);
     }
 
     // ---- picking ----
@@ -166,6 +186,12 @@ public class DawgsCommand : MonoBehaviour
         {
             if (armed == Armed.Fight) IssueAt(sp, true);
             else if (armed == Armed.Ping) hud?.Ping(gp);
+            else if (armed == Armed.Missile)
+            {
+                var err = game.LaunchMissile(game.player, gp);
+                if (err != null) hud?.Toast(err, true); else { hud?.Toast("Tactical nuke launched"); game.Fx.Marker(gp + Vector3.up * 0.2f, new Color(1f, 0.3f, 0.2f), game.MissileSplash * 2f, 2.5f); }
+                SetArmed(Armed.None); return;
+            }
             if (!shift) SetArmed(Armed.None);
             return;
         }
@@ -206,7 +232,7 @@ public class DawgsCommand : MonoBehaviour
         foreach (var u in Sel) if (u) { u.selected = false; if (u.ring) u.ring.SetActive(false); }
         Sel.Clear(); Sel.AddRange(us.Where(u => u && u.alive));
         foreach (var u in Sel) { u.selected = true; if (u.ring) u.ring.SetActive(true); }
-        if (!OwnSelection && armed != Armed.Ping) armed = Armed.None;
+        if (!OwnSelection && armed != Armed.Ping && armed != Armed.Missile) armed = Armed.None;
         hud?.SelectionChanged();
     }
 
@@ -217,7 +243,7 @@ public class DawgsCommand : MonoBehaviour
         rPts.Clear(); rGround.Clear(); rPts.Add(sp);
         bool ground = GroundAt(sp, out var g); if (ground) rGround.Add(g);
         // pressed on an enemy with fighting units selected: dragging draws a circle to attack everything inside
-        if (ground && armed != Armed.Guard && armed != Armed.Ping && OwnSelection && Sel.Any(u => u.Military))
+        if (ground && armed != Armed.Guard && armed != Armed.Ping && armed != Armed.Missile && OwnSelection && Sel.Any(u => u.Military))
         {
             var foe = UnitAt(sp, u => u.army != game.player);
             if (foe != null) { rCircle = true; rCentre = g; }
@@ -246,7 +272,7 @@ public class DawgsCommand : MonoBehaviour
         bool circle = rCircle && rRadius > 2.5f, line = rLine && rGround.Count > 1; bool fight = rFight || armed == Armed.Fight;
         rdrag = false; lineLr.enabled = false;
         if (armed == Armed.Guard) { GuardAt(sp); return; }
-        if (armed == Armed.Ping) { SetArmed(Armed.None); return; }
+        if (armed == Armed.Ping || armed == Armed.Missile) { SetArmed(Armed.None); return; }
         if (!OwnSelection) { SetArmed(Armed.None); ringLr.enabled = false; return; }
         if (circle)
         {
@@ -324,15 +350,19 @@ public class DawgsCommand : MonoBehaviour
         lineLr.startColor = lineLr.endColor = col; lineLr.enabled = true;
     }
 
-    void DrapeRing(Vector3 c, float r, Color col)
+    void DrapeRing(Vector3 c, float r, Color col) { Drape(ringLr, c, r, col); ringFade = 0f; }
+
+    /// a ring on the ground (over water, on the water)
+    void Drape(LineRenderer lr, Vector3 c, float r, Color col)
     {
-        int n = 72; ringLr.positionCount = n;
+        int n = 72; lr.positionCount = n;
+        float wy = DawgsWater.Instance ? DawgsWater.Instance.WaterY : -999f;
         for (int i = 0; i < n; i++)
         {
             float a = i * Mathf.PI * 2f / n; var p = c + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * r;
-            p.y = game.GroundY(p) + 0.35f; ringLr.SetPosition(i, p);
+            p.y = Mathf.Max(game.GroundY(p), wy) + 0.35f; lr.SetPosition(i, p);
         }
-        ringLr.startColor = ringLr.endColor = col; ringLr.enabled = true; ringFade = 0f;
+        lr.startColor = lr.endColor = col; lr.enabled = true;
     }
 
     public void SelectAllMilitary()

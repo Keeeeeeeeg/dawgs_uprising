@@ -116,6 +116,7 @@ public partial class DawgsGame
         }
         if (manT >= 1f) { manT = 0f; AutoMan(); }
         BasesTick(dt);
+        MissilesTick(dt);
     }
 
     void PortTick(Port P, bool slow, float dt)
@@ -218,6 +219,7 @@ public partial class DawgsGame
     /// a zone changed hands (captured, or a farm rebuilt): its posts empty, its buildings go to the new holder
     void OwnerChanged(Zone z, int prev)
     {
+        SiloOwnerChanged(z);
         if (z.wall != null) { foreach (var P in z.wall.posts) if (P.u) Unman(P.u); RefreshWallLocks(z.wall); }
         z.prodT = RulesOf(z).prodEvery * 0.6f; z.prodI = 0;
         if (z.farm != null)

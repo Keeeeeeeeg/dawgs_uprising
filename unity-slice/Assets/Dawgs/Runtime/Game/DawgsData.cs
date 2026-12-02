@@ -23,6 +23,7 @@ using UnityEngine;
     public DGDock dock; public DGSea sea; public DGGateVis gateVis; public DGSlip slip;   // (27.28) a port: its Shipyard, sea gate and slip boat
     public DGFarm farm2;
     public DGWall wall2;                                                                // (27.28) a walled base's gate, leaf and wall posts
+    public float[] silo;                                                                // (27.28) an HQ: where its Nuke Silo goes (game x, z)
     public bool HasWall => wall2 != null && wall2.cells != null && wall2.cells.Length > 0;                                                                // (27.28) a ring farm's breaches, gate cells, hub, pad and decks
     public bool HasDock => dock != null && (dock.x != 0f || dock.z != 0f);
     public bool HasSea => sea != null && sea.cells != null && sea.cells.Length > 0;
@@ -45,6 +46,13 @@ using UnityEngine;
 // stair up to it) and how many may man them
 [Serializable] public class DGWall { public int[] cells; public float gx, gz, ox, oz, hp, drop; public float[] leafPos, leafCol; public DGWallPost[] posts; public int cap; }
 [Serializable] public class DGWallPost { public float x, y, z, fx, fz; }
+// (27.28) the harbours' working life (DawgsCranes): each quay crane (its spot in game axes, cy its deck, the way it faces out to sea,
+// its scale and how many containers stand on its stack), the freighters' sea lanes (game x, z pairs; the zone at each end that
+// has a quay, else -1) and the cranes' timing (one container move, moves per ship, how long a ship lies alongside)
+[Serializable] public class DGTransit { public DGQuay[] quays; public DGLane[] lanes; public DGQy qy; }
+[Serializable] public class DGQuay { public int zid, stack; public float cx, cy, cz, ang, top, scale, bx, bz; }
+[Serializable] public class DGLane { public float[] pts; public int qA = -1, qB = -1; }
+[Serializable] public class DGQy { public float move = 5f, crates = 3f, dock = 33f, scale = 0.82f; }
 [Serializable] public class DGFaction { public string name, @short, css, blurb; }
 [Serializable] public class DGGrid { public int GW, GH; public float CELL, X0, Z0, W, H; }
 [Serializable] public class DGCapture { public float @base, perUnit, maxUnits, rivalDrain, decay, threatPause, outnumber; }
@@ -71,6 +79,7 @@ using UnityEngine;
 [Serializable] public class DGData
 {
     public DGMapInfo map; public DGGrid grid; public string pass, wpass;
+    public DGTransit transit;                                                           // (27.28) quay cranes and freighter lanes
     public DGUnitDef[] units; public DGWeapon[] weapons; public DGArmor armor; public DGZType[] ztypes; public DGZone[] zones; public DGFaction[] factions;
     public DGCapture capture; public DGEconomy economy; public DGStart start; public DGCombat combat; public DGTargeting targeting; public DGSight sight;
     public DGOrders orders = new DGOrders(); public DGMovement movement = new DGMovement(); public DGGuard guard = new DGGuard(); public DGRetaliate retaliate = new DGRetaliate();
