@@ -155,6 +155,9 @@ gd['factions'] = extra['factions']
 have = {z['key'] for z in gd['ztypes']}
 for k, v in extra['ztypes'].items():
     if k not in have: gd['ztypes'].append({'key': k, 'name': v.get('label', k), 'income': v.get('income', 0), 'mp': v.get('mp', 0)})
+    else:   # (moo) keep the base types' income and manpower in step with the web's ZTYPES
+        for z in gd['ztypes']:
+            if z['key'] == k: z.update({'name': v.get('label', z.get('name', k)), 'income': v.get('income', z.get('income', 0)), 'mp': v.get('mp', z.get('mp', 0))})
 gd['map'] = {'id': mp['id'], 'name': mp['name'], 'maxPlayers': mp['maxPlayers']}
 json.dump(gd, open(os.path.join(out, 'game_data.json'), 'w'), separators=(',', ':'))
 missing = [z['type'] for z in mp['zones'] if z['type'] not in {t['key'] for t in gd['ztypes']}]

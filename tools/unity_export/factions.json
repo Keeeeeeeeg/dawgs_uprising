@@ -107,7 +107,7 @@
   "hq": {
    "label": "HQ",
    "income": 18,
-   "mp": 1
+   "mp": 1.0
   },
   "fortress": {
    "label": "Fortress",
@@ -122,7 +122,7 @@
   "airbase": {
    "label": "Airbase",
    "income": 10,
-   "mp": 1
+   "mp": 1.0
   },
   "farm": {
    "label": "Ring Farm",
@@ -133,6 +133,11 @@
    "label": "Small Ring Farm",
    "income": 5,
    "mp": 0.6
+  },
+  "port": {
+   "label": "Port",
+   "income": 12,
+   "mp": 1.5
   }
  }
 }

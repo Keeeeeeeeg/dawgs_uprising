@@ -21,19 +21,20 @@ using Random = UnityEngine.Random;
 public partial class DawgsGame
 {
     public class ZoneRules { public float heal; public bool repairs; public string[] garrison, prodSeq; public float garrisonHp = 1f, prodEvery = 1e9f; public int prodCap; public int localsPts; }
-    // BALANCE.zones (sim.js 27.28)
+    // BALANCE.zones (sim.js 27.28; "moo": the standalone Port, and the Airbase raises rifle, mg, rifle)
     static readonly Dictionary<string, ZoneRules> ZR = new Dictionary<string, ZoneRules>
     {
         { "hq", new ZoneRules { heal = .06f, repairs = true, garrison = new[] { "rifle", "mg", "at", "rifle", "mg", "at" }, garrisonHp = 1.6f, prodEvery = 28, prodCap = 5, prodSeq = new[] { "rifle", "mg", "rifle", "at" }, localsPts = 7 } },
         { "fortress", new ZoneRules { heal = .06f, repairs = true, garrison = new[] { "rifle", "mg", "at", "rifle", "mg", "at" }, garrisonHp = 1.5f, prodEvery = 48, prodCap = 4, prodSeq = new[] { "rifle", "mg", "at", "ltank" }, localsPts = 6 } },
         { "town", new ZoneRules { heal = .035f, repairs = false, garrison = new[] { "rifle", "mg", "rifle" }, garrisonHp = 1f, prodEvery = 35, prodCap = 3, prodSeq = new[] { "rifle", "rifle", "mg" }, localsPts = 4 } },
-        { "airbase", new ZoneRules { heal = .045f, repairs = true, garrison = new[] { "rifle", "mg", "rifle", "at", "mg" }, garrisonHp = 1.25f, prodEvery = 45, prodCap = 2, prodSeq = new[] { "rifle", "mg", "flak" }, localsPts = 5 } },
+        { "airbase", new ZoneRules { heal = .045f, repairs = true, garrison = new[] { "rifle", "mg", "rifle", "at", "mg" }, garrisonHp = 1.25f, prodEvery = 45, prodCap = 2, prodSeq = new[] { "rifle", "mg", "rifle" }, localsPts = 5 } },
+        { "port", new ZoneRules { heal = .045f, repairs = true, garrison = new[] { "rifle", "mg", "at", "rifle", "mg" }, garrisonHp = 1.25f, prodEvery = 38, prodCap = 3, prodSeq = new[] { "rifle", "mg", "at" }, localsPts = 5 } },
         { "farm", new ZoneRules { heal = .04f, repairs = false, garrison = new string[0], prodSeq = new string[0], localsPts = 3 } },
         { "farmc", new ZoneRules { heal = .04f, repairs = false, garrison = new string[0], prodSeq = new string[0], localsPts = 3 } },
     };
     public static ZoneRules RulesOf(Zone z) => z != null && ZR.TryGetValue(z.d.type, out var r) ? r : ZR["town"];
     static readonly Dictionary<string, (float armor, float cover, float range)> ManK = new Dictionary<string, (float, float, float)>
-    { { "fortress", (.6f, .75f, 1.15f) }, { "hq", (.6f, .75f, 1.15f) }, { "airbase", (.72f, .82f, 1.08f) }, { "town", (.8f, .85f, 1.05f) } };
+    { { "fortress", (.6f, .75f, 1.15f) }, { "hq", (.6f, .75f, 1.15f) }, { "airbase", (.72f, .82f, 1.08f) }, { "town", (.8f, .85f, 1.05f) }, { "port", (.72f, .80f, 1.10f) } };
     const float GateOpenR = 7f, GateHold = 1.2f, HealDelay = 12f, HealReach = 6f, FlagR = 14f;
 
     public class Wall

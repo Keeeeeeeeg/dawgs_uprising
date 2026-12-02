@@ -586,9 +586,9 @@ public class DawgsHud : MonoBehaviour
         {
             int k = fi; var g = DawgsGame.RecruitGroups[fi];
             var tb = Btn(E(fi == recruitFac ? "fac-tab on" : "fac-tab", tabs), _ => { recruitFac = k; cardSig = ""; });
-            bool special = g[0] == "Shipyard" || g[0] == "Helipad" || g[0] == "Hangar";
-            int nU = g[0] == "Shipyard" ? game.NavalRoster(dz).Length : special ? g.Skip(1).Count(t => game.CanRecruitAt(dz, t, out _)) : g.Length - 1;
-            L(g[0].ToUpperInvariant(), null, tb, F.Display); L(special && nU == 0 ? "none here" : $"{nU} units", "fac-tab-n", tb);
+            // ("moo") every building counts what this base can really train: a Port has only a Barracks and a Shipyard
+            int nU = g[0] == "Shipyard" ? game.NavalRoster(dz).Length : g.Skip(1).Count(t => game.CanRecruitAt(dz, t, out _));
+            L(g[0].ToUpperInvariant(), null, tb, F.Display); L(nU == 0 ? "none here" : $"{nU} units", "fac-tab-n", tb);
             foreach (var c in tb.Children()) c.pickingMode = PickingMode.Ignore;
         }
         {   // (27.28) the HQ's Nuke Silo and the tactical nuke

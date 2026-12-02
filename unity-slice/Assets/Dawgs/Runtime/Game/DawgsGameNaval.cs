@@ -399,12 +399,13 @@ public partial class DawgsGame
     // ================================================================ the Shipyard
     public static bool IsShipyardType(string t) => System.Array.IndexOf(ShipyardTypes, t) >= 0;
 
-    /// what this zone's Shipyard builds (the web's ZTYPES[type].naval): none without a Shipyard
+    /// what this zone's Shipyard builds (the web's ZTYPES[type].naval): ("moo") only a Port has a Shipyard, and it builds all four
     public string[] NavalRoster(Zone z)
     {
-        if (z == null || z.port == null || !z.port.hasDock) return new string[0];
-        return z.d.type == "hq" || z.d.type == "fortress" ? new[] { "boat", "monitor", "bmar", "lcvp" } : z.d.type == "town" ? new[] { "boat", "bmar" } : new string[0];
+        if (z == null || z.port == null || !z.port.hasDock || !IsPortBase(z)) return new string[0];
+        return new[] { "boat", "monitor", "bmar", "lcvp" };
     }
+    public static bool IsPortBase(Zone z) => z != null && z.d.type == "port";
     public bool HasShipyard(Zone z) => NavalRoster(z).Length > 0;
 
     public bool CanRecruitAt(Zone z, string type, out string why)
@@ -413,11 +414,14 @@ public partial class DawgsGame
         if (IsHelipadType(type) || IsHangarType(type)) return AirAt(z, type, out why);
         if (z != null && z.d.type == "airbase" && System.Array.IndexOf(RecruitGroups[1], type) > 0)
         { why = $"{(R.unit.TryGetValue(type, out var md) ? md.name : type)}: an Airbase has no Motor Pool"; return false; }
+        // ("moo") a Port has a Barracks and a Shipyard, nothing else (ZTYPES.port.roster: infantry; naval: the four ships)
+        if (IsPortBase(z) && System.Array.IndexOf(RecruitGroups[0], type) <= 0 && !IsShipyardType(type))
+        { why = $"{(R.unit.TryGetValue(type, out var pd) ? pd.name : type)}: a Port has only a Barracks and a Shipyard"; return false; }
         if (!IsShipyardType(type)) return true;
         if (System.Array.IndexOf(NavalRoster(z), type) >= 0) return true;
         string n = R.unit.TryGetValue(type, out var d) ? d.name : type;
         why = z == null || z.port == null || !z.port.hasDock ? $"{n}: built at a port's Shipyard ({(z != null ? z.name : "this base")} has none)"
-            : $"{n}: only a Port Fortress or HQ Shipyard builds these";
+            : $"{n}: built at a Port's Shipyard";
         return false;
     }
 

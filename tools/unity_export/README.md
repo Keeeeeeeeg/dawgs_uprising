@@ -29,3 +29,8 @@ Since 27.28 the export leaves a port's moving parts out of the baked world (the 
 its welding glow): the Unity game builds those itself (DawgsPortVis), and each zone carries its Shipyard (`dock`), sea gate
 (`sea`, with its water-grid cells and cove), the doors' placement (`gateVis`) and the slip boat (`slip`). postprocess.py adds
 the Shipyard's Boarding Marines (`bmar`) to the rules and lets the Landing Craft be built there.
+
+To check a map against the web game, `node render_view.js <map> <AI armies> <x> <z> <distance> <pitch> <out.png>` screenshots
+the web build at one camera spot (software rendering, so give it a few minutes). Base types: `factions.json` holds the
+web's ZTYPES label, income and manpower for each type (hq, fortress, town, port, airbase, farm); postprocess.py writes them
+into game_data.json, so update it when the web changes them.

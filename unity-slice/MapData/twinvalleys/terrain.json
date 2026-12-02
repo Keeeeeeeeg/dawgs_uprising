@@ -3,8 +3,8 @@
  "z0": -320,
  "width": 960,
  "depth": 640,
- "hmin": -5.001406967639923,
- "hmax": 20.958505153656006,
+ "hmin": -5,
+ "hmax": 19.880544900894165,
  "res": 1025,
  "alphaRes": 1024,
  "water": 0.05,
@@ -71,7 +71,7 @@
  },
  "bg": "6c7c88",
  "cam": {
-  "x": -353,
+  "x": -322,
   "z": -14,
   "d": 110,
   "yaw": 0,
@@ -81,19 +81,19 @@
   {
    "name": "Westmarch",
    "type": "hq",
-   "x": -375,
+   "x": -344,
    "z": 0,
    "r": 38,
    "owner": 0,
    "mega": false,
-   "gate": 0.8726666666666667
+   "gate": 1.3962666666666665
   },
   {
    "name": "Aldwick",
-   "type": "town",
-   "x": -388,
-   "z": -168,
-   "r": 10,
+   "type": "port",
+   "x": -358,
+   "z": -155,
+   "r": 18.9,
    "owner": 0,
    "mega": false,
    "gate": 0.13090734641020674
@@ -111,32 +111,32 @@
   {
    "name": "Westfield",
    "type": "airbase",
-   "x": -330,
-   "z": 165,
+   "x": -315,
+   "z": 154,
    "r": 17,
    "owner": -1,
    "mega": false,
-   "gate": 1.04721101961531
+   "gate": 0.5236110196153099
   },
   {
    "name": "Eastmarch",
    "type": "hq",
-   "x": 375,
+   "x": 344,
    "z": 0,
    "r": 38,
    "owner": 1,
    "mega": false,
-   "gate": 0
+   "gate": 1.9198666666666668
   },
   {
    "name": "Brennock",
-   "type": "town",
-   "x": 388,
-   "z": -168,
-   "r": 10,
+   "type": "port",
+   "x": 358,
+   "z": -155,
+   "r": 18.9,
    "owner": 1,
    "mega": false,
-   "gate": 2.748907346410207
+   "gate": 2.225307346410206
   },
   {
    "name": "Fort Corvan",
@@ -151,98 +151,48 @@
   {
    "name": "Eastfield",
    "type": "airbase",
-   "x": 330,
-   "z": 165,
+   "x": 315,
+   "z": 154,
    "r": 17,
    "owner": -1,
    "mega": false,
-   "gate": 0.000011019615309842456
+   "gate": -0.7853889803846898
   },
   {
    "name": "Frostridge",
    "type": "fortress",
    "x": 0,
-   "z": -232,
+   "z": -212,
    "r": 40,
    "owner": -1,
    "mega": false,
-   "gate": 0.8726666666666667
-  },
-  {
-   "name": "Coldwater",
-   "type": "town",
-   "x": -118,
-   "z": -248,
-   "r": 10,
-   "owner": -1,
-   "mega": false,
-   "gate": -3.010692653589793
-  },
-  {
-   "name": "Highmere",
-   "type": "town",
-   "x": 118,
-   "z": -248,
-   "r": 10,
-   "owner": -1,
-   "mega": false,
-   "gate": -0.2617926535897933
+   "gate": 0
   },
   {
    "name": "Midvale Keep",
    "type": "fortress",
    "x": 0,
-   "z": -74,
+   "z": -16,
    "r": 40,
    "owner": -1,
    "mega": false,
-   "gate": 0.17453333333333332
+   "gate": 0
   },
   {
-   "name": "Midvale",
-   "type": "town",
+   "name": "Saltbay",
+   "type": "fortress",
    "x": 0,
-   "z": 42,
-   "r": 18.9,
+   "z": 204,
+   "r": 40,
    "owner": -1,
    "mega": false,
-   "gate": 5.9341333333333335
-  },
-  {
-   "name": "Saltbay Field",
-   "type": "airbase",
-   "x": 0,
-   "z": 236,
-   "r": 17,
-   "owner": -1,
-   "mega": false,
-   "gate": 0.000011019615309842456
-  },
-  {
-   "name": "Dunmore",
-   "type": "town",
-   "x": -122,
-   "z": 224,
-   "r": 10,
-   "owner": -1,
-   "mega": false,
-   "gate": -3.010692653589793
-  },
-  {
-   "name": "Sandhaven",
-   "type": "town",
-   "x": 122,
-   "z": 224,
-   "r": 10,
-   "owner": -1,
-   "mega": false,
-   "gate": -0.1308926535897933
+   "gate": 0
   },
   {
    "name": "Granary Ring",
    "type": "farm",
-   "x": -210,
-   "z": -246,
+   "x": -243,
+   "z": -164,
    "r": 27.3,
    "owner": -1,
    "mega": false,
@@ -251,22 +201,12 @@
   {
    "name": "Stubble Farm",
    "type": "farm",
-   "x": 331,
-   "z": -263,
+   "x": 249,
+   "z": -197,
    "r": 17.6,
    "owner": -1,
    "mega": false,
    "gate": 2.7
-  },
-  {
-   "name": "Furrow Farm",
-   "type": "farm",
-   "x": -258,
-   "z": 256,
-   "r": 17.6,
-   "owner": -1,
-   "mega": false,
-   "gate": 2.57
   }
  ]
 }

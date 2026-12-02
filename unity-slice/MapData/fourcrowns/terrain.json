@@ -86,14 +86,14 @@
    "r": 38,
    "owner": 0,
    "mega": false,
-   "gate": 0.34906666666666664
+   "gate": 0
   },
   {
    "name": "Kesten",
-   "type": "town",
+   "type": "port",
    "x": -478,
    "z": -238,
-   "r": 10,
+   "r": 18.9,
    "owner": -1,
    "mega": false,
    "gate": 0.5236073464102068
@@ -126,14 +126,14 @@
    "r": 38,
    "owner": 2,
    "mega": false,
-   "gate": 0.8726666666666667
+   "gate": 1.0472
   },
   {
    "name": "Harlow",
-   "type": "town",
+   "type": "port",
    "x": 238,
    "z": -478,
-   "r": 10,
+   "r": 18.9,
    "owner": -1,
    "mega": false,
    "gate": 2.0944073464102066
@@ -170,10 +170,10 @@
   },
   {
    "name": "Dorran",
-   "type": "town",
+   "type": "port",
    "x": 478,
    "z": 238,
-   "r": 10,
+   "r": 18.9,
    "owner": -1,
    "mega": false,
    "gate": -2.617992653589793
@@ -210,10 +210,10 @@
   },
   {
    "name": "Maple Cross",
-   "type": "town",
+   "type": "port",
    "x": -238,
    "z": 478,
-   "r": 10,
+   "r": 18.9,
    "owner": -1,
    "mega": false,
    "gate": -1.0471926535897935
@@ -240,83 +240,83 @@
   },
   {
    "name": "Frostholm",
-   "type": "town",
+   "type": "port",
    "x": -70,
    "z": -418,
-   "r": 10,
+   "r": 18.9,
    "owner": -1,
    "mega": false,
    "gate": -3.141592653589793
   },
   {
    "name": "Fort Skerry",
-   "type": "fortress",
+   "type": "port",
    "x": 72,
    "z": -418,
-   "r": 40,
+   "r": 18.9,
    "owner": -1,
    "mega": false,
-   "gate": 2.2689333333333335
+   "gate": -0.2617926535897933
   },
   {
    "name": "Copperport",
-   "type": "town",
+   "type": "port",
    "x": 418,
    "z": -70,
-   "r": 10,
+   "r": 18.9,
    "owner": -1,
    "mega": false,
    "gate": -1.8325926535897934
   },
   {
    "name": "Fort Cinder",
-   "type": "fortress",
+   "type": "port",
    "x": 418,
    "z": 72,
-   "r": 40,
+   "r": 18.9,
    "owner": -1,
    "mega": false,
-   "gate": 3.8397333333333337
+   "gate": 1.3090073464102072
   },
   {
    "name": "Palmport",
-   "type": "town",
+   "type": "port",
    "x": 70,
    "z": 418,
-   "r": 10,
+   "r": 18.9,
    "owner": -1,
    "mega": false,
    "gate": -0.2617926535897933
   },
   {
    "name": "Fort Mirage",
-   "type": "fortress",
+   "type": "port",
    "x": -72,
    "z": 418,
-   "r": 40,
+   "r": 18.9,
    "owner": -1,
    "mega": false,
-   "gate": 0.8726666666666667
+   "gate": -3.141592653589793
   },
   {
    "name": "Reedport",
-   "type": "town",
+   "type": "port",
    "x": -418,
    "z": 70,
-   "r": 10,
+   "r": 18.9,
    "owner": -1,
    "mega": false,
    "gate": 1.3090073464102072
   },
   {
    "name": "Fort Alder",
-   "type": "fortress",
+   "type": "port",
    "x": -418,
    "z": -72,
-   "r": 40,
+   "r": 18.9,
    "owner": -1,
    "mega": false,
-   "gate": 0.5236
+   "gate": -1.8325926535897934
   },
   {
    "name": "Crown",
@@ -351,8 +351,8 @@
   {
    "name": "Furrow Farm",
    "type": "farm",
-   "x": -494,
-   "z": -142,
+   "x": -500,
+   "z": -119,
    "r": 17.6,
    "owner": -1,
    "mega": false,
