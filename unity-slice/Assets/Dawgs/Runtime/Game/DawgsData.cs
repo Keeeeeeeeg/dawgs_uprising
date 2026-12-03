@@ -58,7 +58,7 @@ using UnityEngine;
 [Serializable] public class DGCapture { public float @base, perUnit, maxUnits, rivalDrain, decay, threatPause, outnumber; }
 [Serializable] public class DGEconomy { public float incomeDiv, manpowerDiv; }
 [Serializable] public class DGMoney { public float player, ai; }
-[Serializable] public class DGStart { public DGMoney money; public float manpower; public string[] squad; public float aiThink, aiWave, aiWaveStagger; }
+[Serializable] public class DGStart { public DGMoney money; public float manpower; public string[] squad; public float aiThink, aiWave, aiWaveStagger; public float facilityFirst = 20f, facilityStagger = 5f; public int airbaseAA = 1; }
 [Serializable] public class DGCombat { public float acquire, acquireJitter, rofJitterMin, rofJitterSpread, vsVehicleAcc, longRange, longRangeAcc, missSpread, chaseStop, hitRadius, splashFalloff, kiteAt, minRangeBackoff, turretAim; }
 // BALANCE.orders: formation spacing, the formation march and personal space
 [Serializable] public class DGOrders
@@ -76,12 +76,56 @@ using UnityEngine;
 [Serializable] public class DGTargeting { public float antiVehOnVeh, antiVehOnInf, gunOnVeh, stickiness, uselessBelow, uselessPenalty; }
 [Serializable] public class DGSight { public float min, pad; }
 [Serializable] public class DGMapInfo { public string id, name; public int maxPlayers; }   // set on maps exported from the web game
+// (27.29) base building, exported from the web game by tools/unity_export/probe_build.js (game axes: x, z, angles atan2(z, x))
+[Serializable] public class DGFac
+{
+    public string key, name, slot, desc; public float cost, time, income, manpower, vision, radar; public int planes, planesUpgraded;
+    public string[] seq, manual, only, not; public bool port, coastal, trade;
+}
+[Serializable] public class DGSlots { public int mil, eco, fort; }
+[Serializable] public class DGBZType { public string key; public DGSlots slots; public float ecoMult; public string[] roster, naval; public int prodCap, garrison; }
+[Serializable] public class DGRefund { public float building, built; }
+[Serializable] public class DGBHp { public float @base, perCost, lvl2; }
+[Serializable] public class DGProd { public float fieldPerFacility, jitterMin, jitterSpread, afterBuild, afterCapture, zoneAfterCapture, planeReady; }
+[Serializable] public class DGRecQ { public float k; public int max; }
+[Serializable] public class DGBuildK { public float radius, minFromCentre, spacing, stack, reach; public float[] foot; }
+[Serializable] public class DGLots { public float gap; public float[] def, small; public string[] smallT, prod; public float apron; }
+[Serializable] public class DGFoot { public string key; public float d, w; }
+[Serializable] public class DGAaL3 { public float costK, hpK; }
+[Serializable] public class DGDrill { public float[] rangeK, costs, time, speed, capK, maxCost; public float slow; public string[] militia; public float recallPad; }
+[Serializable] public class DGHeal { public float hospitalCost, hospitalTime, reach; public float[] levelCost, levelTime; public int hospitalLevels; }
+[Serializable] public class DGBattery { public float pitR, cost, build, rebuild, deadPad; }
+[Serializable] public class DGApron { public int[] stands; public float[] cost, time; }
+[Serializable] public class DGBuildRules
+{
+    public DGFac[] facs; public DGBZType[] ztypes;
+    public float upgradeCost, upgradeSpeed, upgradeTime; public DGRefund demolishRefund; public DGBHp buildingHp; public DGProd production; public DGRecQ recruitQ;
+    public DGBuildK build; public DGLots lots; public DGFoot[] plotFoot; public float upgradedDefenceHp, upgradedDefenceRange; public DGAaL3 aaL3;
+    public DGDrill drill; public DGHeal heal; public DGBattery battery; public DGApron apron; public float portTrade, threatPause; public int unitCap;
+}
+[Serializable] public class DGSpot { public float x, z, ang; public string kind, tag; public bool portSy; public float[] water; }
+[Serializable] public class DGInner { public float x, z, ang; public string type; public bool compact; }
+[Serializable] public class DGHangarSpot { public float x, z, ang, b; }
+[Serializable] public class DGHatch { public float x, z, a; }
+[Serializable] public class DGPlot0
+{
+    public float x, z, y, ang; public string type, state; public int level, hp; public bool staticHangar, inBase, portSy, compact; public float hangarB; public float[] water;
+}
+[Serializable] public class DGZBuild
+{
+    public int id; public string name, type; public bool farm; public DGSlots slots; public int budget;
+    public DGSpot[] spots; public DGInner[] inner; public DGHangarSpot hangar; public DGHatch hatch; public DGPlot0[] plots;
+}
+[Serializable] public class DGBMask { public string fort, prep; public int tested, ok; }
+[Serializable] public class DGBuild { public DGBuildRules rules; public DGZBuild[] zones; public DGBMask mask; }
+
 [Serializable] public class DGData
 {
     public DGMapInfo map; public DGGrid grid; public string pass, wpass;
     public DGTransit transit;                                                           // (27.28) quay cranes and freighter lanes
     public DGUnitDef[] units; public DGWeapon[] weapons; public DGArmor armor; public DGZType[] ztypes; public DGZone[] zones; public DGFaction[] factions;
     public DGCapture capture; public DGEconomy economy; public DGStart start; public DGCombat combat; public DGTargeting targeting; public DGSight sight;
+    public DGBuild build;                                                               // (27.29) base building (DawgsGameFacilities)
     public DGOrders orders = new DGOrders(); public DGMovement movement = new DGMovement(); public DGGuard guard = new DGGuard(); public DGRetaliate retaliate = new DGRetaliate();
 }
 

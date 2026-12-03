@@ -11,7 +11,7 @@ using UnityEngine.TextCore.Text;
 using UnityEngine.UIElements;
 
 [RequireComponent(typeof(UIDocument))]
-public class DawgsHud : MonoBehaviour
+public partial class DawgsHud : MonoBehaviour
 {
     public DawgsGame game;
     public DawgsCommand cmd;
@@ -267,7 +267,13 @@ public class DawgsHud : MonoBehaviour
     }
 
     // ---------------------------------------------------------------- the selection box
-    public void SelectionChanged() { selSig = ""; cardSig = ""; if (!cardForced) cardMode = ""; if (game.selection.Count > 0) inspectZone = null; }
+    public void SelectionChanged()
+    {
+        selSig = ""; cardSig = "";
+        bool keepBase = game.selection.Count == 0 && (cardMode == "build" || cardMode == "base");   // (27.29) clicking about a base keeps its tab
+        if (!cardForced && !keepBase) cardMode = "";
+        if (game.selection.Count > 0) { inspectZone = null; inspectPlot = null; }
+    }
 
     void RefreshSelection()
     {
@@ -364,25 +370,42 @@ public class DawgsHud : MonoBehaviour
     {
         bool own = cmd.OwnSelection;
         if (inspectZone != null && (own || inspectZone.owner == game.player)) inspectZone = null;
-        bool intel = inspectZone != null;
-        string mode = intel ? "intel" : cardMode != "" ? cardMode : own ? "orders" : "recruit";
-        if (!own && mode == "orders") mode = "recruit";
+        if (inspectPlot != null && (own || inspectPlot.gone || inspectPlot.fac == null || inspectPlot.z.owner != game.player)) inspectPlot = null;
+        bool intel = inspectZone != null, plot = !intel && inspectPlot != null, bld = game.Building, rov = bld && HasRovers;
+        string mode = intel ? "intel" : plot ? "plot" : cardMode != "" ? cardMode : own ? (rov && !game.selection.Any(u => u && u.alive && u.Military && !u.def.builder) ? "construct" : "orders") : "recruit";
+        if (!own && (mode == "orders" || mode == "construct")) mode = "recruit";
+        if (own && (mode == "build" || mode == "base")) mode = "orders";
+        if (mode == "construct" && !rov) mode = "orders";
         var dz = DeployZone();
-        string sig = mode + "|" + selSig + "|" + (dz != null ? dz.name : "-") + "|" + cmd.armed + "|" + SiloSig(dz) + (intel ? IntelSig(inspectZone) : "");
+        string sig = mode + "|" + selSig + "|" + (dz != null ? dz.name : "-") + "|" + cmd.armed + "|" + SiloSig(dz) + (intel ? IntelSig(inspectZone) : "") + BuildSig(dz, mode);
         if (sig != cardSig)
         {
-            cardSig = sig; cardTabs.Clear(); cardGrid.Clear(); recruitTiles.Clear(); orderBtns.Clear();
+            cardSig = sig; cardTabs.Clear(); cardGrid.Clear(); recruitTiles.Clear(); orderBtns.Clear(); actBtns.Clear(); cardTop = null;
             cardGrid.EnableInClassList("intel-mode", intel);
             if (intel) BuildIntel(inspectZone);
-            else if (own) Btn(L("ORDERS", mode == "orders" ? "tab on" : "tab", cardTabs, F.Display), _ => { cardMode = "orders"; cardForced = true; });
-            Btn(L("RECRUIT", mode == "recruit" ? "tab on" : "tab", cardTabs, F.Display), _ => { inspectZone = null; cardMode = "recruit"; cardForced = own; cardSig = ""; });
-            if (intel) { }
-            else if (mode == "orders") BuildOrders(); else BuildRecruit(dz);
+            else if (plot) BuildPlotCard(inspectPlot);
+            else
+            {
+                if (own) Btn(L("ORDERS", mode == "orders" ? "tab on" : "tab", cardTabs, F.Display), _ => { cardMode = "orders"; cardForced = true; cardSig = ""; });
+                if (rov) Btn(L("CONSTRUCT", mode == "construct" ? "tab on" : "tab", cardTabs, F.Display), _ => { cardMode = "construct"; cardForced = true; cardSig = ""; });
+                Btn(L(bld ? "TRAIN" : "RECRUIT", mode == "recruit" ? "tab on" : "tab", cardTabs, F.Display), _ => { inspectZone = null; cardMode = "recruit"; cardForced = own; cardSig = ""; });
+                if (bld && !own)
+                {
+                    Btn(L("BUILD", mode == "build" ? "tab on" : "tab", cardTabs, F.Display), _ => { cardMode = "build"; cardForced = false; cardSig = ""; });
+                    Btn(L("BASE", mode == "base" ? "tab on" : "tab", cardTabs, F.Display), _ => { cardMode = "base"; cardForced = false; cardSig = ""; });
+                }
+                if (mode == "orders") BuildOrders();
+                else if (mode == "construct") BuildConstruct();
+                else if (mode == "build") BuildBuild(dz);
+                else if (mode == "base") BuildBase(dz);
+                else BuildRecruit(dz);
+            }
             cardGrid.schedule.Execute(FitCardGrid);                          // once the new tiles have been laid out
         }
         // live state
         foreach (var (ic, btn, on) in orderBtns) { bool o = on(); btn.EnableInClassList("on", o); ic.SetColor(o ? Ink : Militia); }
         if (intel) cardHint.text = IntelHint(inspectZone);
+        else if (UpdateBuildCard(mode, dz)) { }
         else if (mode == "recruit") UpdateRecruit(dz);
         else
         {
@@ -401,12 +424,12 @@ public class DawgsHud : MonoBehaviour
     // (The web game lists the base's buildings there; these bases raise defenders instead.) Click inside one of your own
     // bases instead and it becomes the base you recruit at.
     DawgsGame.Zone inspectZone;
-    public void InspectZone(DawgsGame.Zone z) { inspectZone = z; cardSig = ""; }
+    public void InspectZone(DawgsGame.Zone z) { inspectZone = z; inspectPlot = null; cardSig = ""; }
     public void SetDeployZone(DawgsGame.Zone z)
     {
-        inspectZone = null;
+        inspectZone = null; inspectPlot = null;
         var own = game.zones.Where(q => q.owner == game.player).ToList(); int i = own.IndexOf(z); if (i < 0) return;
-        deployIdx = i; cardMode = "recruit"; cardForced = false; cardSig = "";
+        deployIdx = i; if (cardMode != "build" && cardMode != "base") cardMode = "recruit"; cardForced = false; cardSig = "";
     }
 
     List<DawgsUnit> Defenders(DawgsGame.Zone z, int army)
@@ -628,7 +651,7 @@ public class DawgsHud : MonoBehaviour
             tile.EnableInClassList("off", !game.CanRecruit(game.player, type, out _) || !game.CanRecruitAt(dz, type, out _));
             int n = dz != null ? dz.queue.Count(x => x.type == type) : 0;
             q.text = n > 0 ? $"×{n}" : "";
-            var head = dz != null && dz.queue.Count > 0 && dz.queue[0].type == type ? dz.queue[0] : null;
+            var head = dz != null ? dz.queue.FirstOrDefault(x => x.type == type && x.left < x.total) : null;   // (27.29) its lane's head
             pb.style.width = Length.Percent(head != null ? (1f - head.left / head.total) * 100f : 0f);
         }
         if (dz == null) { cardHint.text = "You hold no bases to recruit at."; return; }
@@ -662,7 +685,7 @@ public class DawgsHud : MonoBehaviour
         }
         cardHint.text = dz.queue.Count == 0
             ? $"Units train at {dz.name} and walk out to the front. Hotkeys train from anywhere."
-            : $"Training at {dz.name}: " + string.Join(", ", dz.queue.Select((x, i) => i == 0 ? $"{game.R.unit[x.type].name} {Mathf.CeilToInt(x.left)}s" : game.R.unit[x.type].name));
+            : $"Training at {dz.name}: " + string.Join(", ", dz.queue.Select(x => x.left < x.total ? $"{game.R.unit[x.type].name} {Mathf.CeilToInt(x.left)}s" : game.R.unit[x.type].name));
     }
 
     public void TrainHere(string type)

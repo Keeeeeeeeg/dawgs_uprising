@@ -159,6 +159,11 @@ for k, v in extra['ztypes'].items():
         for z in gd['ztypes']:
             if z['key'] == k: z.update({'name': v.get('label', z.get('name', k)), 'income': v.get('income', z.get('income', 0)), 'mp': v.get('mp', z.get('mp', 0))})
 gd['map'] = {'id': mp['id'], 'name': mp['name'], 'maxPlayers': mp['maxPlayers']}
+# (27.29) base building: pads, starting buildings, the fortification mask and the BALANCE tables (probe_build.js -> build.json)
+bp = os.path.join(raw, 'build.json')
+if os.path.exists(bp):
+    gd['build'] = json.load(open(bp))
+    print('build', len(gd['build']['zones']), 'zones,', sum(len(z['plots']) for z in gd['build']['zones']), 'starting buildings')
 json.dump(gd, open(os.path.join(out, 'game_data.json'), 'w'), separators=(',', ':'))
 missing = [z['type'] for z in mp['zones'] if z['type'] not in {t['key'] for t in gd['ztypes']}]
 print(json.dumps({'materials': len(nm), 'matched_exact': exact, 'matched_loose': loose, 'new': nxt - 200, 'protos_renamed': sorted(set(keymap.values()) & set(SWAP)),

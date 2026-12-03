@@ -120,6 +120,7 @@ public partial class DawgsGame
             float sdt = baseT; baseT = 0f;
             foreach (var z in zones) { if (z.wall != null) WallTick(z.wall); ProductionTick(z, sdt); }
             RoversTick(sdt);
+            FacilitiesTick(sdt);   // (27.29) construction, production, rovers at their sites, base upgrades
         }
         if (healT >= 1f) { HealTick(healT); healT = 0f; }
         if (flagT >= 0.5f) { flagT = 0f; FlagTick(); }
@@ -213,7 +214,7 @@ public partial class DawgsGame
         if (z.owner < 0 || IsFarm(z)) return;
         var Rz = RulesOf(z); if (Rz.prodSeq == null || Rz.prodSeq.Length == 0) return;
         z.prodT -= dt; if (z.prodT > 0f) return;
-        z.prodT = Rz.prodEvery * (0.9f + Random.value * 0.2f);
+        z.prodT = Rz.prodEvery / DrillSpeed(z) * (0.9f + Random.value * 0.2f);   // (27.29) Garrison Drill raises them faster
         int home = 0; foreach (var u in units) if (u.alive && u.home == z && u.army == z.owner) home++;
         if (home >= Rz.prodCap) return;
         string type = Rz.prodSeq[z.prodI++ % Rz.prodSeq.Length]; if (!R.unit.ContainsKey(type)) return;
@@ -238,7 +239,7 @@ public partial class DawgsGame
                 {
                     if (Holder(z) != u.army || Flat(u.Pos, z.pos) > z.r + HealReach) continue;
                     var Rz = RulesOf(z); if (!u.infantry && !Rz.repairs) continue;
-                    rate = IsLocals(u.army) ? 0.02f : Rz.heal; break;
+                    rate = IsLocals(u.army) ? 0.02f : Rz.heal * HospK(z); break;   // (27.29) a hospital heals x3 / x6
                 }
             if (rate > 0f) { u.hp = Mathf.Min(u.maxHp, u.hp + u.maxHp * rate * dt); u.healedAt = time; }
         }

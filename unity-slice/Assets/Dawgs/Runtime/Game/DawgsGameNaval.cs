@@ -220,6 +220,7 @@ public partial class DawgsGame
     void OwnerChanged(Zone z, int prev)
     {
         SiloOwnerChanged(z);
+        FacilitiesCaptured(z, prev);   // (27.29) its buildings
         if (z.wall != null) { foreach (var P in z.wall.posts) if (P.u) Unman(P.u); RefreshWallLocks(z.wall); }
         z.prodT = RulesOf(z).prodEvery * 0.6f; z.prodI = 0;
         if (z.farm != null)
@@ -411,6 +412,16 @@ public partial class DawgsGame
     public bool CanRecruitAt(Zone z, string type, out string why)
     {
         why = null;
+        if (Building && z != null && R.unit.TryGetValue(type, out var bd))
+        {   // (27.29) the web game's canRecruit: the base's roster, and a finished building that trains it
+            if (bd.builder) { why = "Construction Rovers cannot be crafted. Each base starts with 1 and replaces it 60 s after loss."; return false; }
+            if (!CanField(z, type)) { why = $"{z.name} is a {z.d.type}: it can't field {bd.name}s."; return false; }
+            var need = FacsFor(type);
+            if (need.Count > 0 && !need.Any(k => HasFac(z, k) > 0)) { why = $"Needs a finished {string.Join(" or ", need.Select(k => FacName(k)))} at {z.name}."; return false; }
+            if (IsShipyardType(type) && (z.port == null || !z.port.hasDock)) { why = $"{bd.name}: built at a Port's Shipyard."; return false; }
+            if (IsHelipadType(type) || IsHangarType(type)) return AirAt(z, type, out why);
+            return true;
+        }
         if (IsHelipadType(type) || IsHangarType(type)) return AirAt(z, type, out why);
         if (z != null && z.d.type == "airbase" && System.Array.IndexOf(RecruitGroups[1], type) > 0)
         { why = $"{(R.unit.TryGetValue(type, out var md) ? md.name : type)}: an Airbase has no Motor Pool"; return false; }
