@@ -169,6 +169,10 @@ gd['map'] = {'id': mp['id'], 'name': mp['name'], 'maxPlayers': mp['maxPlayers']}
 bp = os.path.join(raw, 'build.json')
 if os.path.exists(bp):
     gd['build'] = json.load(open(bp))
+    # (27.29) squads (sim.js BALANCE.squads; Boarding Marines are modelled by Unity on their own) and fog of war (a setup option, off by default)
+    sqp = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'squads.json')
+    if os.path.exists(sqp): gd['build']['rules']['squads'] = json.load(open(sqp))
+    gd['build']['rules']['fogDefault'] = False
     print('build', len(gd['build']['zones']), 'zones,', sum(len(z['plots']) for z in gd['build']['zones']), 'starting buildings')
 json.dump(gd, open(os.path.join(out, 'game_data.json'), 'w'), separators=(',', ':'))
 missing = [z['type'] for z in mp['zones'] if z['type'] not in {t['key'] for t in gd['ztypes']}]

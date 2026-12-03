@@ -74,7 +74,11 @@ public class DawgsUnit : MonoBehaviour
     public DawgsGame.Plot job; public bool building;
     // (27.29) Patrol: the stops it loops through (fighting what it meets); Attack ground: firing at a spot until told otherwise;
     // an aircraft on Manual waits for orders instead of picking its own targets
-    public List<Vector3> patrol; public int patI; public bool hasGround; public Vector3 groundAt; public bool manual;   // (27.29) a Construction Rover's site, and whether it is at work on it
+    public List<Vector3> patrol; public int patI; public bool hasGround; public Vector3 groundAt; public bool manual;
+    // (27.29) a squad: men left, who they are, reinforcements on the way, its other men's models
+    public int sqN; public List<string> sqM; public DawgsGame.Reinf reinf; public DawgsSquad squad;
+    public bool fogShown = true;                    // (27.29) drawn on your screen (fog of war hides enemy units it can't see)
+    public Vector3 deadC; public float deadR;       // (27.29) a Fortress battery gun's dead zone: it won't pick targets this close to its base   // (27.29) a Construction Rover's site, and whether it is at work on it
     public float healedAt = -99f;        // when a base last healed or repaired it (its health bar shows a red cross for a moment)
     public bool breacher; float chargeCd, dcCd;   // Boarding Marines' shield breacher (and his charge); depth charges
     public float mountY;                 // stands this high (a sea-gate turret on its tower)
@@ -214,10 +218,7 @@ public class DawgsUnit : MonoBehaviour
                 if (aimed && cd <= 0f && (d.deploy <= 0f || deployed) && (!d.plane || ammo > 0))
                 {
                     G.Shoot(this, tgt);
-                    float cr = Mathf.Max(0.05f, d.rof);
-                    if (d.burst != null && d.burst.Length >= 3) { burstN++; if (burstN >= (int)d.burst[0]) { burstN = 0; cr = d.burst[2]; } else cr = d.burst[1]; }
-                    if (d.mag > 0f) { if (rounds < 0) rounds = (int)d.mag; rounds--; if (rounds <= 0) { rounds = (int)d.mag; burstN = 0; cr = d.reload; if (rig) rig.Reload(cr); } }
-                    cd = cr * (C.rofJitterMin + Random.value * C.rofJitterSpread);
+                    cd = NextCd();
                 }
             }
             else if (order != DOrder.Move)
@@ -252,6 +253,26 @@ public class DawgsUnit : MonoBehaviour
         }
     }
 
+    /// time to the next shot: its rate of fire, bursts and magazine; a squad fires as fast as its men can (the web's sqF:
+    /// a Rifle Squad's men share the rifle's rate; squad bursts keep real gaps inside a burst), a loader speeds the reload
+    float NextCd()
+    {
+        var d = def; var C = G.R.D.combat;
+        float sqF = G.SqFire(this), rlK = G.SqReloadK(this);
+        float cr = Mathf.Max(0.05f, d.rof);
+        bool bursts = d.burst != null && d.burst.Length >= 3;
+        if (bursts) { burstN++; if (burstN >= (int)d.burst[0]) { burstN = 0; cr = d.burst[2]; } else cr = d.burst[1]; }
+        if (bursts && d.sq != null && d.sq.fire && d.key == "rifle")
+            cr = burstN > 0 ? d.burst[1] * sqF : Mathf.Max(d.burst[1] * sqF, d.burst[0] * d.rof - (d.burst[0] - 1) * d.burst[1] * sqF);
+        if (d.mag > 0f)
+        {
+            int mag = Mathf.RoundToInt(d.mag * sqF);
+            if (rounds < 0) rounds = mag; rounds--;
+            if (rounds <= 0) { rounds = mag; burstN = 0; cr = d.reload * rlK * sqF; if (rig) rig.Reload(d.reload * rlK); }
+        }
+        return cr / sqF * (C.rofJitterMin + Random.value * C.rofJitterSpread);
+    }
+
     /// (27.29) attack ground: get within range of the spot and keep firing at it (splash weapons hurt whatever stands there)
     void GroundStep(float dt)
     {
@@ -268,10 +289,7 @@ public class DawgsUnit : MonoBehaviour
             if (aimed && cd <= 0f && (d.deploy <= 0f || deployed))
             {
                 G.ShootAt(this, groundAt);
-                float cr = Mathf.Max(0.05f, d.rof);
-                if (d.burst != null && d.burst.Length >= 3) { burstN++; if (burstN >= (int)d.burst[0]) { burstN = 0; cr = d.burst[2]; } else cr = d.burst[1]; }
-                if (d.mag > 0f) { if (rounds < 0) rounds = (int)d.mag; rounds--; if (rounds <= 0) { rounds = (int)d.mag; burstN = 0; cr = d.reload; if (rig) rig.Reload(cr); } }
-                cd = cr * (C.rofJitterMin + Random.value * C.rofJitterSpread);
+                cd = NextCd();
             }
         }
         else if (d.minR > 0f && dist < d.minR)
@@ -440,6 +458,8 @@ public class DawgsUnit : MonoBehaviour
         foreach (var o in G.units)
         {
             if (!o.Targetable || o.army == army) continue;
+            if (deadR > 0f && Flat(o.Pos, deadC) < deadR) continue;     // (27.29) attackers at the fortress walls are safe from its battery
+            if (G.Fog && !G.SeenBy(army, o.Pos)) continue;              // (27.29) fog of war: only what its side can see
             float dd = Flat(Pos, o.Pos); if (dd > R) continue;
             float e = G.R.Eff(def, o.def); if (e <= 0f) continue;
             float score = dd / Mathf.Max(0.05f, e);
@@ -597,6 +617,7 @@ public class DawgsUnit : MonoBehaviour
     public void Die()
     {
         alive = false; deadT = 0f; selected = false; speedNow = 0f; velocity = Vector3.zero;
+        if (squad) squad.Die();   // (27.29) the rest of the squad falls with it
         Release();
         foreach (var g in guards) if (g) g.guardOf = null;
         guards.Clear();

@@ -215,4 +215,36 @@ public partial class DawgsHud
         Show(modalBg, true); modalOpen = true; Time.timeScale = 0f;
         tf.schedule.Execute(() => { tf.Focus(); tf.SelectAll(); });
     }
+
+    // ---------------------------------------------------------------- (27.29) squad Reinforce (the web game's reinforce button)
+    (List<DawgsUnit> ok, int cost, string why, string tag) SquadState(List<DawgsUnit> sel)
+    {
+        var sq = sel.Where(u => u && u.alive && u.army == game.player && u.def.sq != null).ToList();
+        if (sq.Count == 0) return (null, 0, null, null);
+        var ok = sq.Where(u => u.reinf == null && game.SqCan(u) == null).ToList();
+        if (ok.Count > 0) return (ok, ok.Sum(game.SqCost), null, null);
+        if (sq.Any(u => u.reinf != null)) return (ok, 0, "Reinforcements are on their way", "ON WAY");
+        if (sq.All(u => game.SqCan(u) == "full")) return (ok, 0, "Every squad selected is at full strength", "FULL");
+        if (sq.Any(u => game.SqCan(u) == "fight")) return (ok, 0, "Squads under fire cannot take on new men", "UNDER FIRE");
+        return (ok, 0, "Bring the squad near one of your bases", "TOO FAR");
+    }
+    string SquadSig()
+    {
+        if (!game.Building) return "";
+        var (ok, cost, _, tag) = SquadState(game.selection);
+        return ok == null ? "" : $"|SQ{ok.Count}:{cost}:{tag}:{game.armies[game.player].money >= cost}";
+    }
+    void ReinforceButton(List<DawgsUnit> sel)
+    {
+        if (!game.Building) return;
+        var (ok, cost, why, tag) = SquadState(sel);
+        if (ok == null) return;
+        OrderButton(ok.Count > 0 ? $"Reinforce ${cost}" : "Reinforce", tag ?? "", DawgsIcon.Kind.Hospital, () => false, () =>
+        {
+            if (why != null) { Toast(why, true); return; }
+            string err = game.Reinforce(game.player, game.selection, out int n, out int c);
+            if (err != null) Toast(err, true); else Toast($"{n} squad{(n == 1 ? "" : "s")} reinforcing (${c})");
+            cardSig = "";
+        });
+    }
 }

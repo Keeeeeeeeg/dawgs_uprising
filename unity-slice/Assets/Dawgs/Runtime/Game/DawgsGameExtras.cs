@@ -154,6 +154,9 @@ public partial class DawgsGame
             var q = e.pits[i]; var pos = new Vector3(q.x, 0f, -q.z); pos.y = GroundY(pos);
             var u = Spawn("fbat", z.owner, pos, q.ang); if (u == null) continue;
             u.home = null; b.u = u;
+            // (the web's u.zone) a dead zone round the fortress: attackers at its walls are safe from the battery
+            float wr = z.r; if (z.wall != null) foreach (var pp in z.wall.posts) wr = Mathf.Max(wr, Flat(pp.at, z.pos));
+            u.deadC = z.pos; u.deadR = wr + 1.4f + BR.battery.deadPad;
             if (z.owner == player) Msg($"{z.name}: battery gun {i + 1} ready.", player);
         }
     }

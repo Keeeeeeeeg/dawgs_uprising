@@ -37,6 +37,7 @@ public partial class DawgsGame
         public int i; public Zone z; public Vector3 pos; public float ang; public string kind; public Fac fac;
         public bool staticHangar, inBase, portSy, compact, hasWater, prep, gone; public Vector3 water; public float hangarB;
         public DawgsUnit body; public DawgsFacilityVis vis; public Spot spot; public readonly List<int> blocked = new List<int>();
+        public bool seenP;   // (27.29) you have seen it (fog of war: it stays drawn as last seen)
         public DGFac D => fac != null ? Game.FacDef(fac.type) : null;
         internal DawgsGame Game;
     }

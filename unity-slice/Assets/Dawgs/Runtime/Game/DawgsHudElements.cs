@@ -185,6 +185,12 @@ public class DawgsMinimap : VisualElement
         float k = Mathf.Min(290f / W, 150f / H);
         style.width = Mathf.Round(W * k); style.height = Mathf.Round(H * k);
         generateVisualContent += Draw;
+        if (g.FogTexture)
+        {   // (27.29) fog of war: what you can't see, dimmed
+            var fog = new VisualElement { pickingMode = PickingMode.Ignore, name = "miniFog" };
+            fog.style.position = Position.Absolute; fog.style.left = 0; fog.style.top = 0; fog.style.right = 0; fog.style.bottom = 0;
+            fog.style.backgroundImage = new StyleBackground(g.FogTexture); fog.style.unityBackgroundImageTintColor = new Color(1f, 1f, 1f, 0.82f); Add(fog);
+        }
         RegisterCallback<PointerDownEvent>(e => { if (e.button == 0) { dragging = true; this.CapturePointer(e.pointerId); Jump(e.localPosition); e.StopPropagation(); } });
         RegisterCallback<PointerMoveEvent>(e => { if (dragging) Jump(e.localPosition); });
         RegisterCallback<PointerUpEvent>(e => { if (dragging) { dragging = false; this.ReleasePointer(e.pointerId); } });
@@ -211,10 +217,20 @@ public class DawgsMinimap : VisualElement
                 p.BeginPath(); p.Arc(c, s + 3f, Angle.Degrees(-90f), Angle.Degrees(-90f + 360f * z.capP / 100f), ArcDirection.Clockwise); p.Stroke();
             }
         }
-        // units
+        // units (fog of war: enemies you can't see are left off, or shown as radar blips)
+        var radars = game.Fog ? game.RadarsOf(game.player) : null;
         foreach (var u in game.units)
         {
             if (!u.alive) continue;
+            if (!game.Shown(u))
+            {
+                if (radars == null || radars.Count == 0 || u.Hidden) continue;
+                bool blip = false; foreach (var (rp, rr) in radars) if (new Vector2(rp.x - u.Pos.x, rp.z - u.Pos.z).magnitude <= rr) { blip = true; break; }
+                if (!blip) continue;
+                var bc = ToMap(u.Pos); p.fillColor = new Color(1f, 0.35f, 0.3f, 0.55f + 0.35f * Mathf.Sin(Time.unscaledTime * 6f));
+                p.BeginPath(); p.Arc(bc, 1.6f, Angle.Degrees(0f), Angle.Degrees(360f)); p.Fill();
+                continue;
+            }
             var c = ToMap(u.Pos); var col = game.armies[u.army].color; if (u.selected) col = Color.white;
             float s = u.infantry ? 1.1f : 1.7f;
             p.fillColor = col; p.BeginPath(); p.MoveTo(c + new Vector2(-s, -s)); p.LineTo(c + new Vector2(s, -s)); p.LineTo(c + new Vector2(s, s)); p.LineTo(c + new Vector2(-s, s)); p.ClosePath(); p.Fill();

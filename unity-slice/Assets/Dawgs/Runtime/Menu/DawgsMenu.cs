@@ -62,13 +62,21 @@ public class DawgsMenu : MonoBehaviour
         var saved = PlayerPrefs.GetString("dawgs.setup.ai", "");
         foreach (var s in saved.Split(',')) if (int.TryParse(s, out var f) && f >= 1 && f < maps.factions.Count) ai.Add(f);
         if (ai.Count == 0) ai.Add(1);
+        fog = PlayerPrefs.GetInt("dawgs.setup.fog", 0) == 1;
         FitArmies();
     }
     void SaveSetup()
     {
-        PlayerPrefs.SetInt("dawgs.setup.map", mapIdx); PlayerPrefs.SetString("dawgs.setup.ai", string.Join(",", ai)); PlayerPrefs.Save();
+        PlayerPrefs.SetInt("dawgs.setup.map", mapIdx); PlayerPrefs.SetString("dawgs.setup.ai", string.Join(",", ai)); PlayerPrefs.SetInt("dawgs.setup.fog", fog ? 1 : 0); PlayerPrefs.Save();
     }
     DawgsMapList.Map Map => maps.maps.Count > 0 ? maps.maps[mapIdx] : null;
+    bool fog; DawgsPanel fogB; Label fogL;   // (27.29) the web game's Fog of war setup option (off by default)
+    void RefreshFog()
+    {
+        if (fogB == null) return;
+        fogB.fill = fog ? Css("#7cc94f") : new Color(0, 0, 0, 0); fogB.line = fog ? Css("#7cc94f") : Css("#38422c"); fogB.MarkDirtyRepaint();
+        fogL.text = fog ? "FOG OF WAR · ON" : "FOG OF WAR · OFF"; fogL.EnableInClassList("on", fog);
+    }
     int MaxAI => Map == null ? 1 : Mathf.Max(1, Map.maxPlayers - 1);
     void FitArmies() { while (ai.Count > MaxAI) ai.RemoveAt(ai.Count - 1); }
 
@@ -177,6 +185,12 @@ public class DawgsMenu : MonoBehaviour
         var mode = E("mode", left);
         var ffa = new DawgsPanel { cut = 0f, fill = Css("#7cc94f"), line = Css("#7cc94f") }; ffa.AddToClassList("mode-b"); mode.Add(ffa); L("FREE FOR ALL", "mode-l on", ffa, F.Display);
         var tb = new DawgsPanel { cut = 0f, fill = new Color(0, 0, 0, 0), line = Css("#38422c") }; tb.AddToClassList("mode-b"); tb.AddToClassList("off"); mode.Add(tb); L("TEAM BATTLE · NOT IN UNITY YET", "mode-l", tb, F.Display);
+        L("OPTIONS", "sect", left, F.Display);
+        var opts = E("mode", left);
+        fogB = new DawgsPanel { cut = 0f }; fogB.AddToClassList("mode-b"); opts.Add(fogB); fogL = L("", "mode-l", fogB, F.Display);
+        fogB.tooltip = "Armies see only what their units, bases and Watchtowers see; Radar Stations show enemy units under it on the minimap";
+        Click(fogB, () => { fog = !fog; RefreshFog(); SaveSetup(); });
+        RefreshFog();
         var foot = E("setup-foot", left);
         Button(foot, "BACK", () => ShowScreen(mainScreen));
         Button(foot, "START BATTLE", () => Launch(Map), true);
@@ -266,6 +280,7 @@ public class DawgsMenu : MonoBehaviour
         DawgsLaunch.mapId = m != null ? m.id : "";
         DawgsLaunch.aiCount = m != null ? ai.Count : -1;
         DawgsLaunch.aiFactions = m != null ? new List<int>(ai) : null;
+        DawgsLaunch.fog = m != null && fog;
         loadMap.text = m != null ? m.name.ToUpperInvariant() : "DEVTEST · TEST TOWN";
         ShowScreen(loadScreen);
         StartCoroutine(LoadScene(m != null ? m.scene : maps.devtestScene));

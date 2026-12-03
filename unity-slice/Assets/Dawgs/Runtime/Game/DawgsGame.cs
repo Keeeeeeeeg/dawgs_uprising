@@ -99,6 +99,7 @@ public partial class DawgsGame : MonoBehaviour
     void Awake()
     {
         R = new DawgsRules(dataJson.text);
+        if (!string.IsNullOrEmpty(DawgsLaunch.mapId)) fogOfWar = DawgsLaunch.fog;   // (27.29) the skirmish setup's Fog of war
         Grid = new DawgsGrid(R.D.grid, R.D.pass);
         WGrid = new DawgsGrid(R.D.grid, string.IsNullOrEmpty(R.D.wpass) ? R.D.pass : R.D.wpass);
         terrain = Terrain.activeTerrain;
@@ -113,7 +114,7 @@ public partial class DawgsGame : MonoBehaviour
         NewGame();
     }
 
-    void OnDestroy() { DawgsAudio.Changed -= ApplyAudio; }
+    void OnDestroy() { DawgsAudio.Changed -= ApplyAudio; FogOff(); }
     void ApplyAudio() { if (music) music.volume = Mathf.Clamp01(musicBase * DawgsAudio.MusicGain); }
     public string NowPlaying { get { var r = music ? music.GetComponent<DawgsMusicRotation>() : null; return r && r.CurrentName.Length > 0 ? r.CurrentName : music && music.clip ? music.clip.name : ""; } }
 
@@ -174,6 +175,7 @@ public partial class DawgsGame : MonoBehaviour
         SetupBases();
         SetupFacilities();
         SetupExtras();   // (27.29) turret mounts, gun pits, aprons
+        SetupFog();      // (27.29) fog of war, when the setup asked for it
         SetupSilos();
         SetupRovers();
         SetupCranes();
@@ -235,6 +237,7 @@ public partial class DawgsGame : MonoBehaviour
         var u = go.AddComponent<DawgsUnit>();
         go.transform.position = pos;
         u.Init(this, id, army, def, heading);
+        SquadSpawned(u);   // (27.29) a squad's other men
         var ring = new GameObject("ring"); ring.transform.SetParent(go.transform, false);
         ring.transform.localPosition = Vector3.up * 0.2f; ring.transform.localScale = Vector3.one * (u.radius * 1.6f + 0.35f);
         ring.AddComponent<MeshFilter>().sharedMesh = RingMesh;
@@ -674,11 +677,12 @@ public partial class DawgsGame : MonoBehaviour
         Vector3 from = u.Muzzle(), tp = t.Pos + Vector3.up * t.AimHeight;
         float d = new Vector2(tp.x - from.x, tp.z - from.z).magnitude;
         if (u.def.plane) u.ammo--;
-        float acc = u.def.acc * t.coverK * (R.IsSoft(t.def) ? 1f : C.vsVehicleAcc) * (d > u.Range * C.longRange ? C.longRangeAcc : 1f);
+        float acc = u.def.acc * SqAccK(u) * t.coverK * (R.IsSoft(t.def) ? 1f : C.vsVehicleAcc) * (d > u.Range * C.longRange ? C.longRangeAcc : 1f);   // (27.29) a spotter helps the sniper
         bool hit = Random.value < Mathf.Clamp01(acc);
         Vector3 at = tp;
         if (!hit) { var m = Random.insideUnitCircle * (C.missSpread + d * 0.05f); at = tp + new Vector3(m.x, 0f, m.y); at.y = GroundY(at) + 0.1f; }
-        if (u.rig && u.rig.isActiveAndEnabled) { u.rig.Fire(tp); from = u.Muzzle(); }
+        var srig = u.squad ? u.squad.Shooter(u.def.sq != null && u.def.sq.fire) : u.rig;   // (27.29) in a Rifle Squad any of the men fires
+        if (srig && srig.isActiveAndEnabled) { srig.Fire(tp); from = srig == u.rig ? u.Muzzle() : srig.transform.position + Vector3.up * 1.3f; }
         string w = u.def.weapon;
         R.weapon.TryGetValue(w, out var W);
         float flight = W != null && W.speed > 0f ? d / W.speed : 0.05f;
@@ -727,7 +731,7 @@ public partial class DawgsGame : MonoBehaviour
             foreach (var b in units) if (b.alive && b.breacher && b.army == t.army && Flat(b.Pos, t.Pos) < 3.5f) { dmg *= 0.5f; break; }   // behind the breacher's shield
         t.hp -= dmg; t.hitT = time; if (src && src.alive) t.attacker = src;
         t.Struck();
-        if (t.hp > 0f) return;
+        if (t.hp > 0f) { if (t.def.sq != null) SquadDrop(t); return; }   // (27.29) a squad loses men as it is hurt
         t.hp = 0f; t.Die();
         armies[t.army].losses++;
         if (src) armies[src.army].kills++;

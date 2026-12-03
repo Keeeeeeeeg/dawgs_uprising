@@ -6,6 +6,7 @@
 //   slope rock    steep ground takes the rock layer (layer 1) whatever the splat map says, breaking up through the
 //                 grass along the rock's own height map
 //   macro colour  large, soft patches of lusher and drier grass and lighter and darker ground across the map
+//   fog of war   unseen ground dimmed from a global mask (27.29)
 // Everything else (lighting, shadows, SSAO, DBuffer decals, fog, instancing) is URP's code unchanged.
 #ifndef DAWGS_TERRAIN_LIT_PASSES_INCLUDED
 #define DAWGS_TERRAIN_LIT_PASSES_INCLUDED
@@ -312,6 +313,10 @@ float  _DawgsWarp;      // metres the splat map's edges are pushed about, to mak
 TEXTURE2D(_DawgsForestMask); SAMPLER(sampler_DawgsForestMask);
 float4 _DawgsForestRect;  // xy: world min x/z, zw: 1/size
 float  _DawgsForestOn;
+// fog of war, from DawgsGame (globals): A = ground this army can't see; off when not set (27.29)
+TEXTURE2D(_DawgsFogMask); SAMPLER(sampler_DawgsFogMask);
+float4 _DawgsFogRect;     // xy: world min x/z, zw: 1/size
+float  _DawgsFogOn;       // 0 off, else how dark unseen ground goes (albedo multiplier = 1 - this)
 
 float DawgsHash(float2 p) { p = frac(p * float2(123.34, 456.21)); p += dot(p, p + 45.32); return frac(p.x * p.y); }
 float DawgsNoise(float2 p)
@@ -568,6 +573,13 @@ void SplatmapFragment(
         smoothness *= 1.0h - litter * 0.5h;
     }
 #endif
+
+    // ---- Dawgs: fog of war. Ground the player can't see is dimmed (the mask is bilinear, so its edge is soft).
+    if (_DawgsFogOn > 0.0)
+    {
+        half fogA = SAMPLE_TEXTURE2D(_DawgsFogMask, sampler_DawgsFogMask, (IN.positionWS.xz - _DawgsFogRect.xy) * _DawgsFogRect.zw).a;
+        albedo *= 1.0h - fogA * (half)_DawgsFogOn;
+    }
 
     InputData inputData;
     InitializeInputData(IN, normalTS, inputData);

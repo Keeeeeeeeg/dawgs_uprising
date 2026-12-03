@@ -517,8 +517,9 @@ public partial class DawgsGame
     public int OrderBoard(List<DawgsUnit> us, DawgsUnit b)
     {
         if (!IsLandingCraft(b) || !b.alive || b.army != player) return 0;
-        int room = CarryOf(b) - b.cargo.Count;
-        var inf = Mine(us).Where(u => u.infantry && u.carrier == null && u != b).Take(Mathf.Max(0, room)).ToList();
+        int room = CarryOf(b) - Seats(b);   // (27.29) seats count men, not squads
+        var inf = new List<DawgsUnit>();
+        foreach (var u in Mine(us).Where(u => u.infantry && u.carrier == null && u != b)) { if (Men(u) > room) continue; inf.Add(u); room -= Men(u); }
         foreach (var u in inf) { u.Release(); u.SetIdle(); u.boardTarget = b; }
         if (inf.Count > 0 && b.order == DOrder.Idle && Flat(Centre(inf), b.Pos) > 9f) { b.Release(); if (b.Flier) AirMove(new List<DawgsUnit> { b }, Centre(inf), false); else NavalMove(new List<DawgsUnit> { b }, Centre(inf), false); }
         if (inf.Count > 0) Fx.Marker(b.Pos, GuardCol, 3f);
@@ -528,7 +529,7 @@ public partial class DawgsGame
     public void Board(DawgsUnit u, DawgsUnit b)
     {
         u.boardTarget = null;
-        if (b.cargo.Count >= CarryOf(b)) { u.SetIdle(); return; }
+        if (Seats(b) + Men(u) > CarryOf(b)) { u.SetIdle(); return; }
         u.SetIdle(); u.carrier = b; b.cargo.Add(u);
         u.selected = false; if (u.ring) u.ring.SetActive(false); selection.Remove(u);
         u.gameObject.SetActive(false);

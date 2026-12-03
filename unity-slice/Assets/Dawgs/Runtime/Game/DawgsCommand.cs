@@ -29,7 +29,8 @@ public class DawgsCommand : MonoBehaviour
     // right-button drag: a line to spread along, or (started on an enemy) a circle to attack
     bool rdrag, rLine, rCircle, rFight; float rLen, rRadius; Vector3 rCentre;
     readonly List<Vector2> rPts = new List<Vector2>(); readonly List<Vector3> rGround = new List<Vector3>();
-    LineRenderer lineLr, ringLr, nukeLr; float ringFade;
+    LineRenderer lineLr, ringLr, nukeLr, patLr; float ringFade;
+    readonly List<Vector3> patPath = new List<Vector3>(); bool patDraw;   // (27.29) a patrol route drawn by dragging
     DawgsRtsCamera rts;
     float lastClickT; string lastClickType;
     readonly Dictionary<int, List<DawgsUnit>> groups = new Dictionary<int, List<DawgsUnit>>();
@@ -41,6 +42,7 @@ public class DawgsCommand : MonoBehaviour
         cam = Camera.main; rts = cam ? cam.GetComponent<DawgsRtsCamera>() : null;
         lineLr = Preview("order line", 0.22f); ringLr = Preview("attack area", 0.3f); ringLr.loop = true;
         nukeLr = Preview("nuke blast", 0.4f); nukeLr.loop = true;
+        patLr = Preview("patrol route", 0.35f); patLr.startColor = patLr.endColor = new Color(0.42f, 0.84f, 1f, 0.95f);
     }
 
     LineRenderer Preview(string name, float width)
@@ -69,10 +71,12 @@ public class DawgsCommand : MonoBehaviour
         {
             if (m.leftButton.wasPressedThisFrame && !overUI) { dragStart = mp; dragging = true; boxing = false; }
             if (dragging && m.leftButton.isPressed && armed == Armed.None && (mp - dragStart).magnitude > 6f) { boxing = true; hud?.ShowBox(dragStart, mp); }
+            if (dragging && m.leftButton.isPressed && armed == Armed.Patrol) PatrolDrag(mp);   // (27.29) drag a patrol route
             if (dragging && m.leftButton.wasReleasedThisFrame)
             {
                 dragging = false; hud?.HideBox();
-                if (boxing) BoxSelect(dragStart, mp, shift);
+                if (patDraw) PatrolDrawn(shift);
+                else if (boxing) BoxSelect(dragStart, mp, shift);
                 else LeftClick(mp, shift);
                 boxing = false;
             }
@@ -150,7 +154,7 @@ public class DawgsCommand : MonoBehaviour
         else if (a == Armed.Ping) hud?.Toast("Ping: click the map");
         else if (a == Armed.Missile) hud?.Toast("Tactical nuke: click where to fire it (Esc cancels)");
         else if (a == Armed.Rally) hud?.Toast(rallyZone != null ? $"{rallyZone.name}: click where new troops should gather (Esc cancels)" : "Rally all: click where every base's new troops should gather (Esc cancels)");
-        else if (a == Armed.Patrol) hud?.Toast("Patrol: click a spot (Shift-click adds stops) · Esc cancels");
+        else if (a == Armed.Patrol) hud?.Toast("Patrol: click a spot, or drag a route (Shift adds stops) · Esc cancels");
         else if (a == Armed.Ground) hud?.Toast("Attack ground: click a spot. They fire at it until another order or H · Esc cancels");
     }
 
@@ -249,7 +253,7 @@ public class DawgsCommand : MonoBehaviour
         DawgsUnit best = null; float bd = 1e9f;
         foreach (var u in game.units)
         {
-            if (!u.alive || u.Hidden || (ok != null && !ok(u))) continue;
+            if (!u.alive || u.Hidden || !game.Shown(u) || (ok != null && !ok(u))) continue;   // (27.29) not what the fog hides
             Vector3 c = u.Pos + Vector3.up * u.AimHeight;
             Vector3 s = cam.WorldToScreenPoint(c); if (s.z <= 0f) continue;
             Vector3 e = cam.WorldToScreenPoint(c + cam.transform.right * (u.radius + 0.6f));
@@ -541,5 +545,41 @@ public class DawgsCommand : MonoBehaviour
     {
         var rc = cam ? cam.GetComponent<DawgsRtsCamera>() : null;
         if (rc) { rc.target = new Vector3(p.x, 0f, p.z); rc.Apply(); }
+    }
+
+    // ---------------------------------------------------------------- (27.29) the web game's patrol drawn by dragging
+    void PatrolDrag(Vector2 mp)
+    {
+        if (!patDraw)
+        {
+            if ((mp - dragStart).magnitude <= 6f) return;
+            patDraw = true; patPath.Clear();
+            if (GroundAt(dragStart, out var a)) patPath.Add(a);
+        }
+        if (!GroundAt(mp, out var p)) return;
+        if (patPath.Count == 0 || new Vector2(p.x - patPath[patPath.Count - 1].x, p.z - patPath[patPath.Count - 1].z).magnitude > 3f) patPath.Add(p);
+        patLr.positionCount = patPath.Count;
+        for (int i = 0; i < patPath.Count; i++) patLr.SetPosition(i, patPath[i] + Vector3.up * 0.4f);
+        patLr.enabled = patPath.Count > 1;
+    }
+    void PatrolDrawn(bool shift)
+    {
+        patDraw = false; patLr.enabled = false;
+        if (patPath.Count < 2 || armed != Armed.Patrol) { patPath.Clear(); return; }
+        // thin the route to at most 12 stops, evenly along its length
+        float len = 0f; for (int i = 1; i < patPath.Count; i++) len += Vector3.Distance(patPath[i - 1], patPath[i]);
+        int n = Mathf.Clamp(Mathf.CeilToInt(len / 25f) + 1, 2, 11);   // with where each unit starts: 12 stops
+        var stops = new List<Vector3> { patPath[0] }; float step = len / (n - 1), acc = 0f, next = step;
+        for (int i = 1; i < patPath.Count && stops.Count < n - 1; i++)
+        {
+            float d = Vector3.Distance(patPath[i - 1], patPath[i]);
+            while (acc + d >= next && stops.Count < n - 1) { stops.Add(Vector3.Lerp(patPath[i - 1], patPath[i], (next - acc) / Mathf.Max(1e-4f, d))); next += step; }
+            acc += d;
+        }
+        stops.Add(patPath[patPath.Count - 1]); patPath.Clear();
+        int k = 0;
+        for (int i = 0; i < stops.Count; i++) k = game.OrderPatrol(Sel, stops[i], shift || i > 0);
+        if (k == 0) hud?.Toast("Nothing selected can patrol.", true); else hud?.Toast($"Patrolling a {stops.Count}-stop route");
+        if (!shift || k == 0) SetArmed(Armed.None);
     }
 }

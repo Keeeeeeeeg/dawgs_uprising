@@ -56,6 +56,13 @@ public class DawgsFacilityVis : MonoBehaviour
     public static float AngOff(string type) { var k = KitOf(type, 1); return k != null ? k.angOff : Mathf.PI / 2f; }
 
     public void Init(DawgsGame g, DawgsGame.Plot plot) { game = g; p = plot; Place(); Refresh(); }
+    bool fogOn = true;
+    /// (27.29) fog of war: someone else's building you haven't seen yet is not drawn
+    public void SetShown(bool on)
+    {
+        if (on == fogOn) return; fogOn = on;
+        foreach (var r in GetComponentsInChildren<Renderer>(true)) r.enabled = on;
+    }
 
     void Place()
     {
@@ -109,6 +116,7 @@ public class DawgsFacilityVis : MonoBehaviour
         {
             Scaffold(BodyBounds(new Bounds(Vector3.up * 1.5f, new Vector3(5f, 3f, 5f))));
         }
+        if (!fogOn) foreach (var r in GetComponentsInChildren<Renderer>(true)) r.enabled = false;   // (27.29) still under the fog
     }
 
     /// the building's model's box (local), or a stand-in when it has none

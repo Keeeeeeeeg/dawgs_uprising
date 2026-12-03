@@ -14,7 +14,16 @@ using UnityEngine;
     public float[] burst;
     public bool semi, plane, air, naval, builder, isStatic, @struct, noRecruit, kneel, prone, snipe;
     public int guns;
+    // (27.29) a squad (the web's BALANCE.squads, applied when the rules load): its table, how many men, one man's price
+    [NonSerialized] public DGSquadType sq; [NonSerialized] public int sqN; [NonSerialized] public float one;
+    /// how far it sees (the web's vision: its sight plus a little, or its own figure)
+    public float Vision => Mathf.Max(Mathf.Max(BALANCE_SIGHT_MIN, sight) + 4f, vision);
+    const float BALANCE_SIGHT_MIN = 22f;
 }
+// (27.29) squads: the men (roles), who shoots, price / health / manpower / build multipliers, a loader's reload, a spotter's sight
+[Serializable] public class DGSquadType { public string key, name; public string[] mem, shoot; public bool fire; public float cost, hp, mp, build, reloadK, sightK, accK; }
+[Serializable] public class DGReinf { public float costK, t, pad, quiet, aiSpare; }
+[Serializable] public class DGSquads { public DGSquadType[] types; public DGReinf reinforce; }
 [Serializable] public class DGWeapon { public string key; public float soft, hard, pen, speed; public bool homing, airburst; public string[] modCls; public float[] modVal; }
 [Serializable] public class DGArmor { public float minShare; public string[] soft; public string[] cls; public float[] val; }
 [Serializable] public class DGZType { public string key, name; public float income, mp; }
@@ -101,7 +110,7 @@ using UnityEngine;
     public DGFac[] facs; public DGBZType[] ztypes;
     public float upgradeCost, upgradeSpeed, upgradeTime; public DGRefund demolishRefund; public DGBHp buildingHp; public DGProd production; public DGRecQ recruitQ;
     public DGBuildK build; public DGLots lots; public DGFoot[] plotFoot; public float upgradedDefenceHp, upgradedDefenceRange; public DGAaL3 aaL3;
-    public DGDrill drill; public DGHeal heal; public DGBattery battery; public DGApron apron; public float portTrade, threatPause; public int unitCap; public DGTurrets turrets;
+    public DGDrill drill; public DGHeal heal; public DGBattery battery; public DGApron apron; public float portTrade, threatPause; public int unitCap; public DGTurrets turrets; public DGSquads squads; public bool fogDefault;
 }
 [Serializable] public class DGSpot { public float x, z, ang; public string kind, tag; public bool portSy; public float[] water; }
 [Serializable] public class DGInner { public float x, z, ang; public string type; public bool compact; }
@@ -149,6 +158,16 @@ public class DawgsRules
     {
         D = JsonUtility.FromJson<DGData>(json);
         foreach (var u in D.units) { if (u.burst == null) u.burst = new float[0]; unit[u.key] = u; }
+        // (27.29) squads, as the web game makes them at load: x men, their health, price, manpower and build time
+        var SQ = D.build != null && D.build.rules != null ? D.build.rules.squads : null;
+        if (SQ != null && SQ.types != null)
+            foreach (var c in SQ.types)
+            {
+                if (c == null || c.mem == null || c.mem.Length == 0 || !unit.TryGetValue(c.key, out var d) || d.sq != null) continue;
+                d.sq = c; d.sqN = c.mem.Length; d.one = d.cost;
+                d.hp = Mathf.Round(d.hp * c.hp); d.cost = Mathf.Round(d.cost * c.cost); d.mp = c.mp; d.build = Mathf.Round(d.build * c.build);
+                if (!string.IsNullOrEmpty(c.name)) d.name = c.name;
+            }
         foreach (var w in D.weapons) weapon[w.key] = w;
         foreach (var z in D.ztypes) ztype[z.key] = z;
         for (int i = 0; i < D.armor.cls.Length; i++) classArmor[D.armor.cls[i]] = D.armor.val[i];

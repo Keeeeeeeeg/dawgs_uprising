@@ -47,6 +47,9 @@ public class DawgsUnitRig : MonoBehaviour
     Vector3 aimPoint; bool aiming;
     int muzzleIndex;
     bool turretDriven; float turretYaw;
+    // (27.29) the aim and recoil bones' own pose: a model with no animator (ships) never resets them, so each frame starts again
+    // from it rather than turning on top of last frame's turn (ship turrets used to spin round and round while aiming)
+    Quaternion aimRest, aimSet; Vector3 kickRest, kickSet; bool aimHas, kickHas;
 
     enum Rest { Ready, Fidget, Kneel, Prone, Busy, Dead }
     static readonly int SpeedId = Animator.StringToHash("Speed"), DirId = Animator.StringToHash("Dir"), AimId = Animator.StringToHash("Aim");
@@ -292,12 +295,24 @@ public class DawgsUnitRig : MonoBehaviour
             }
             yaw = Mathf.MoveTowardsAngle(yaw, want, traverseSpeed * dt);
         }
-        if (aimBone && Mathf.Abs(yaw) > 0.01f) aimBone.rotation = Quaternion.AngleAxis(yaw, transform.up) * aimBone.rotation;
-        kick = Mathf.MoveTowards(kick, 0f, dt * 7f);
-        if (kickBone && kick > 0f && recoilDistance > 0f)
+        if (aimBone)
         {
-            Vector3 f = MuzzlePosition - kickBone.position; f = f.sqrMagnitude > 1e-4f ? f.normalized : transform.right;
-            kickBone.position -= f * (kick * kick) * recoilDistance;
+            if (aimHas && aimBone.localRotation == aimSet) aimBone.localRotation = aimRest;   // nothing posed it this frame: undo last frame's turn
+            aimRest = aimBone.localRotation;
+            if (Mathf.Abs(yaw) > 0.01f) aimBone.rotation = Quaternion.AngleAxis(yaw, transform.up) * aimBone.rotation;
+            aimSet = aimBone.localRotation; aimHas = true;
+        }
+        kick = Mathf.MoveTowards(kick, 0f, dt * 7f);
+        if (kickBone)
+        {
+            if (kickHas && kickBone.localPosition == kickSet) kickBone.localPosition = kickRest;
+            kickRest = kickBone.localPosition;
+            if (kick > 0f && recoilDistance > 0f)
+            {
+                Vector3 f = MuzzlePosition - kickBone.position; f = f.sqrMagnitude > 1e-4f ? f.normalized : transform.right;
+                kickBone.position -= f * (kick * kick) * recoilDistance;
+            }
+            kickSet = kickBone.localPosition; kickHas = true;
         }
     }
 }

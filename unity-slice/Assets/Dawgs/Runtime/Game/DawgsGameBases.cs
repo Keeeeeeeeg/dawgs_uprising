@@ -123,6 +123,8 @@ public partial class DawgsGame
             FacilitiesTick(sdt);   // (27.29) construction, production, rovers at their sites, base upgrades
             OrdersTick(sdt);       // (27.29) patrols, nukes on Auto
             ExtrasTick(sdt);       // (27.29) base turrets, the Fortress battery, Airbase aprons
+            FogTick(sdt);          // (27.29) fog of war
+            SquadTick(sdt);        // (27.29) squads: reinforcements, health steps
         }
         if (healT >= 1f) { HealTick(healT); healT = 0f; }
         if (flagT >= 0.5f) { flagT = 0f; FlagTick(); }

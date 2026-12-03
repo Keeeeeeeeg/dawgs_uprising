@@ -61,6 +61,7 @@ public partial class DawgsHud : MonoBehaviour
         LoadFonts();
         Build();
         game.OnToast += Toast;
+        game.OnPing += Ping;   // (27.29) the radar's air raid warning
         game.Renamed += z => { if (zoneTags.TryGetValue(z, out var t)) t.nm.text = z.name.ToUpperInvariant(); cardSig = ""; selSig = ""; };   // (27.29)
         DawgsRtsCamera.PointerBlocked = OverUI;   // the wheel over the HUD doesn't zoom the map
     }
@@ -378,7 +379,7 @@ public partial class DawgsHud : MonoBehaviour
         if (own && (mode == "build" || mode == "base")) mode = "orders";
         if (mode == "construct" && !rov) mode = "orders";
         var dz = DeployZone();
-        string sig = mode + "|" + selSig + "|" + (foe != null ? foe.id.ToString() : "") + (tur != null ? "T" + tur.type : "") + "|" + (dz != null ? dz.name : "-") + "|" + cmd.armed + "|" + SiloSig(dz) + (intel ? IntelSig(inspectZone) : "") + BuildSig(dz, mode);
+        string sig = mode + "|" + selSig + "|" + (foe != null ? foe.id.ToString() : "") + (tur != null ? "T" + tur.type : "") + "|" + (dz != null ? dz.name : "-") + "|" + cmd.armed + "|" + SiloSig(dz) + (intel ? IntelSig(inspectZone) : "") + BuildSig(dz, mode) + SquadSig();
         if (sig != cardSig)
         {
             cardSig = sig; cardTabs.Clear(); cardGrid.Clear(); recruitTiles.Clear(); orderBtns.Clear(); actBtns.Clear(); cardTop = null;
@@ -613,6 +614,7 @@ public partial class DawgsHud : MonoBehaviour
             OrderButton("Air: Auto", "", DawgsIcon.Kind.Auto, () => planes.All(u => !u.manual), () => { game.SetAirManual(game.selection, false); Toast("Aircraft pick their own targets"); });
             OrderButton("Air: Manual", "", DawgsIcon.Kind.Manual, () => planes.All(u => u.manual), () => { game.SetAirManual(game.selection, true); Toast("Aircraft wait for your orders: right-click a target"); });
         }
+        ReinforceButton(sel);   // (27.29) squads take on new men near a base
         OrderButton("Delete", "Del", DawgsIcon.Kind.Demolish, () => false, ConfirmScuttle);
     }
 
@@ -748,7 +750,7 @@ public partial class DawgsHud : MonoBehaviour
         if (cam && root.panel != null)
             foreach (var u in game.units)
             {
-                if (!u.alive || u.Hidden) { hpTrail.Remove(u); continue; }
+                if (!u.alive || u.Hidden || !game.Shown(u)) { hpTrail.Remove(u); continue; }   // (27.29) not under the fog
                 float kk = Mathf.Clamp01(u.hp / u.maxHp);
                 // the trail: jumps up with healing, drains after damage at 1.35 of the bar a second
                 if (!hpTrail.TryGetValue(u, out float tr) || kk >= tr) tr = kk; else tr = Mathf.Max(kk, tr - dt * 1.35f);

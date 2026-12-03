@@ -1,0 +1,7 @@
+{"types":[
+ {"key":"rifle","name":"Rifle Squad","mem":["rifle","rifle","rifle","rifle"],"shoot":[],"fire":true,"cost":4,"hp":4,"mp":2,"build":1.6,"reloadK":0,"sightK":0,"accK":0},
+ {"key":"mg","name":"Machine Gun Team","mem":["mg","loader","tripod"],"shoot":["mg"],"fire":false,"cost":1.7,"hp":2.7,"mp":1.5,"build":1.3,"reloadK":0.55,"sightK":0,"accK":0},
+ {"key":"at","name":"Rocket Team","mem":["at","loader"],"shoot":[],"fire":false,"cost":1.4,"hp":1.75,"mp":1,"build":1.2,"reloadK":0.6,"sightK":0,"accK":0},
+ {"key":"sniper","name":"Sniper Team","mem":["sniper","spotter"],"shoot":["sniper"],"fire":false,"cost":1.3,"hp":1.8,"mp":1,"build":1.2,"reloadK":0,"sightK":1.35,"accK":1.12},
+ {"key":"flagb","name":"Colour Party","mem":["flagb","officer"],"shoot":["officer"],"fire":false,"cost":1.3,"hp":1.8,"mp":1,"build":1.2,"reloadK":0,"sightK":0,"accK":0}],
+ "reinforce":{"costK":0.6,"t":3.5,"pad":8,"quiet":5,"aiSpare":120}}
