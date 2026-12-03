@@ -173,6 +173,7 @@ public partial class DawgsGame : MonoBehaviour
         SetupPortsAndFarms();
         SetupBases();
         SetupFacilities();
+        SetupExtras();   // (27.29) turret mounts, gun pits, aprons
         SetupSilos();
         SetupRovers();
         SetupCranes();
@@ -223,9 +224,10 @@ public partial class DawgsGame : MonoBehaviour
         GameObject go;
         int id = nextId++;
         int fac = armies[army].faction;
-        var lp = Lib ? Lib.Prefab(type, fac, id * 7 + army, armies[army].locals) : null;
+        string mt = type == "fbat" ? "how" : type;   // (27.29) the Fortress battery gun wears the Howitzer's model
+        var lp = Lib ? Lib.Prefab(mt, fac, id * 7 + army, armies[army].locals) : null;
         if (lp) go = Instantiate(lp, unitsRoot);
-        else if (prefabOf.TryGetValue($"u_{type}_{Model(army)}", out var pf)) go = Instantiate(pf, unitsRoot);
+        else if (prefabOf.TryGetValue($"u_{mt}_{Model(army)}", out var pf)) go = Instantiate(pf, unitsRoot);
         else { go = GameObject.CreatePrimitive(PrimitiveType.Cube); go.transform.SetParent(unitsRoot, false); Destroy(go.GetComponent<Collider>()); }
         var um = go.GetComponent<DawgsUnitModel>();
         if (um && Lib) um.SetArmy(Lib.TeamColor(fac), Lib.Flag(fac));

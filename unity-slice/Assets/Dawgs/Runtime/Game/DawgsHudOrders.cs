@@ -178,4 +178,41 @@ public partial class DawgsHud
         Show(stripRallyX, game.globalRally.ContainsKey(me));
         int idle = game.IdleRovers(me).Count; stripIdleN.text = idle.ToString(); stripIdle.EnableInClassList("off", idle == 0);
     }
+
+    // ---------------------------------------------------------------- (27.29) a base turret: specialise it once
+    void BuildTurret(DawgsUnit u)
+    {
+        var slot = game.TurretSlot(u); if (!slot.HasValue) return; var (z, i) = slot.Value;
+        var tag = E("hi-tag ally", cardTabs); L($"{u.def.name.ToUpperInvariant()} · {z.name.ToUpperInvariant()}", "hi-tag-t", tag, F.Display);
+        foreach (var (k, kind, what) in new[] { ("ai", DawgsIcon.Kind.Aggressive, "machine guns behind a gun shield: shreds infantry"),
+                                                ("av", DawgsIcon.Kind.Ground, "rockets or a long armour-piercing gun: cracks tanks and boats"),
+                                                ("aa", DawgsIcon.Kind.Auto, "missiles and a search radar: fires only at aircraft, but hits them hard") })
+        {
+            string key = k; var zz = z; int ii = i;
+            ActButton(game.SpecName(key), () => game.TSpecOf(zz, ii) == key ? "fitted" : string.IsNullOrEmpty(game.TSpecOf(zz, ii)) ? $"${game.TSpecCost(u):0}" : "",
+                kind, () => game.TSpecOf(zz, ii) == key ? null : game.CanTSpec(game.player, zz, ii, key), () => { if (game.TSpecOf(zz, ii) != key && game.TSpec(game.player, zz, ii, key)) Toast($"{game.SpecName(key)} fitted"); });
+        }
+    }
+    string TurretHint(DawgsUnit u)
+    {
+        var slot = game.TurretSlot(u); if (!slot.HasValue || u == null) return "";
+        string sp = game.TSpecOf(slot.Value.z, slot.Value.i);
+        return $"{u.def.name}: {(string.IsNullOrEmpty(sp) ? "pick a specialisation for this turret (once)." : game.SpecName(sp) + ".")} Range {u.def.range:0} m, {Mathf.CeilToInt(u.hp)}/{Mathf.CeilToInt(u.maxHp)} hp. Garrison Drill raises more and heavier turrets.";
+    }
+
+    // ---------------------------------------------------------------- (27.29) rename a base
+    void OpenRename(DawgsGame.Zone z)
+    {
+        if (modalOpen || z == null) return;
+        modalBg.Clear();
+        var m = new DawgsPanel(); m.AddToClassList("modal"); modalBg.Add(m);
+        L("RENAME", "modal-kick", m, F.Display); L(z.name, "modal-title", m, F.Display); L("Everyone sees the new name.", "modal-sub", m);
+        var tf = new TextField { value = z.name, maxLength = 24 }; tf.AddToClassList("rename-in"); m.Add(tf);
+        void Ok() { string err = game.Rename(game.player, z, tf.value); if (err != null) { Toast(err, true); return; } CloseModal(); Toast("Base renamed"); }
+        tf.RegisterCallback<KeyDownEvent>(e => { if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter) { Ok(); e.StopPropagation(); } });
+        Btn(L("RENAME", "mbtn mbtn-main", m, F.Display), _ => Ok());
+        Btn(L("CANCEL", "mbtn", m, F.Display), _ => CloseModal());
+        Show(modalBg, true); modalOpen = true; Time.timeScale = 0f;
+        tf.schedule.Execute(() => { tf.Focus(); tf.SelectAll(); });
+    }
 }

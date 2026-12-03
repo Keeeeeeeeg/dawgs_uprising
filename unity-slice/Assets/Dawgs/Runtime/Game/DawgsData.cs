@@ -101,7 +101,7 @@ using UnityEngine;
     public DGFac[] facs; public DGBZType[] ztypes;
     public float upgradeCost, upgradeSpeed, upgradeTime; public DGRefund demolishRefund; public DGBHp buildingHp; public DGProd production; public DGRecQ recruitQ;
     public DGBuildK build; public DGLots lots; public DGFoot[] plotFoot; public float upgradedDefenceHp, upgradedDefenceRange; public DGAaL3 aaL3;
-    public DGDrill drill; public DGHeal heal; public DGBattery battery; public DGApron apron; public float portTrade, threatPause; public int unitCap;
+    public DGDrill drill; public DGHeal heal; public DGBattery battery; public DGApron apron; public float portTrade, threatPause; public int unitCap; public DGTurrets turrets;
 }
 [Serializable] public class DGSpot { public float x, z, ang; public string kind, tag; public bool portSy; public float[] water; }
 [Serializable] public class DGInner { public float x, z, ang; public string type; public bool compact; }
@@ -111,10 +111,17 @@ using UnityEngine;
 {
     public float x, z, y, ang; public string type, state; public int level, hp; public bool staticHangar, inBase, portSy, compact; public float hangarB; public float[] water;
 }
+// (27.29) a base turret's mount (world x, z in game axes, the mount's height, its facing as a game angle, its tier) and a gun pit
+[Serializable] public class DGMount { public float x, z, y, ang; public int tier; }
+[Serializable] public class DGPit { public float x, z, ang; }
+[Serializable] public class DGKN { public string key; public int n; }
+[Serializable] public class DGKName { public string key, name; }
+[Serializable] public class DGTurrets { public DGKN[] cap; public float rebuild, quiet, aiAt; public float[] buildTime, specCost; public DGKName[] specs; }
 [Serializable] public class DGZBuild
 {
     public int id; public string name, type; public bool farm; public DGSlots slots; public int budget;
     public DGSpot[] spots; public DGInner[] inner; public DGHangarSpot hangar; public DGHatch hatch; public DGPlot0[] plots;
+    public DGMount[] mounts2, mounts3; public DGPit[] pits; public bool air;   // (27.29) turret mounts at Drill II / III, Fortress gun pits
 }
 [Serializable] public class DGBMask { public string fort, prep; public int tested, ok; }
 [Serializable] public class DGBuild { public DGBuildRules rules; public DGZBuild[] zones; public DGBMask mask; }

@@ -1398,3 +1398,13 @@
     white-space: normal;
     -unity-text-align: lower-right;
 }
+.rename-in {
+    margin: 10px 0 12px 0;
+    font-size: 16px;
+}
+.rename-in > .unity-text-field__input {
+    background-color: rgba(10, 13, 9, 0.85);
+    border-color: var(--militia);
+    color: var(--text);
+    padding: 6px 8px;
+}

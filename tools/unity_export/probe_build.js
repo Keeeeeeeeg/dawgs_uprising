@@ -25,6 +25,9 @@ const fs = require('fs'), boot = require('./boot');
       drill: B.drill, heal: pick(B.heal, ['hospitalCost', 'levelCost', 'hospitalTime', 'levelTime', 'hospitalLevels', 'hospMult', 'hospR', 'mult', 'reach']),
       battery: B.manning && B.manning.battery, apron: B.apron, portTrade: B.port ? B.port.tradeMult : 1,
       threatPause: B.capture.threatPause, unitCap: G.UNIT_CAP,
+      // (27.29) base turrets: how many tiers each base type may have, rebuild timing, specialisation prices and names
+      turrets: (T => T && { cap: Object.entries(T.cap).map(([k, v]) => ({ key: k, n: v })), rebuild: T.rebuild, quiet: T.quiet, buildTime: T.buildTime, specCost: T.specCost, aiAt: T.aiAt,
+        specs: Object.entries(T.specs).map(([k, v]) => ({ key: k, name: v.name })) })(B.turrets),
     };
     const wpt = w => w ? [+w.x.toFixed(2), +w.z.toFixed(2)] : null;
     // the fixed inner slots (sim.js baseMilSlots: a, b along / across the gate axis) for each walled base type
@@ -45,6 +48,18 @@ const fs = require('fs'), boot = require('./boot');
         if (z.type === 'airbase') { const W = z.wall, a0 = 8.4, L = W.front + W.thick - a0, w = G.wallWorld(z, a0 + L / 2, 16.6); r.hangar = { x: +w.x.toFixed(2), z: +w.z.toFixed(2), ang: +(z.gate || 0).toFixed(4), b: 16.6 }; }
       }
       try { const h = G.hatchSpot(z); if (h) r.hatch = { x: +h.x.toFixed(2), z: +h.z.toFixed(2), a: +(h.a || 0).toFixed(4) }; } catch (e) { }
+      // (27.29) the base's turret mounts at Garrison Drill II and III (sim.js turretMounts: world x, z, the mount's height above
+      // sea level, its facing as a game angle, its tier), and a Fortress's battery gun pits (FORT_LAYOUT.pits)
+      const mounts = L => { const W = z.wall, out = []; if (L < 2 || !W) return out; const T = B.turrets, cap = T.cap[z.type] || 1;
+        if (W.light) { for (const t of W.towers) { if ((t[4] || 0) > L) continue; out.push({ a: t[0], b: t[1], h: W.towerH + T.towerTop, tier: Math.min(L >= 3 ? 2 : 1, cap), la: Math.atan2(-t[3], -t[2]) }); } }
+        else { const M = T.mounts[z.type]; if (M) { for (const m of M.sentry) out.push({ a: m[0], b: m[2], h: m[1] * G.wallKY(z) + (z.type === 'fortress' ? T.lift.fort2 : T.lift[2]), tier: Math.min(2, cap), la: -m[3] });
+          if (L >= 3) for (const m of M.siege) out.push({ a: m[0], b: m[2], h: m[1] * G.wallKY(z) + T.lift[3], tier: Math.min(3, cap), la: -m[3] }); } }
+        return out.map(m => { const w = G.wallWorld(z, m.a, m.b); return { x: +w.x.toFixed(2), z: +w.z.toFixed(2), y: +((z.y || 0) + m.h).toFixed(3), ang: +((z.gate || 0) + m.la).toFixed(4), tier: m.tier }; }); };
+      try { r.mounts2 = mounts(2); r.mounts3 = mounts(3); } catch (e) { r.mounts2 = []; r.mounts3 = []; }
+      r.pits = [];
+      try { if (z.type === 'fortress' && G.FORT_LAYOUT && G.FORT_LAYOUT.v2 && z.wall) for (const q of G.FORT_LAYOUT.pits) { const w = G.fortW(z, q[0], q[1]);
+        r.pits.push({ x: +w.x.toFixed(2), z: +w.z.toFixed(2), ang: +Math.atan2(w.z - z.z, w.x - z.x).toFixed(4) }); } } catch (e) { }
+      r.air = !!z.air;
       for (const q of z.plots || []) {
         if (!q.fac) continue;
         r.plots.push({ x: +q.x.toFixed(2), z: +q.z.toFixed(2), y: +(q.y || 0).toFixed(2), ang: +(q.ang || 0).toFixed(4), type: q.fac.type, level: q.fac.level || 1, state: q.fac.state,

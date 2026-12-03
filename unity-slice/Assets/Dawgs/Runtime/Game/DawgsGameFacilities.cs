@@ -560,6 +560,7 @@ public partial class DawgsGame
     {
         if (!Building) return;
         z.drill = 1; z.drillUp = null; z.hospUp = null; z.rally = null;
+        ExtrasCaptured(z);
         foreach (var p in z.plots.ToList())
         {
             if (p.fac == null) continue;

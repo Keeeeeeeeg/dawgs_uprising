@@ -137,6 +137,12 @@ if 'bmar' not in U and 'rifle' in U:
     b['name'] = 'Boarding Marines'; b['cost'] = 144; b['mp'] = 2; b['build'] = 22   # (27.28) a squad of four (sim.js SQUADS.bmar: x3.6 cost, x1.6 build)
     gd['units'].append(b)
 if 'lcvp' in U: U['lcvp']['noRecruit'] = False
+# (27.29) the Fortress Artillery Battery's gun (sim.js UNITS.fbat), bought one gun pit at a time from the base's Base tab
+if 'fbat' not in U and 'how' in U:
+    f = dict(U['how']); f.update({'key': 'fbat', 'name': 'Battery Gun', 'hot': '', 'cost': 0, 'mp': 0, 'hp': 1100, 'speed': 0, 'range': 74, 'minR': 16, 'dmg': 110,
+        'rof': 6.0, 'acc': 0.68, 'splash': 7, 'weapon': 'artillery', 'armor': 'veh', 'build': 0, 'noRecruit': True, 'isStatic': True, 'arm': 6, 'turret': 1.2,
+        'deploy': 0, 'mag': 0, 'reload': 0, 'burst': []})
+    gd['units'].append(f)
 for k in ('intc', 'cas', 'bomb'):   # built at an Airbase's Hangar
     if k in U: U[k]['noRecruit'] = False
 gd['zones'] = mp['zones']

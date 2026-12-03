@@ -61,6 +61,7 @@ public partial class DawgsHud : MonoBehaviour
         LoadFonts();
         Build();
         game.OnToast += Toast;
+        game.Renamed += z => { if (zoneTags.TryGetValue(z, out var t)) t.nm.text = z.name.ToUpperInvariant(); cardSig = ""; selSig = ""; };   // (27.29)
         DawgsRtsCamera.PointerBlocked = OverUI;   // the wheel over the HUD doesn't zoom the map
     }
 
@@ -371,18 +372,20 @@ public partial class DawgsHud : MonoBehaviour
         if (inspectPlot != null && (own || inspectPlot.gone || inspectPlot.fac == null || inspectPlot.z.owner < 0)) inspectPlot = null;
         var foe = !own && game.selection.Count > 0 && game.selection[0] && game.selection[0].alive ? game.selection[0] : null;   // (27.29) an enemy unit: its Info card
         bool intel = inspectZone != null, plot = !intel && inspectPlot != null, bld = game.Building, rov = bld && HasRovers;
-        string mode = intel ? "intel" : plot ? (inspectPlot.z.owner == game.player ? "plot" : "infoB") : foe != null ? "info" : cardMode != "" ? cardMode : own ? (rov && !game.selection.Any(u => u && u.alive && u.Military && !u.def.builder) ? "construct" : "orders") : "recruit";
+        var tur = own && game.selection.Count == 1 && game.TurretSlot(game.selection[0]).HasValue ? game.selection[0] : null;   // (27.29) a base turret: its specialisation
+        string mode = intel ? "intel" : plot ? (inspectPlot.z.owner == game.player ? "plot" : "infoB") : foe != null ? "info" : tur != null ? "turret" : cardMode != "" ? cardMode : own ? (rov && !game.selection.Any(u => u && u.alive && u.Military && !u.def.builder) ? "construct" : "orders") : "recruit";
         if (!own && (mode == "orders" || mode == "construct")) mode = "recruit";
         if (own && (mode == "build" || mode == "base")) mode = "orders";
         if (mode == "construct" && !rov) mode = "orders";
         var dz = DeployZone();
-        string sig = mode + "|" + selSig + "|" + (foe != null ? foe.id.ToString() : "") + "|" + (dz != null ? dz.name : "-") + "|" + cmd.armed + "|" + SiloSig(dz) + (intel ? IntelSig(inspectZone) : "") + BuildSig(dz, mode);
+        string sig = mode + "|" + selSig + "|" + (foe != null ? foe.id.ToString() : "") + (tur != null ? "T" + tur.type : "") + "|" + (dz != null ? dz.name : "-") + "|" + cmd.armed + "|" + SiloSig(dz) + (intel ? IntelSig(inspectZone) : "") + BuildSig(dz, mode);
         if (sig != cardSig)
         {
             cardSig = sig; cardTabs.Clear(); cardGrid.Clear(); recruitTiles.Clear(); orderBtns.Clear(); actBtns.Clear(); cardTop = null;
             cardGrid.EnableInClassList("intel-mode", intel);
             if (intel) BuildIntel(inspectZone);
             else if (mode == "info") BuildInfo(foe);
+            else if (mode == "turret") BuildTurret(tur);
             else if (mode == "infoB") BuildInfoB(inspectPlot);
             else if (plot) BuildPlotCard(inspectPlot);
             else
@@ -407,6 +410,7 @@ public partial class DawgsHud : MonoBehaviour
         foreach (var (ic, btn, on) in orderBtns) { bool o = on(); btn.EnableInClassList("on", o); ic.SetColor(o ? Ink : Militia); }
         if (intel) cardHint.text = IntelHint(inspectZone);
         else if (mode == "info" || mode == "infoB") { }
+        else if (mode == "turret") { UpdateActButtons(); cardHint.text = TurretHint(tur); }
         else if (UpdateBuildCard(mode, dz)) { }
         else if (mode == "recruit") UpdateRecruit(dz);
         else

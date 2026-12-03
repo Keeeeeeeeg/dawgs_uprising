@@ -544,7 +544,7 @@ public class DawgsUnit : MonoBehaviour
 
     void LandedStep(float dt)
     {
-        rearmT -= dt;
+        if (G.RearmSlot(this)) rearmT -= dt;   // (27.29) only as many rearm at once as the Airbase has stands
         if (home == null || home.owner != army) { var hb = G.PlaneBase(this); if (hb == null) return; home = hb; }
         if (rearmT > 0f) return;
         landed = false; gameObject.SetActive(true); ammo = DawgsGame.AmmoOf(def); sortieT = 0f; altNow = 0.5f; speedNow = def.speed * 0.5f;

@@ -113,6 +113,22 @@ public partial class DawgsHud
             DawgsIcon.Kind.Hospital, () => game.CanHosp(game.player, z), () => game.Hospital(game.player, z));
         ActButton("Set rally", () => z.rally.HasValue ? "set" : "", DawgsIcon.Kind.Rally, () => z.owner == game.player ? null : "Not your base.", () => cmd.ArmRally(z));
         ActButton("Clear rally", null, DawgsIcon.Kind.Demolish, () => z.rally.HasValue ? null : "No rally point set.", () => { z.rally = null; Toast($"{z.name}: new troops gather at the base"); });
+        // (27.29) the rest of the web game's Base tab
+        ActButton("All here", null, DawgsIcon.Kind.Rally, () => z.rally.HasValue ? null : "Set this base's rally point first.", () => { game.globalRally[game.player] = z.rally.Value; Toast("Every base sends its new troops to this rally point"); });
+        ActButton("Recall garrison", () => { int n = game.GarrisonAway(z).Count; return n > 0 ? $"{n} away" : "all home"; }, DawgsIcon.Kind.Guard,
+            () => game.GarrisonAway(z).Count > 0 ? null : "All its troops are home.", () => { int n = game.Recall(game.player, z); Toast($"{n} soldier{(n == 1 ? "" : "s")} marching back to {z.name}"); });
+        ActButton("Zoom in", null, DawgsIcon.Kind.Fight, () => null, () => cmd.ZoomTo(z.pos));
+        ActButton("Rename", null, DawgsIcon.Kind.Flag, () => z.owner == game.player ? null : "Not your base.", () => OpenRename(z));
+        if (z.d.type == "fortress" && game.X(z).pits != null && game.X(z).pits.Length > 0)
+            for (int i = 0; i < Mathf.Min(2, game.X(z).pits.Length); i++)
+            {
+                int k = i;
+                ActButton($"Battery gun {k + 1}", () => { var b = game.X(z).battery[k]; return b == null ? $"${game.BR.battery.cost:0}" : b.u && b.u.alive ? "ready" : z.contested ? "on hold" : $"{Mathf.CeilToInt(b.T - b.t)}s"; },
+                    DawgsIcon.Kind.Nuke, () => game.CanBattery(game.player, z, k), () => game.Battery(game.player, z, k));
+            }
+        if (game.X(z).air)
+            ActButton("Apron", () => { var e = game.X(z); var A = game.BR.apron; return e.apronUp != null ? $"{Mathf.FloorToInt(e.apronUp.t / e.apronUp.T * 100f)}%" : e.apron >= A.cost.Length ? $"{game.Stands(z)} stands" : $"${A.cost[e.apron]:0} · {A.stands[e.apron + 1]}"; },
+                DawgsIcon.Kind.Build, () => game.CanApron(game.player, z), () => game.Apron(game.player, z));
     }
     string BaseHint(DawgsGame.Zone dz)
     {
@@ -122,7 +138,10 @@ public partial class DawgsHud
             : dz.drill >= 3 ? "Garrison Drill III: its own troops come fast." : $"Garrison Drill {Roman(dz.drill)}: drill harder and the base raises its own troops faster.";
         string hosp = dz.hospUp != null ? $"{DawgsGame.HospNames[dz.hospUp.lvl]} going up ({Mathf.CeilToInt(dz.hospUp.T - dz.hospUp.t)}s)."
             : dz.hosp > 0 ? $"{DawgsGame.HospNames[dz.hosp]}: wounded troops in the base heal x{game.HospK(dz):0}." : "No hospital: troops in the base heal slowly.";
-        return $"{drill} {hosp} " + (dz.rally.HasValue ? "New troops gather at the rally point." : "Set a rally point and new troops walk there.");
+        var X = game.X(dz); int tn = X.turrets.Count(u => u && u.alive);
+        string tur = X.m2 != null && X.m2.Length > 0 ? (tn > 0 ? $" {tn} turret{(tn == 1 ? "" : "s")} on the walls (click one to specialise it)." : " Garrison Drill II arms its walls with turrets.") : "";
+        string apr = X.air ? $" Apron: {game.Stands(dz)} rearm stands." : "";
+        return $"{drill} {hosp}{tur}{apr} " + (dz.rally.HasValue ? "New troops gather at the rally point." : "Set a rally point and new troops walk there.");
     }
 
     // ---------------------------------------------------------------- CONSTRUCT (rovers)

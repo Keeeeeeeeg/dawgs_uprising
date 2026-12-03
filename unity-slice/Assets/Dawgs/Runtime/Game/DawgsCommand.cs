@@ -90,7 +90,7 @@ public class DawgsCommand : MonoBehaviour
         if (rts) rts.edgePan = !modal && !dragging && !rdrag && !rts.MiddleDragging && !(hud && hud.OverlayOpen);
 
         // ---- keys ----
-        if (kb.mKey.wasPressedThisFrame && shift) hud?.SetMute(!DawgsAudio.MusicMuted);   // Shift+M, as in the browser game
+        if (kb.mKey.wasPressedThisFrame && shift && !modal) hud?.SetMute(!DawgsAudio.MusicMuted);   // Shift+M, as in the browser game
         if (kb.tabKey.wasPressedThisFrame && !modal) hud?.ToggleScore();
         if (kb.mKey.wasPressedThisFrame && !shift && !modal) hud?.ToggleBigMap();
         if (kb.escapeKey.wasPressedThisFrame)
@@ -513,7 +513,7 @@ public class DawgsCommand : MonoBehaviour
 
     public void SelectAllMilitary()
     {
-        var all = game.units.Where(u => u.alive && u.army == game.player && u.Military).ToList();
+        var all = game.units.Where(u => u.alive && u.army == game.player && u.Military && !u.def.isStatic && !u.structure).ToList();   // (27.29) not turrets or emplacements
         Select(all); hud?.Toast($"{all.Count} military units selected");
     }
 
@@ -534,6 +534,8 @@ public class DawgsCommand : MonoBehaviour
         groupT[d] = Time.unscaledTime;
     }
 
+    /// (27.29) the base's Zoom in: close over it
+    public void ZoomTo(Vector3 p) { JumpTo(p); if (rts) { rts.distance = Mathf.Max(rts.minDistance, 55f); rts.Apply(); } }
     public void JumpHome() { var h = game.Home(game.player); if (h != null) JumpTo(h.pos); }
     public void JumpTo(Vector3 p)
     {
