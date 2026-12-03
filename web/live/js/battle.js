@@ -4927,7 +4927,7 @@ function lightWalled(g,z){const W=z.wall,q=new THREE.Group();q.position.set(0,0,
     for(const [a,b] of [[4.2,1.6],[4.2,-1.6],[8.8,1.6],[8.8,-1.6]]){add(st,B(.08,2.4,.08),LWM.dark,a,y+1.2,b);add(st,B(.5,.08,.2),LWM.lampW,a,y+2.38,b-Math.sign(b)*.2);}
     add(st,B(.7,.6,.7),M.crate,2.8,y+.3,-3.4);add(st,B(.7,.6,.7),M.crate,3.4,y+.3,-3.0);
   }else if(W.port){
-    const F=W.front,Bk=W.back,hL=W.halfL||W.half,hR=W.halfR||W.half,T=W.thick,g0=W.gateHalf+1.0,cB=W.coveB||6.5,cR=W.coveR||9.0,cH=W.coveHead||3.5,gB=W.gateB||0;   // (27.25) the gate at b = gB
+    const F=W.front,Bk=W.back,hL=W.halfL||W.half,hR=W.halfR||W.half,T=W.thick,g0=W.gateHalf+1.0,cB=W.coveB||6.5,cR=W.coveR||9.0,cH=W.coveHead!=null?W.coveHead:3.5,gB=W.gateB||0;   // (27.25) the gate at b = gB
     lwBarrier(st,F,-hL,F,gB-g0,1,0,H,T,y,LWM.wallC);lwBarrier(st,F,gB+g0,F,hR,1,0,H,T,y,LWM.wallC);
     lwBarrier(st,Bk,-hL,F+T,-hL,0,-1,H,T,y,LWM.wallC);lwBarrier(st,Bk,hR,F+T,hR,0,1,H,T,y,LWM.wallC);
     for(const [a0,b0,a1,b1,na,nb] of [[F,-hL,F,gB-g0,1,0],[F,gB+g0,F,hR,1,0],[Bk,-hL,F+T,-hL,0,-1],[Bk,hR,F+T,hR,0,1]]){
@@ -4949,15 +4949,15 @@ function lightWalled(g,z){const W=z.wall,q=new THREE.Group();q.position.set(0,0,
     add(st,B(.18,.04,bR-sR+.1),M.yellow,cH+.05,y+.18,(sR+bR)/2);
     for(let ax=Bk+2;ax<=cH-.5;ax+=3.8){add(st,Cy(.13,.42,8),LWM.dark,ax,y+.25,bL-.35);add(st,Cy(.13,.42,8),LWM.dark,ax,y+.25,bR+.35);}
     add(st,Cy(.24,qLen-2,10),LWM.steel,Bk+qLen/2,y+.42,bL-2.2,0,0,HALF);
-    crates(st,-3,bL-3.2,y+.16,0);drums(st,1,bL-3.2,y+.16,2,LWM.rust);
+    crates(st,-10.5,bL-3.2,y+.16,0);drums(st,-6.5,bL-3.2,y+.16,2,LWM.rust);
     if(window.PORT_KIT&&window.PORT_KIT.parts){const pk=window.PORT_KIT,pMat=new THREE.MeshLambertMaterial({vertexColors:true});
       const putPK=(nm,px,py,pz,ry,sc)=>{if(!pk.parts[nm])return;const m=new THREE.Mesh(t2Geo(nm,1,pk),pMat);m.position.set(px,py,pz);m.rotation.y=ry||0;m.scale.setScalar(sc||1);m.castShadow=m.receiveShadow=true;q.add(m);};
-      putPK('port_cmd',11.0,y,-7.8,HALF,.95);putPK('port_ops',3.5,y,-17.5,0,.95);putPK('port_garage',-9.5,y,-18.5,0,.95);
+      putPK('port_cmd',4.0,y,-9.5,HALF,.95);putPK('port_ops',-6.5,y,-18.5,0,.95);putPK('port_garage',-19.5,y,-18.5,0,.95);
       putPK('port_ops',-2.0,y+.15,bR+11.5,HALF,.95);putPK('port_garage',-18.0,y+.15,bR+11.5,0,.95);
       // (27.22, Andrew) no piers on the quay at b = coveB - coveR any more: only the opposite quay's
       for(let qa=-18.0;qa>=Bk+6;qa-=19)putPK('port_quay_pier',qa,y-1.15,bR-.3,HALF,1);
       if(hR>=bR+30){putPK('port_ops',-2.0,y+.15,bR+28,HALF,.95);putPK('port_garage',-18.0,y+.15,bR+28,0,.95);}   // the wider yard (sim blocks [-6.5,2.5,39,48], [-23,-13,39,48])
-      putPK('port_crane',-4.5,y+.15,bR+2.5,HALF,.82);}
+      putPK('port_crane',-10.5,y+.15,bR+2.5,HALF,.82);}
   }else{   // Airbase: larger Halo UNSC military airfield with Blender-modeled armored hangars & ATC control tower
     const AB_FIX={OLIVE:0x545d4a,TITAN:0x8a8f92,TITANDK:0x585c60,STEEL:0x383c40,DARK:0x1b1d1f,GLASS:0x1c3240,HAZ:0xd9a81e,GLOWW:0xfff0c8,GLOWC:0x5ce8ff,GLOWR:0xf23020};
     const abMesh=(parent,kind,x,yy,zz,ry,sx,sy,sz)=>{const D=window.DAWGS_AIRBASE&&window.DAWGS_AIRBASE[kind];if(!D)return false;
@@ -9284,7 +9284,37 @@ function pickUnit(sx,sy,filter){
     if(d<rad&&d<bd){bd=d;best=u;}}
   return best;
 }
-function zoneAtScreen(sx,sy){const g=groundAt(sx,sy,true);if(!g)return null;return G.zones.find(z=>Math.hypot(z.x-g.x,z.z-g.z)<z.r)||null;}
+function zoneLabelAtScreen(sx,sy){
+  if(sectorFade()>=.99)return null;
+  let best=null,bd=1e9;
+  for(const z of G.zones){
+    if(z.farm)continue;
+    const p=proj(z.x,z.y+8.5,z.z);if(!p.ok)continue;
+    const halfW=Math.max(66,z.name.length*4.8+28);
+    if(Math.abs(sx-p.x)<=halfW&&sy>=p.y-34&&sy<=p.y+26){
+      const d=Math.hypot(sx-p.x,sy-p.y);if(d<bd){bd=d;best=z;}
+    }
+  }
+  return best;
+}
+function inZoneClickArea(z,gx,gz){
+  if(z.wall){
+    const W=z.wall,pad=(W.thick||1.4)+2.5,dx=gx-z.x,dz=gz-z.z;
+    if(W.shape==='rect'||W.port){
+      const ga=z.gate||0,cg=Math.cos(ga),sg=Math.sin(ga),la=dx*cg+dz*sg,lb=dz*cg-dx*sg;
+      return la>=W.back-pad&&la<=W.front+pad&&lb>=-(W.halfL||W.half)-pad&&lb<=(W.halfR||W.half)+pad;
+    }
+    if(W.shape==='oct'||W.shape==='poly'){
+      return Math.hypot(dx,dz)<(W.ap+W.thick+2.5)/Math.cos(Math.PI/(W.n||8));
+    }
+  }
+  return Math.hypot(z.x-gx,z.z-gz)<z.r;
+}
+function zoneAtScreen(sx,sy){
+  const lz=zoneLabelAtScreen(sx,sy);if(lz)return lz;
+  const g=groundAt(sx,sy,true);if(!g)return null;
+  return G.zones.find(z=>inZoneClickArea(z,g.x,g.z))||null;
+}
 function guardOrder(us,t){A.order('guard',us.map(u=>u.id),t);marker(t.x,t.z,0x7cc9ff,(t.def.rad||1)*.8+1);
   toast(`${us.length} unit${us.length>1?'s':''} now guarding ${t.f===ME?'your':'the allied'} ${t.def.name}`,true);}
 function guardAt(sx,sy){const us=selUnits().filter(u=>!u.def.plane&&!u.def.builder);setArm(null);if(!us.length)return;
@@ -9535,8 +9565,14 @@ ov.addEventListener('pointerup',e=>{
     setFight(false);refreshSel();return;
   }
   // click
-  const u=pickUnit(e.clientX,e.clientY,u=>u.f===ME&&(!u.def.static||u.def.bturret||u.def.cvsys||u.fbat!=null));
   const now=performance.now();
+  if(!d.shift){const lz=zoneLabelAtScreen(e.clientX,e.clientY);if(lz){
+    if(lz.owner===ME&&lastClick.zone===lz.id&&now-lastClick.t<350){enterCity(lz.id);lastClick={t:0,id:null};return;}
+    lastClick={t:now,id:null,zone:lz.id};selected.clear();setFight(false);selZone=lz.id;
+    if(city){city.pick=false;}if(cardTab==='build')cardTab=null;
+    if(lz.owner===ME&&ZTYPES[lz.type].recruit){deployZone=lz.id;refreshDeploy();}
+    refreshSel();return;}}
+  const u=pickUnit(e.clientX,e.clientY,u=>u.f===ME&&(!u.def.static||u.def.bturret||u.def.cvsys||u.fbat!=null));
   {const zu=u||pickUnit(e.clientX,e.clientY,o=>o.def.mounts&&!o.stowed);zepSub=zu&&zu.def.mounts?(k=>k?{id:zu.id,key:k}:null)(zepPartAt(zu,e.clientX,e.clientY)):null;selSig='';}
   if(u){
     if(now-lastClick.t<350&&lastClick.id===u.id){ // double click: all of this type on screen
@@ -10057,11 +10093,11 @@ function updateIntel(){
   for(const z of G.zones){
     if(z.farm||z.owner===ME){INTEL.zones.delete(z.id);for(const [k,r] of INTEL.plots)if(r.zid===z.id)INTEL.plots.delete(k);continue;}
     const ally=z.owner!==null&&G.allied(z.owner,ME),gu=z.gateU&&z.gateU.alive?z.gateU:null,sgu=z.seaGateU&&z.seaGateU.alive?z.seaGateU:null;
-    const liveZ=ally||!G.fog||G.visibleToPlayer(z.x,z.z)||(gu&&G.visibleToPlayer(gu.x,gu.z));
+    const liveZ=ally||!G.fog||G.visibleToPlayer(z.x,z.z)||(gu&&G.visibleToPlayer(gu.x,gu.z))||(sgu&&G.visibleToPlayer(sgu.x,sgu.z));
     if(liveZ){
       const h=baseHealth(z);
       let tur=0,pits=0;
-      for(const u of G.units){if(!u.alive||u.tzone!==z.id)continue;if(u.def.bturret)tur++;}
+      for(const u of G.units){if(!u.alive||(u.tzone!==z.id&&u.seaZone!==z.id))continue;if(u.def.bturret)tur++;}
       if(z.type==='fortress'&&z.battery)for(const b of z.battery)if(b&&b.u&&b.u.alive)pits++;
       INTEL.zones.set(z.id,{
         drill:z.drill||1,hosp:z.hosp?G.hospLvl(z):0,silo:!!z.silo,
@@ -10470,7 +10506,7 @@ function renderCard(c,tabs){
   }else if(cardTab==='intel'&&c.z){
     updateIntel();
     const z=c.z,ally=z.owner!==null&&G.allied(z.owner,ME),hasLoc=z.owner===null&&z.loc&&!z.loc.paid&&(z.locAll!=null?z.locAll:z.loc.n)>0;
-    const gu=z.gateU&&z.gateU.alive?z.gateU:null,liveZ=ally||!G.fog||G.visibleToPlayer(z.x,z.z)||(gu&&G.visibleToPlayer(gu.x,gu.z));
+    const gu=z.gateU&&z.gateU.alive?z.gateU:null,sgu=z.seaGateU&&z.seaGateU.alive?z.seaGateU:null,liveZ=ally||!G.fog||G.visibleToPlayer(z.x,z.z)||(gu&&G.visibleToPlayer(gu.x,gu.z))||(sgu&&G.visibleToPlayer(sgu.x,sgu.z));
     const zRec=INTEL.zones.get(z.id)||null;
     const spotted=[];for(const r of INTEL.plots.values())if(r.zid===z.id)spotted.push(r);
     spotted.sort((a,b)=>(FAC[a.type].slot==='mil'?0:FAC[a.type].slot==='eco'?1:2)-(FAC[b.type].slot==='mil'?0:FAC[b.type].slot==='eco'?1:2)||a.pi-b.pi);
@@ -10493,7 +10529,7 @@ function renderCard(c,tabs){
       }else{
         gateHtml=`<div class="hiGateStat"><div class="hiBarLbl"><b>PERIMETER</b><span style="color:#7cc94f">UNWALLED</span></div><div class="hiBar"><i style="width:100%;background:#567064"></i></div></div>`;
       }
-      const seaHtml=zRec&&zRec.seaGate?`<div class="hiBarLbl"><b>SEA GATE</b><span>${zRec.seaBreached||!zRec.seaHp?'BREACHED':`${zRec.seaHp} / ${zRec.seaMax}`}</span></div><div class="hiBar sea"><i style="width:${zRec.seaMax>0?Math.round(zRec.seaHp/zRec.seaMax*100):0}%"></i></div>`:'';
+      const seaHtml=zRec&&zRec.seaGate?`<div class="hiBarLbl"><b>SEA GATE</b><span>${zRec.seaBreached||!zRec.seaHp?'BREACHED':`${zRec.seaHp.toLocaleString()} / ${zRec.seaMax.toLocaleString()}`}</span></div><div class="hiBar sea"><i style="width:${zRec.seaMax>0?Math.round(zRec.seaHp/zRec.seaMax*100):0}%"></i></div>`:'';
       const drillLbl=zRec?`DRILL ${['I','II','III'][zRec.drill-1]||'I'}`:'DRILL ?';
       const specs=[];
       if(zRec){
@@ -11225,7 +11261,7 @@ function infCore(z){const W=z.wall;if(!W)return (a,b)=>Math.max(Math.abs(a),Math
   let wall;
   if(W.shape==='poly'||W.shape==='oct'){const n=W.shape==='oct'?8:W.n,C=[],E=[];for(let k=0;k<n;k++){C.push([Math.cos(k/n*Math.PI*2),Math.sin(k/n*Math.PI*2)]);E.push(W.ap+W.thick+(W.fat&&W.fat.faces.includes(k)?W.fat.out:0)+m);}
     wall=(a,b)=>{for(let k=0;k<n;k++)if(a*C[k][0]+b*C[k][1]>E[k])return false;return true;};}
-  else{const air=z.type==='airbase',hL=W.halfL||W.half,hR=W.halfR||W.half;wall=(a,b)=>{const da=Math.max(a-W.front,W.back-a)-W.thick,db=Math.max(-hL-b,b-hR)-W.thick;if(da>m||db>m||da+db>2*m-2.6)return false;if(W.port){const dc=Math.abs(b-(W.coveB||6.5));if((a<(W.coveHead||3.5)+.5&&dc<(W.coveR||9)-.5)||(a<15.6&&dc<4.6))return false;}return !(air&&da<-.2&&db<-.2);};}   // an airfield keeps its own tarmac
+  else{const air=z.type==='airbase',hL=W.halfL||W.half,hR=W.halfR||W.half;wall=(a,b)=>{const da=Math.max(a-W.front,W.back-a)-W.thick,db=Math.max(-hL-b,b-hR)-W.thick;if(da>m||db>m||da+db>2*m-2.6)return false;if(W.port){const dc=Math.abs(b-(W.coveB||6.5));if((a<(W.coveHead!=null?W.coveHead:3.5)+.5&&dc<(W.coveR||9)-.5)||(a<6.8&&dc<4.6))return false;}return !(air&&da<-.2&&db<-.2);};}   // an airfield keeps its own tarmac
   if(W.core&&W.shape==='poly'){const W0=G.BALANCE.walls[W.core],whole=wall,cut=(V,e)=>{const C=[],E=[];for(let k=0;k<V.n;k++){C.push([Math.cos(k/V.n*Math.PI*2),Math.sin(k/V.n*Math.PI*2)]);E.push(e(V,k));}
       return (a,b)=>{for(let k=0;k<C.length;k++)if(a*C[k][0]+b*C[k][1]>E[k])return false;return true;};};   // (v26.77) the great wall
     const inOld=cut(W0,(V,k)=>V.ap+V.thick+(V.fat&&V.fat.faces.includes(k)?V.fat.out:0)+m),inRing=cut(W,(V,k)=>V.ap-(V.fat&&V.fat.faces.includes(k)?V.fat.in:V.inner)-4.5);
