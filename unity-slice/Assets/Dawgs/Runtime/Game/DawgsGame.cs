@@ -76,8 +76,13 @@ public partial class DawgsGame : MonoBehaviour
         public float prodT; public int prodI; // its own production (DawgsGameBases)
         public float roverT;                  // (27.28 "more5") seconds until its next Construction Rover
         public bool silo; public float siloUp = -1f; public int msl; public float mslT; public Vector3 siloAt; public DawgsSiloVis siloVis;   // an HQ's Nuke Silo (DawgsGameMissiles)
+        // (27.29) base building (DawgsGameFacilities): its buildings, the laid-out pads, slots and fortification budget, the
+        // walled base's inner slots and an Airbase's hangar spot; Garrison Drill, the hospital; the rally point for new troops
+        public readonly List<Plot> plots = new List<Plot>(); public readonly List<Spot> spots = new List<Spot>();
+        public int budget; public DGSlots slots; public DGInner[] inner; public DGHangarSpot hangarSpot;
+        public int drill = 1, hosp; public BaseUp drillUp, hospUp; public Vector3? rally;
     }
-    public class QItem { public string type; public float left, total; }
+    public class QItem { public string type; public float left, total; public int army = -1, id; public Plot src; }   // src: (27.29) the building it trains at (one lane each)
     public class Message { public float t; public string text; public int army = -1; public bool alert; }
 
     readonly Dictionary<string, GameObject> prefabOf = new Dictionary<string, GameObject>();
@@ -167,6 +172,7 @@ public partial class DawgsGame : MonoBehaviour
         }
         SetupPortsAndFarms();
         SetupBases();
+        SetupFacilities();
         SetupSilos();
         SetupRovers();
         SetupCranes();
@@ -248,7 +254,13 @@ public partial class DawgsGame : MonoBehaviour
     static float Flat(Vector3 a, Vector3 b) { float dx = a.x - b.x, dz = a.z - b.z; return Mathf.Sqrt(dx * dx + dz * dz); }
     static Vector3 Centre(List<DawgsUnit> us) { Vector3 c = Vector3.zero; foreach (var u in us) c += u.Pos; return c / Mathf.Max(1, us.Count); }
     static readonly Color MoveCol = new Color(0.965f, 0.976f, 0.784f), FightCol = new Color(1f, 0.824f, 0.353f), AttackCol = new Color(1f, 0.29f, 0.196f), GuardCol = new Color(0.486f, 0.788f, 1f);
-    List<DawgsUnit> Mine(List<DawgsUnit> us) => us.Where(u => u && u.alive && u.army == player && !u.def.isStatic).ToList();
+    /// the player's units an order is for (a new order takes a Construction Rover off its building site)
+    List<DawgsUnit> Mine(List<DawgsUnit> us)
+    {
+        var l = us.Where(u => u && u.alive && u.army == player && !u.def.isStatic).ToList();
+        foreach (var u in l) { u.job = null; u.building = false; }
+        return l;
+    }
 
     /// the player's move / fight-move to a point
     public void OrderMove(List<DawgsUnit> us, Vector3 point, bool fight)
@@ -531,16 +543,18 @@ public partial class DawgsGame : MonoBehaviour
         return true;
     }
 
-    public bool Recruit(int army, string type, Zone at)
+    public bool Recruit(int army, string type, Zone at, Plot srcPlot = null)
     {
         if (at == null || at.owner != army) return false;
         if (IsFarm(at)) { if (army == player) Toast($"{at.name} is a farm: nothing is recruited there", true); return false; }
         if (!CanRecruitAt(at, type, out var whyAt)) { if (army == player) Toast(whyAt, true); return false; }
         if (!CanRecruit(army, type, out var why)) { if (army == player) Toast(why, true); return false; }
-        if (at.queue.Count >= 6) { if (army == player) Toast($"{at.name}: the queue is full", true); return false; }
+        int qmax = Building ? BR.recruitQ.max : 6;
+        if (at.queue.Count >= qmax) { if (army == player) Toast($"{at.name}'s training queue is full ({qmax})", true); return false; }
         var d = R.unit[type]; var A = armies[army];
         A.money -= d.cost; A.manpower -= d.mp;
-        at.queue.Add(new QItem { type = type, left = Mathf.Max(1f, d.build), total = Mathf.Max(1f, d.build) });
+        float T = Building ? Mathf.Max(2f, d.build * BR.recruitQ.k) : Mathf.Max(1f, d.build);
+        at.queue.Add(new QItem { type = type, left = T, total = T, army = army, id = nextId++, src = TrainSrc(at, type, srcPlot) });
         return true;
     }
 
@@ -549,10 +563,28 @@ public partial class DawgsGame : MonoBehaviour
         foreach (var z in zones)
         {
             if (z.queue.Count == 0) continue;
-            if (z.owner < 0) { z.queue.Clear(); continue; }
-            var q = z.queue[0]; q.left -= dt;
-            if (q.left > 0f) continue;
-            z.queue.RemoveAt(0); Grid.asArmy = z.owner;
+            if (z.owner < 0 || z.queue.Any(x => x.army >= 0 && x.army != z.owner))
+            {   // a lost base refunds what was waiting
+                foreach (var x in z.queue) if (x.army >= 0 && R.unit.TryGetValue(x.type, out var xd)) { armies[x.army].money += xd.cost; armies[x.army].manpower += xd.mp; }
+                z.queue.Clear(); continue;
+            }
+            if (z.contested && Building) continue;
+            // (27.29) one lane per building: the head item of each trains at once (a Barracks and a Motor Pool side by side)
+            QItem q = null; var lanes = new HashSet<Plot>(); bool baseLane = false;
+            foreach (var x in z.queue)
+            {
+                if (x.src != null && (x.src.gone || x.src.fac == null || x.src.fac.state != "ready")) x.src = TrainSrc(z, x.type, null);
+                if (x.src == null) { if (baseLane) continue; baseLane = true; } else { if (lanes.Contains(x.src)) continue; lanes.Add(x.src); }
+                x.left -= dt; if (x.left <= 0f && q == null) q = x;
+            }
+            if (q == null) continue;
+            z.queue.Remove(q); Grid.asArmy = z.owner;
+            if (q.src != null && !q.src.gone && q.src.fac != null && q.src.fac.type != "dockyard" && !(R.unit.TryGetValue(q.type, out var sd0) && (sd0.air || sd0.plane || sd0.naval)))
+            {   // out of its building's door
+                var nu0 = FacilityOut(z, q.src, q.type);
+                if (nu0 != null && z.owner == player) Msg($"{nu0.def.name} ready at {z.name}.", player);
+                continue;
+            }
             Vector3 dirIn = (Vector3.zero - z.pos); dirIn.y = 0f; dirIn.Normalize();
             var at = Grid.Snap(z.pos + dirIn * (z.r * 0.6f) + Random.insideUnitSphere.WithY(0f) * 3f);
             if (ShipyardBuilt(z, q.type)) continue;   // a ship (or Boarding Marines) out of the zone's Shipyard
@@ -754,7 +786,7 @@ public partial class DawgsGame : MonoBehaviour
         foreach (var A in armies)
         {
             float inc = 0f, mp = 0f;
-            foreach (var z in zones) if (z.owner == A.id && R.ztype.TryGetValue(z.d.type, out var T)) { inc += T.income; mp += T.mp; }
+            foreach (var z in zones) if (z.owner == A.id) { var y = ZoneYield(z); inc += y.inc; mp += y.mp; }   // (27.29) its type, a Port's trade, its economic buildings
             float k = A.id == player ? 1f : aiIncomeMul;
             A.incomeSec = inc * incomeMul * k / E.incomeDiv; A.mpMin = mp * manpowerMul * k / E.manpowerDiv * 60f;
             A.money += A.incomeSec; A.manpower += A.mpMin / 60f;
@@ -787,7 +819,7 @@ public partial class DawgsGame : MonoBehaviour
             if (alive >= aiUnitCap) break;
             if (IsFarm(z) || z.queue.Count >= (z.d.type == "hq" ? 2 : 1)) continue;
             alive++;
-            var opts = AiComp.Where(kv => HasModel(kv.Key, me) && R.unit.ContainsKey(kv.Key) && R.unit[kv.Key].cost <= A.money && R.unit[kv.Key].mp <= A.manpower).ToList();
+            var opts = AiComp.Where(kv => HasModel(kv.Key, me) && R.unit.ContainsKey(kv.Key) && R.unit[kv.Key].cost <= A.money && R.unit[kv.Key].mp <= A.manpower && CanRecruitAt(z, kv.Key, out _)).ToList();
             if (opts.Count == 0) break;
             float tot = opts.Sum(o => o.Value), r = Random.value * tot; string pick = opts[0].Key;
             foreach (var o in opts) { r -= o.Value; if (r <= 0f) { pick = o.Key; break; } }
@@ -795,6 +827,7 @@ public partial class DawgsGame : MonoBehaviour
             else if (Random.value < 0.15f) { var av = AiAirPick(me, z); if (av != null) pick = av; }
             Recruit(me, pick, z);
         }
+        AiBuild(me);   // (27.29) buildings and fortifications
         var mine = units.Where(u => u.alive && u.army == me && u.Military).ToList();
         // defend: zones with enemies in them pull in idle units nearby
         foreach (var z in zones.Where(z => z.owner == me && z.count.Where((c, k) => k != me && c > 0).Any()))

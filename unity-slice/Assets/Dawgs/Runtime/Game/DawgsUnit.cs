@@ -71,6 +71,7 @@ public class DawgsUnit : MonoBehaviour
     public bool autoTarget;              // a structure enemies shoot on sight (a gate), unlike a farm's hub
     public bool waving, flagAura;        // a Flag Bearer waving the flag; near a friendly Flag Bearer
     public DawgsGame.Zone roverHome;     // (27.28 "more5") a Construction Rover's base: lose it and the base sends another
+    public DawgsGame.Plot job; public bool building;   // (27.29) a Construction Rover's site, and whether it is at work on it
     public float healedAt = -99f;        // when a base last healed or repaired it (its health bar shows a red cross for a moment)
     public bool breacher; float chargeCd, dcCd;   // Boarding Marines' shield breacher (and his charge); depth charges
     public float mountY;                 // stands this high (a sea-gate turret on its tower)

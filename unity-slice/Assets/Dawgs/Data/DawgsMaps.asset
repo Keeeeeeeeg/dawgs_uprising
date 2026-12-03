@@ -18,7 +18,7 @@ MonoBehaviour:
     scene: twinvalleys
     blurb: 
     maxPlayers: 2
-    zones: 19
+    zones: 13
     width: 960
     height: 640
     preview: {fileID: 2800000, guid: 02e66a081504f504bb92a0f64312cf61, type: 3}

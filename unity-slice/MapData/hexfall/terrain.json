@@ -90,10 +90,10 @@
   },
   {
    "name": "Rimeholm",
-   "type": "town",
+   "type": "port",
    "x": -98,
    "z": -570,
-   "r": 10,
+   "r": 18.9,
    "owner": 0,
    "mega": false,
    "gate": 1.3090073464102072
@@ -120,23 +120,23 @@
   },
   {
    "name": "Frostgate",
-   "type": "town",
+   "type": "port",
    "x": 187,
    "z": -444,
-   "r": 10,
+   "r": 18.9,
    "owner": -1,
    "mega": false,
    "gate": -2.748892653589793
   },
   {
    "name": "Fort Frostgate",
-   "type": "fortress",
+   "type": "port",
    "x": 236,
    "z": -287,
-   "r": 40,
+   "r": 18.9,
    "owner": -1,
    "mega": false,
-   "gate": 2.618
+   "gate": 0.5236073464102068
   },
   {
    "name": "Stonebridge",
@@ -150,10 +150,10 @@
   },
   {
    "name": "Millford",
-   "type": "town",
+   "type": "port",
    "x": 444,
    "z": -370,
-   "r": 10,
+   "r": 18.9,
    "owner": 2,
    "mega": false,
    "gate": 2.3562073464102067
@@ -180,23 +180,23 @@
   },
   {
    "name": "Rivermouth",
-   "type": "town",
+   "type": "port",
    "x": 478,
    "z": -60,
-   "r": 10,
+   "r": 18.9,
    "owner": -1,
    "mega": false,
    "gate": -1.7016926535897934
   },
   {
    "name": "Fort Weir",
-   "type": "fortress",
+   "type": "port",
    "x": 367,
    "z": 61,
-   "r": 40,
+   "r": 18.9,
    "owner": -1,
    "mega": false,
-   "gate": 3.490666666666667
+   "gate": 1.5708073464102064
   },
   {
    "name": "Redcliff",
@@ -210,10 +210,10 @@
   },
   {
    "name": "Claymoor",
-   "type": "town",
+   "type": "port",
    "x": 542,
    "z": 200,
-   "r": 10,
+   "r": 18.9,
    "owner": 5,
    "mega": false,
    "gate": -2.879792653589793
@@ -240,23 +240,23 @@
   },
   {
    "name": "Ochreton",
-   "type": "town",
+   "type": "port",
    "x": 291,
    "z": 384,
-   "r": 10,
+   "r": 18.9,
    "owner": -1,
    "mega": false,
    "gate": -0.6544926535897934
   },
   {
    "name": "Fort Sienna",
-   "type": "fortress",
+   "type": "port",
    "x": 131,
    "z": 348,
-   "r": 40,
+   "r": 18.9,
    "owner": -1,
    "mega": false,
-   "gate": 0.6981333333333333
+   "gate": 2.3562073464102067
   },
   {
    "name": "Sunscar",
@@ -270,10 +270,10 @@
   },
   {
    "name": "Dustwell",
-   "type": "town",
+   "type": "port",
    "x": 98,
    "z": 570,
-   "r": 10,
+   "r": 18.9,
    "owner": 1,
    "mega": false,
    "gate": -1.8325926535897934
@@ -300,23 +300,23 @@
   },
   {
    "name": "Dunemouth",
-   "type": "town",
+   "type": "port",
    "x": -187,
    "z": 444,
-   "r": 10,
+   "r": 18.9,
    "owner": -1,
    "mega": false,
    "gate": 0.39270734641020677
   },
   {
    "name": "Fort Sirocco",
-   "type": "fortress",
+   "type": "port",
    "x": -236,
    "z": 287,
-   "r": 40,
+   "r": 18.9,
    "owner": -1,
    "mega": false,
-   "gate": 5.7596
+   "gate": -2.617992653589793
   },
   {
    "name": "Willowmere",
@@ -330,10 +330,10 @@
   },
   {
    "name": "Fernlow",
-   "type": "town",
+   "type": "port",
    "x": -444,
    "z": 370,
-   "r": 10,
+   "r": 18.9,
    "owner": 4,
    "mega": false,
    "gate": -0.7853926535897934
@@ -356,27 +356,27 @@
    "r": 17,
    "owner": 4,
    "mega": false,
-   "gate": 1.04721101961531
+   "gate": 1.30901101961531
   },
   {
    "name": "Fenwick",
-   "type": "town",
+   "type": "port",
    "x": -478,
    "z": 60,
-   "r": 10,
+   "r": 18.9,
    "owner": -1,
    "mega": false,
    "gate": 1.4399073464102068
   },
   {
    "name": "Fort Reed",
-   "type": "fortress",
+   "type": "port",
    "x": -367,
    "z": -61,
-   "r": 40,
+   "r": 18.9,
    "owner": -1,
    "mega": false,
-   "gate": 0.34906666666666664
+   "gate": -1.5707926535897934
   },
   {
    "name": "Greymark",
@@ -390,10 +390,10 @@
   },
   {
    "name": "Ashby",
-   "type": "town",
+   "type": "port",
    "x": -542,
    "z": -200,
-   "r": 10,
+   "r": 18.9,
    "owner": 3,
    "mega": false,
    "gate": 0.2618073464102063
@@ -420,23 +420,23 @@
   },
   {
    "name": "Pinecross",
-   "type": "town",
+   "type": "port",
    "x": -291,
    "z": -384,
-   "r": 10,
+   "r": 18.9,
    "owner": -1,
    "mega": false,
    "gate": 2.487107346410207
   },
   {
    "name": "Fort Spruce",
-   "type": "fortress",
+   "type": "port",
    "x": -131,
    "z": -348,
-   "r": 40,
+   "r": 18.9,
    "owner": -1,
    "mega": false,
-   "gate": 1.3962666666666665
+   "gate": -0.7853926535897934
   },
   {
    "name": "The Citadel",

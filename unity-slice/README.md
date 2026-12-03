@@ -20,6 +20,14 @@ SSAO, decals, depth of field), the Poly Haven plant mix and the "Rugged" ground.
    Those outputs are git-ignored (they're rebuilt from `MapData/`), so they never show up as changes to commit.
 4. Open `Assets/Dawgs/Scenes/DawgsMainMenu.unity` (or a scene in `Scenes/Maps/`) and press **Play**.
 
+**Base building (27.29)**, as in the web game: with no units selected the command card has **Train**, **Build** and
+**Base** tabs for the base shown (‹ › or click inside one of yours). Build buys Military and Economic buildings, which put
+themselves up (1 of each Military type, 2 of each Economic); Base has Garrison Drill, the hospital and the rally point.
+Select a Construction Rover for **Construct**: pick a fortification and place its hologram inside the dashed ring;
+rovers go and build it (right-click a site to send more). Click one of your buildings for its card: what it trains,
+Upgrade and Demolish. Production buildings turn out their units by themselves; a unit needs the building that trains it.
+Code: `DawgsGameFacilities.cs`, `DawgsFacilityVis.cs`, `DawgsHudBuild.cs`.
+
 When the web game's maps change, re-export them with `tools/unity_export` (see its README), replace the map's folder in
 `MapData/`, and run **Dawgs > Build Skirmish Maps** again.
 

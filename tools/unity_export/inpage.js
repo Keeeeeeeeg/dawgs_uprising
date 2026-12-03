@@ -213,6 +213,16 @@ window.__dawgsExport = function () {
     if (D.vk && D.zid != null) { const w = new THREE.Vector3(); D.vk.getWorldPosition(w); hideObj(o);
       const P = portOf[D.zid] = portOf[D.zid] || {}; P.slip = { x: w.x, y: w.y, z: w.z }; }
     if (D.syFx) hideObj(o); });
+  // ---------- (27.29) the bases' buildings stay out of the bake too: Unity draws them from its facility kit (DawgsFacilities), so
+  // they can be built, upgraded, demolished, captured and destroyed. Their slabs and pad highlights go with them. The Port's
+  // Shipyard stays in (DawgsPortVis works on it, and a Port always has it)
+  try {
+    const PV = g._ev('plotVis');
+    for (const zid in PV) { const z = G.zones[zid]; if (!z) continue;
+      for (const pi in PV[zid]) { const v = PV[zid][pi]; if (!v) continue; const pl = z.plots.find(q => q.i === +pi);
+        if (pl && pl.fac && pl.fac.type === 'dockyard') continue;
+        for (const k of ['fac', 'scaf', 'plate', 'hi']) if (v[k]) hideObj(v[k]); } }
+  } catch (e) { console.warn('plots', e); }
   // ---------- walk the scene ----------
   const skipped = {}; let baked = 0, inst = 0;
   const skip = (o, why) => { skipped[why] = (skipped[why] || 0) + 1; };

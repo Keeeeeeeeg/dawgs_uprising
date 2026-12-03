@@ -400,10 +400,10 @@
   },
   {
    "name": "Ashwick Docks",
-   "type": "town",
+   "type": "port",
    "x": -470,
    "z": -100,
-   "r": 10,
+   "r": 18.9,
    "owner": -1,
    "mega": false,
    "gate": 1.4399073464102068
@@ -420,10 +420,10 @@
   },
   {
    "name": "Linden Docks",
-   "type": "town",
+   "type": "port",
    "x": -150,
    "z": 445,
-   "r": 10,
+   "r": 18.9,
    "owner": -1,
    "mega": false,
    "gate": -2.617992653589793
@@ -460,10 +460,10 @@
   },
   {
    "name": "Varrow Docks",
-   "type": "town",
+   "type": "port",
    "x": 470,
    "z": 100,
-   "r": 10,
+   "r": 18.9,
    "owner": -1,
    "mega": false,
    "gate": -1.7016926535897934
@@ -480,10 +480,10 @@
   },
   {
    "name": "Kestrel Docks",
-   "type": "town",
+   "type": "port",
    "x": 150,
    "z": -445,
-   "r": 10,
+   "r": 18.9,
    "owner": -1,
    "mega": false,
    "gate": 0.39270734641020677

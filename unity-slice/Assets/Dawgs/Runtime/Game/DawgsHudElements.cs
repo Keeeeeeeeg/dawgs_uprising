@@ -47,7 +47,7 @@ public class DawgsFlag : VisualElement
 
 public class DawgsIcon : VisualElement
 {
-    public enum Kind { Fight, Halt, Guard, Aggressive, Hold, ReturnFire, Flag, Unload, Walls, Silo, Nuke }
+    public enum Kind { Fight, Halt, Guard, Aggressive, Hold, ReturnFire, Flag, Unload, Walls, Silo, Nuke, Build, Upgrade, Demolish, Drill, Hospital, Rally, Fort }
     public Kind kind;
     public Color color = new Color(0x7c / 255f, 0xc9 / 255f, 0x4f / 255f);
     public DawgsIcon(Kind k) { kind = k; generateVisualContent += Draw; pickingMode = PickingMode.Ignore; AddToClassList("cb-ic"); }
@@ -107,6 +107,41 @@ public class DawgsIcon : VisualElement
                 p.fillColor = new Color(0.08f, 0.1f, 0.06f, 0.9f); p.BeginPath(); p.Arc(V(0f, 0f), s * 0.28f, Angle.Degrees(0f), Angle.Degrees(360f)); p.Fill();
                 p.fillColor = color; p.BeginPath(); p.Arc(V(0f, 0f), s * 0.17f, Angle.Degrees(0f), Angle.Degrees(360f)); p.Fill();
                 if (kind == Kind.Nuke) { p.BeginPath(); p.Arc(V(0f, 0f), s * 1.12f, Angle.Degrees(0f), Angle.Degrees(360f)); p.Stroke(); }
+                break;
+            case Kind.Build:   // (27.29) a building with a gabled roof
+                p.BeginPath(); p.MoveTo(V(-1.1f, 0.9f)); p.LineTo(V(-1.1f, -0.15f)); p.LineTo(V(0f, -0.95f)); p.LineTo(V(1.1f, -0.15f)); p.LineTo(V(1.1f, 0.9f)); p.ClosePath(); p.Fill();
+                p.fillColor = new Color(0.08f, 0.1f, 0.06f, 0.85f);
+                p.BeginPath(); p.MoveTo(V(-0.3f, 0.9f)); p.LineTo(V(-0.3f, 0.25f)); p.LineTo(V(0.3f, 0.25f)); p.LineTo(V(0.3f, 0.9f)); p.ClosePath(); p.Fill();
+                break;
+            case Kind.Upgrade:   // two chevrons up
+                p.lineWidth = 2.4f;
+                p.BeginPath(); p.MoveTo(V(-0.9f, 0.1f)); p.LineTo(V(0f, -0.75f)); p.LineTo(V(0.9f, 0.1f)); p.Stroke();
+                p.BeginPath(); p.MoveTo(V(-0.9f, 0.85f)); p.LineTo(V(0f, 0f)); p.LineTo(V(0.9f, 0.85f)); p.Stroke();
+                break;
+            case Kind.Demolish:   // an X
+                p.lineWidth = 2.6f;
+                p.BeginPath(); p.MoveTo(V(-0.8f, -0.8f)); p.LineTo(V(0.8f, 0.8f)); p.Stroke();
+                p.BeginPath(); p.MoveTo(V(0.8f, -0.8f)); p.LineTo(V(-0.8f, 0.8f)); p.Stroke();
+                break;
+            case Kind.Drill:   // rank stripes
+                for (int k = 0; k < 3; k++)
+                {
+                    float y = -0.75f + k * 0.6f;
+                    p.BeginPath(); p.MoveTo(V(-1f, y + 0.4f)); p.LineTo(V(0f, y - 0.05f)); p.LineTo(V(1f, y + 0.4f)); p.LineTo(V(1f, y + 0.65f)); p.LineTo(V(0f, y + 0.2f)); p.LineTo(V(-1f, y + 0.65f)); p.ClosePath(); p.Fill();
+                }
+                break;
+            case Kind.Hospital:   // a cross
+                p.BeginPath(); p.MoveTo(V(-0.3f, -0.95f)); p.LineTo(V(0.3f, -0.95f)); p.LineTo(V(0.3f, -0.3f)); p.LineTo(V(0.95f, -0.3f)); p.LineTo(V(0.95f, 0.3f)); p.LineTo(V(0.3f, 0.3f));
+                p.LineTo(V(0.3f, 0.95f)); p.LineTo(V(-0.3f, 0.95f)); p.LineTo(V(-0.3f, 0.3f)); p.LineTo(V(-0.95f, 0.3f)); p.LineTo(V(-0.95f, -0.3f)); p.LineTo(V(-0.3f, -0.3f)); p.ClosePath(); p.Fill();
+                break;
+            case Kind.Rally:   // a target ring with a pin
+                p.BeginPath(); p.Arc(V(0f, 0.2f), s * 0.75f, Angle.Degrees(0f), Angle.Degrees(360f)); p.Stroke();
+                p.BeginPath(); p.Arc(V(0f, 0.2f), s * 0.25f, Angle.Degrees(0f), Angle.Degrees(360f)); p.Fill();
+                break;
+            case Kind.Fort:   // a pillbox: a squat dome with a firing slit
+                p.BeginPath(); p.MoveTo(V(-1.2f, 0.75f)); p.LineTo(V(-1.2f, 0.2f)); p.BezierCurveTo(V(-1.1f, -0.8f), V(1.1f, -0.8f), V(1.2f, 0.2f)); p.LineTo(V(1.2f, 0.75f)); p.ClosePath(); p.Fill();
+                p.fillColor = new Color(0.08f, 0.1f, 0.06f, 0.85f);
+                p.BeginPath(); p.MoveTo(V(-0.6f, -0.05f)); p.LineTo(V(0.6f, -0.05f)); p.LineTo(V(0.6f, 0.15f)); p.LineTo(V(-0.6f, 0.15f)); p.ClosePath(); p.Fill();
                 break;
         }
     }
