@@ -47,7 +47,7 @@ public class DawgsFlag : VisualElement
 
 public class DawgsIcon : VisualElement
 {
-    public enum Kind { Fight, Halt, Guard, Aggressive, Hold, ReturnFire, Flag, Unload, Walls, Silo, Nuke, Build, Upgrade, Demolish, Drill, Hospital, Rally, Fort }
+    public enum Kind { Fight, Halt, Guard, Aggressive, Hold, ReturnFire, Flag, Unload, Walls, Silo, Nuke, Build, Upgrade, Demolish, Drill, Hospital, Rally, Fort, Patrol, Ground, Auto, Manual }
     public Kind kind;
     public Color color = new Color(0x7c / 255f, 0xc9 / 255f, 0x4f / 255f);
     public DawgsIcon(Kind k) { kind = k; generateVisualContent += Draw; pickingMode = PickingMode.Ignore; AddToClassList("cb-ic"); }
@@ -137,6 +137,25 @@ public class DawgsIcon : VisualElement
             case Kind.Rally:   // a target ring with a pin
                 p.BeginPath(); p.Arc(V(0f, 0.2f), s * 0.75f, Angle.Degrees(0f), Angle.Degrees(360f)); p.Stroke();
                 p.BeginPath(); p.Arc(V(0f, 0.2f), s * 0.25f, Angle.Degrees(0f), Angle.Degrees(360f)); p.Fill();
+                break;
+            case Kind.Patrol:   // two arrows, there and back
+                p.lineWidth = 2f; p.lineCap = LineCap.Round;
+                p.BeginPath(); p.MoveTo(V(-1f, -0.45f)); p.LineTo(V(0.9f, -0.45f)); p.LineTo(V(0.45f, -0.9f)); p.Stroke();
+                p.BeginPath(); p.MoveTo(V(1f, 0.45f)); p.LineTo(V(-0.9f, 0.45f)); p.LineTo(V(-0.45f, 0.9f)); p.Stroke();
+                break;
+            case Kind.Ground:   // cross-hairs on a spot
+                p.lineWidth = 1.8f;
+                p.BeginPath(); p.Arc(V(0f, 0f), s * 0.6f, Angle.Degrees(0f), Angle.Degrees(360f)); p.Stroke();
+                p.BeginPath(); p.MoveTo(V(0f, -1.05f)); p.LineTo(V(0f, -0.45f)); p.MoveTo(V(0f, 0.45f)); p.LineTo(V(0f, 1.05f));
+                p.MoveTo(V(-1.05f, 0f)); p.LineTo(V(-0.45f, 0f)); p.MoveTo(V(0.45f, 0f)); p.LineTo(V(1.05f, 0f)); p.Stroke();
+                p.BeginPath(); p.Arc(V(0f, 0f), s * 0.15f, Angle.Degrees(0f), Angle.Degrees(360f)); p.Fill();
+                break;
+            case Kind.Auto:   // a plane with a circling arrow
+            case Kind.Manual:   // a plane with a pointer
+                p.BeginPath(); p.MoveTo(V(0f, -1f)); p.LineTo(V(0.18f, -0.2f)); p.LineTo(V(1f, 0.15f)); p.LineTo(V(1f, 0.35f)); p.LineTo(V(0.18f, 0.2f));
+                p.LineTo(V(0.12f, 0.7f)); p.LineTo(V(0.4f, 0.95f)); p.LineTo(V(-0.4f, 0.95f)); p.LineTo(V(-0.12f, 0.7f)); p.LineTo(V(-0.18f, 0.2f));
+                p.LineTo(V(-1f, 0.35f)); p.LineTo(V(-1f, 0.15f)); p.LineTo(V(-0.18f, -0.2f)); p.ClosePath(); p.Fill();
+                if (kind == Kind.Auto) { p.lineWidth = 1.4f; p.BeginPath(); p.Arc(V(0f, 0f), s * 1.25f, Angle.Degrees(200f), Angle.Degrees(340f)); p.Stroke(); }
                 break;
             case Kind.Fort:   // a pillbox: a squat dome with a firing slit
                 p.BeginPath(); p.MoveTo(V(-1.2f, 0.75f)); p.LineTo(V(-1.2f, 0.2f)); p.BezierCurveTo(V(-1.1f, -0.8f), V(1.1f, -0.8f), V(1.2f, 0.2f)); p.LineTo(V(1.2f, 0.75f)); p.ClosePath(); p.Fill();

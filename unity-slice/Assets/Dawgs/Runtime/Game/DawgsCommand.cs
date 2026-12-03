@@ -8,6 +8,8 @@
 //   Q tactical nuke (click where to fire it: the nearest HQ with one ready launches it)
 //   (27.29) click one of your buildings: its Building card · Construction Rovers: CONSTRUCT tab, then click where the
 //   fortification goes (a hologram shows if it can go there; Shift places more) · right-click a site with rovers: help build
+//   E patrol (click a spot; Shift adds stops) · Ctrl+right-click attack ground · Del delete the selection (asks first)
+//   Ctrl+B all Construction Rovers · . the next idle rover · T the Overview of your bases
 //   unit hotkeys (Z rifleman, X machine gunner, C rocketeer, Shift+Z sniper ...) train at the base shown on the card
 using System.Collections.Generic;
 using System.Linq;
@@ -18,7 +20,7 @@ public class DawgsCommand : MonoBehaviour
 {
     public DawgsGame game;
     public DawgsHud hud;
-    public enum Armed { None, Fight, Guard, Ping, Missile, Build, Rally }
+    public enum Armed { None, Fight, Guard, Ping, Missile, Build, Rally, Patrol, Ground }
     public string buildType; DawgsGame.Zone rallyZone; GameObject holo; string holoType; LineRenderer buildLr;
     public Armed armed;
 
@@ -106,6 +108,11 @@ public class DawgsCommand : MonoBehaviour
         if (kb.fKey.wasPressedThisFrame && OwnSelection) SetArmed(armed == Armed.Fight ? Armed.None : Armed.Fight);
         if (kb.hKey.wasPressedThisFrame && OwnSelection) { game.OrderHalt(Sel); SetArmed(Armed.None); hud?.Toast("Halt"); }
         if (kb.gKey.wasPressedThisFrame && OwnSelection) SetArmed(armed == Armed.Guard ? Armed.None : Armed.Guard);
+        if (kb.eKey.wasPressedThisFrame && !shift && OwnSelection && Sel.Any(game.CanPatrol)) SetArmed(armed == Armed.Patrol ? Armed.None : Armed.Patrol);   // (27.29)
+        if (kb.deleteKey.wasPressedThisFrame && OwnSelection) hud?.ConfirmScuttle();
+        if (kb.bKey.wasPressedThisFrame && ctrl) SelectAllBuilders();
+        if (kb.periodKey.wasPressedThisFrame) NextIdleRover();
+        if (kb.tKey.wasPressedThisFrame && !shift) hud?.ToggleOverview();
         if (kb.iKey.wasPressedThisFrame) SetArmed(armed == Armed.Ping ? Armed.None : Armed.Ping);
         if (kb.qKey.wasPressedThisFrame) ArmMissile();
         for (int d = 1; d <= 9; d++)
@@ -123,7 +130,7 @@ public class DawgsCommand : MonoBehaviour
                 string k = needShift ? def.hot.Substring(1) : def.hot;
                 if (k.Length != 1 || needShift != shift) continue;
                 Key key = KeyOf(k[0]); if (key == Key.None || !kb[key].wasPressedThisFrame) continue;
-                if (key == Key.F || key == Key.H || key == Key.G || key == Key.P || key == Key.I || key == Key.Q) continue;
+                if (key == Key.F || key == Key.H || key == Key.G || key == Key.P || key == Key.I || key == Key.Q || key == Key.E || key == Key.T || (ctrl && key == Key.B)) continue;
                 hud?.TrainHere(def.key);
             }
     }
@@ -142,7 +149,9 @@ public class DawgsCommand : MonoBehaviour
         else if (a == Armed.Guard) hud?.Toast("Guard: click one of your units to follow and protect it");
         else if (a == Armed.Ping) hud?.Toast("Ping: click the map");
         else if (a == Armed.Missile) hud?.Toast("Tactical nuke: click where to fire it (Esc cancels)");
-        else if (a == Armed.Rally && rallyZone != null) hud?.Toast($"{rallyZone.name}: click where new troops should gather (Esc cancels)");
+        else if (a == Armed.Rally) hud?.Toast(rallyZone != null ? $"{rallyZone.name}: click where new troops should gather (Esc cancels)" : "Rally all: click where every base's new troops should gather (Esc cancels)");
+        else if (a == Armed.Patrol) hud?.Toast("Patrol: click a spot (Shift-click adds stops) · Esc cancels");
+        else if (a == Armed.Ground) hud?.Toast("Attack ground: click a spot. They fire at it until another order or H · Esc cancels");
     }
 
     // ---- (27.29) placing fortifications, rally points ----
@@ -151,7 +160,23 @@ public class DawgsCommand : MonoBehaviour
         if (armed == Armed.Build && buildType == type) { SetArmed(Armed.None); return; }
         buildType = type; SetArmed(Armed.Build);
     }
-    public void ArmRally(DawgsGame.Zone z) { rallyZone = z; SetArmed(Armed.Rally); }
+    public void ArmRally(DawgsGame.Zone z) { rallyZone = z; SetArmed(armed == Armed.Rally && z == null ? Armed.None : Armed.Rally); }
+    public void SelectAllBuilders()
+    {
+        var all = game.units.Where(u => u.alive && u.army == game.player && u.def.builder && !u.Hidden).ToList();
+        Select(all); hud?.Toast(all.Count > 0 ? $"{all.Count} Construction Rover{(all.Count == 1 ? "" : "s")} selected" : "You have no Construction Rovers.", all.Count == 0);
+    }
+    public void SelectAllAircraft()
+    {
+        var all = game.units.Where(u => u.alive && u.army == game.player && u.Flier && !u.Hidden).ToList();
+        Select(all); hud?.Toast(all.Count > 0 ? $"{all.Count} aircraft selected" : "You have no aircraft in the air.", all.Count == 0);
+    }
+    int idleI;
+    public void NextIdleRover()
+    {
+        var l = game.IdleRovers(game.player); if (l.Count == 0) { hud?.Toast("No idle Construction Rovers."); return; }
+        var u = l[idleI++ % l.Count]; Select(new List<DawgsUnit> { u }); JumpTo(u.Pos);
+    }
     List<DawgsUnit> Rovers => Sel.Where(u => u && u.alive && u.def.builder && u.army == game.player).ToList();
 
     void BuildPreview(Vector2 mp, bool overUI)
@@ -245,7 +270,20 @@ public class DawgsCommand : MonoBehaviour
             else if (armed == Armed.Build) { PlaceAt(gp, shift); return; }
             else if (armed == Armed.Rally)
             {
-                if (rallyZone != null && rallyZone.owner == game.player) { rallyZone.rally = gp; hud?.Toast($"{rallyZone.name}: new troops gather here"); game.Fx.Marker(gp + Vector3.up * 0.2f, new Color(0.62f, 0.9f, 1f), 2.4f, 1.2f); }
+                if (rallyZone == null) { game.globalRally[game.player] = gp; hud?.Toast("Every base's new troops gather here"); game.Fx.Marker(gp + Vector3.up * 0.2f, new Color(0.62f, 0.9f, 1f), 2.4f, 1.2f); }
+                else if (rallyZone.owner == game.player) { rallyZone.rally = gp; hud?.Toast($"{rallyZone.name}: new troops gather here"); game.Fx.Marker(gp + Vector3.up * 0.2f, new Color(0.62f, 0.9f, 1f), 2.4f, 1.2f); }
+                SetArmed(Armed.None); return;
+            }
+            else if (armed == Armed.Patrol)
+            {
+                int n = game.OrderPatrol(Sel, gp, shift);
+                if (n == 0) hud?.Toast("Nothing selected can patrol.", true);
+                if (!shift || n == 0) SetArmed(Armed.None); return;
+            }
+            else if (armed == Armed.Ground)
+            {
+                int n = game.OrderGround(Sel, gp);
+                hud?.Toast(n > 0 ? $"{n} unit{(n == 1 ? "" : "s")} firing at the spot" : "Nothing selected can fire at the ground.", n == 0);
                 SetArmed(Armed.None); return;
             }
             else if (armed == Armed.Missile)
@@ -261,7 +299,7 @@ public class DawgsCommand : MonoBehaviour
         if (u == null && game.Building && !shift && GroundAt(sp, out var gb))
         {   // (27.29) one of your buildings: its card
             var pl = game.PlotAt(gb);
-            if (pl != null && pl.z.owner == game.player) { Select(new List<DawgsUnit>()); hud?.InspectPlot(pl); return; }
+            if (pl != null && pl.z.owner >= 0) { Select(new List<DawgsUnit>()); hud?.InspectPlot(pl); return; }   // someone else's: its Info card
         }
         if (u == null) u = UnitAt(sp);   // an enemy building's hit points: selected, to attack
         if (u != null && u.structure && u.army == game.player) u = null;
@@ -276,7 +314,7 @@ public class DawgsCommand : MonoBehaviour
                 {
                     if (z.farm != null) continue;
                     float d = new Vector2(g0.x - z.pos.x, g0.z - z.pos.z).magnitude;
-                    if (d <= z.r + 2f && d < bd) { bd = d; best = z; }
+                    if (d <= ClickR(z) && d < bd) { bd = d; best = z; }
                 }
                 if (best != null) { if (best.owner == game.player) hud?.SetDeployZone(best); else hud?.InspectZone(best); }
             }
@@ -296,6 +334,14 @@ public class DawgsCommand : MonoBehaviour
             var s = Sel.ToList(); if (s.Contains(u)) s.Remove(u); else s.Add(u); Select(s);
         }
         else Select(new List<DawgsUnit> { u });
+    }
+
+    /// (27.29, the web's inZoneClickArea) a walled base is clickable out to its walls, not just its capture ring
+    float ClickR(DawgsGame.Zone z)
+    {
+        float r = z.r + 2f;
+        if (z.wall != null) foreach (var p in z.wall.posts) r = Mathf.Max(r, new Vector2(p.at.x - z.pos.x, p.at.z - z.pos.z).magnitude + 2.5f);
+        return r;
     }
 
     bool OnScreen(DawgsUnit u)
@@ -357,8 +403,14 @@ public class DawgsCommand : MonoBehaviour
         bool circle = rCircle && rRadius > 2.5f, line = rLine && rGround.Count > 1; bool fight = rFight || armed == Armed.Fight;
         rdrag = false; lineLr.enabled = false;
         if (armed == Armed.Guard) { GuardAt(sp); return; }
-        if (armed == Armed.Ping || armed == Armed.Missile || armed == Armed.Build || armed == Armed.Rally) { SetArmed(Armed.None); return; }
+        if (armed == Armed.Ping || armed == Armed.Missile || armed == Armed.Build || armed == Armed.Rally || armed == Armed.Patrol || armed == Armed.Ground) { SetArmed(Armed.None); return; }
         if (!OwnSelection) { SetArmed(Armed.None); ringLr.enabled = false; return; }
+        var kbd = Keyboard.current;
+        if (kbd != null && (kbd.leftCtrlKey.isPressed || kbd.rightCtrlKey.isPressed) && !circle && GroundAt(sp, out var ag))
+        {   // (27.29) Ctrl+right-click: attack ground
+            int n = game.OrderGround(Sel, ag);
+            hud?.Toast(n > 0 ? $"{n} unit{(n == 1 ? "" : "s")} firing at the spot" : "Nothing selected can fire at the ground.", n == 0); return;
+        }
         if (circle)
         {
             int n = game.OrderArea(Sel, rCentre, rRadius);

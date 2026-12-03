@@ -71,7 +71,10 @@ public class DawgsUnit : MonoBehaviour
     public bool autoTarget;              // a structure enemies shoot on sight (a gate), unlike a farm's hub
     public bool waving, flagAura;        // a Flag Bearer waving the flag; near a friendly Flag Bearer
     public DawgsGame.Zone roverHome;     // (27.28 "more5") a Construction Rover's base: lose it and the base sends another
-    public DawgsGame.Plot job; public bool building;   // (27.29) a Construction Rover's site, and whether it is at work on it
+    public DawgsGame.Plot job; public bool building;
+    // (27.29) Patrol: the stops it loops through (fighting what it meets); Attack ground: firing at a spot until told otherwise;
+    // an aircraft on Manual waits for orders instead of picking its own targets
+    public List<Vector3> patrol; public int patI; public bool hasGround; public Vector3 groundAt; public bool manual;   // (27.29) a Construction Rover's site, and whether it is at work on it
     public float healedAt = -99f;        // when a base last healed or repaired it (its health bar shows a red cross for a moment)
     public bool breacher; float chargeCd, dcCd;   // Boarding Marines' shield breacher (and his charge); depth charges
     public float mountY;                 // stands this high (a sea-gate turret on its tower)
@@ -147,7 +150,7 @@ public class DawgsUnit : MonoBehaviour
     {
         capV = 0f; form = null; order = DOrder.Attack; forced = t; target = t; path = null; cpath = null;
     }
-    public void OrderHalt() { Release(); SetIdle(); forced = null; target = null; }
+    public void OrderHalt() { Release(); SetIdle(); forced = null; target = null; hasGround = false; patrol = null; }
     public void OrderGuard(DawgsUnit t)
     {
         Release(); guardOf = t; hasGuardSpot = false; hasGuardLast = false; guardT = 0f; forced = null;
@@ -174,11 +177,13 @@ public class DawgsUnit : MonoBehaviour
             else { hasArea = false; forced = null; if (order == DOrder.Attack) SetIdle(); }
         }
         if (forced != null && !forced.alive) { forced = null; if (order == DOrder.Attack) SetIdle(); }
+        if (hasGround && !d.plane && post == null) { GroundStep(dt); return; }   // (27.29) attack ground
         if (acqT <= 0f)
         {
             acqT = C.acquire + Random.value * C.acquireJitter;
             if (!armed) target = null;
             else if (forced != null) target = forced;
+            else if (manual && def.plane) target = null;   // (27.29) Air: Manual
             else if (stance == DStance.ReturnFire) { var r = RetaliationTarget(); target = r != null && Flat(Pos, r.Pos) <= Range ? r : null; }
             else
             {
@@ -245,6 +250,40 @@ public class DawgsUnit : MonoBehaviour
             rig.Deploy(deployed);
             if (turreted && !infantry) rig.SetTurret(Mathf.DeltaAngle(0f, (turretAng - heading) * Mathf.Rad2Deg));
         }
+    }
+
+    /// (27.29) attack ground: get within range of the spot and keep firing at it (splash weapons hurt whatever stands there)
+    void GroundStep(float dt)
+    {
+        var C = G.R.D.combat; var d = def; Vector3 pos = transform.position; target = null;
+        if (!armed) { hasGround = false; SetIdle(); return; }
+        float dist = Flat(pos, groundAt);
+        if (dist <= Range + 1f && (d.minR <= 0f || dist >= d.minR))   // a spot, not a body: a metre of slack at the edge
+        {
+            if (d.deploy > 0f && !deployed) { deployT += dt; if (deployT >= d.deploy) { deployed = true; deployT = 0f; } }
+            float a = HeadingTo(pos, groundAt); bool aimed = true;
+            if (turreted) { turretAng = AngLerp(turretAng, a, dt * d.turret); aimed = Mathf.Abs(AngDf(a, turretAng)) < C.turretAim; }
+            heading = AngLerp(heading, a, dt * (d.isVeh ? 4f : 9f));
+            if (rig) rig.Aim(groundAt + Vector3.up * 0.3f);
+            if (aimed && cd <= 0f && (d.deploy <= 0f || deployed))
+            {
+                G.ShootAt(this, groundAt);
+                float cr = Mathf.Max(0.05f, d.rof);
+                if (d.burst != null && d.burst.Length >= 3) { burstN++; if (burstN >= (int)d.burst[0]) { burstN = 0; cr = d.burst[2]; } else cr = d.burst[1]; }
+                if (d.mag > 0f) { if (rounds < 0) rounds = (int)d.mag; rounds--; if (rounds <= 0) { rounds = (int)d.mag; burstN = 0; cr = d.reload; if (rig) rig.Reload(cr); } }
+                cd = cr * (C.rofJitterMin + Random.value * C.rofJitterSpread);
+            }
+        }
+        else if (d.minR > 0f && dist < d.minR)
+        {   // too close for it: back off first
+            Vector3 away = pos - groundAt; away.y = 0f; away = away.sqrMagnitude > 1e-4f ? away.normalized : Forward;
+            StepToward(pos + away * C.minRangeBackoff, dt, 0.5f);
+        }
+        else if (d.deploy > 0f && deployed) { deployT += dt; if (deployT >= d.deploy) { deployed = false; deployT = 0f; } }
+        else if (!d.isStatic) GoToward(groundAt, dt, Range * 0.7f);
+        if (turreted && rig && !infantry) rig.SetTurret(Mathf.DeltaAngle(0f, (turretAng - heading) * Mathf.Rad2Deg));
+        ApplyTransform(transform.position);
+        if (rig) { rig.SetMotion(velocity.magnitude, false); rig.SetDeployed(d.kneel && deployed); rig.Deploy(deployed); }
     }
 
     void Move(float dt, DawgsUnit tgt, bool inRange, bool chase, bool tooClose)

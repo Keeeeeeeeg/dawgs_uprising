@@ -485,12 +485,17 @@ public partial class DawgsGame
     void SendOut(DawgsUnit u, Zone z)
     {
         bool air = u.Flier;
-        Vector3 to;
-        if (z.rally.HasValue) to = z.rally.Value + Random.insideUnitSphere.WithY(0f) * 4f;
+        Vector3 to; var rp = RallyOf(z);
+        if (!air && !u.def.naval && !u.def.builder && !noAutoGarrison.Contains(z.owner) && GarrisonCount(z) <= GarrisonCap(z))
+        {   // Garrison on: it stays to fill the base's garrison
+            Grid.asArmy = u.army; var g = Grid.Snap(z.pos + Random.insideUnitSphere.WithY(0f) * z.r * 0.45f, 10);
+            u.OrderMove(g, false, Grid.FindPath(u.Pos, g)); return;
+        }
+        if (rp.HasValue) to = rp.Value + Random.insideUnitSphere.WithY(0f) * 4f;
         else { Vector3 dirIn = -z.pos; dirIn.y = 0f; dirIn = dirIn.sqrMagnitude > 1e-4f ? dirIn.normalized : Vector3.right; float a = Mathf.Atan2(dirIn.z, dirIn.x) + (Random.value - .5f) * 1.4f; to = z.pos + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (z.r + 5f + Random.value * 4f); }
         if (air) { AirBorn(u, z); AirMove(new List<DawgsUnit> { u }, to, true); return; }
         Grid.asArmy = u.army; to = Grid.Snap(to, 10);
-        u.OrderMove(to, z.rally.HasValue, Grid.FindPath(u.Pos, to));
+        u.OrderMove(to, rp.HasValue, Grid.FindPath(u.Pos, to));
     }
 
     // ---------------------------------------------------------------- the base's own upgrades: Garrison Drill, the hospital

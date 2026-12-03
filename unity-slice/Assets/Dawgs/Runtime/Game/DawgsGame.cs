@@ -258,7 +258,7 @@ public partial class DawgsGame : MonoBehaviour
     List<DawgsUnit> Mine(List<DawgsUnit> us)
     {
         var l = us.Where(u => u && u.alive && u.army == player && !u.def.isStatic).ToList();
-        foreach (var u in l) { u.job = null; u.building = false; }
+        foreach (var u in l) { u.job = null; u.building = false; u.patrol = null; u.hasGround = false; }
         return l;
     }
 
@@ -592,9 +592,7 @@ public partial class DawgsGame : MonoBehaviour
             var u = Spawn(q.type, z.owner, air ? z.pos + Random.insideUnitSphere.WithY(0f) * 3f : at, Mathf.Atan2(-dirIn.z, dirIn.x));
             if (u != null)
             {
-                var rally = Grid.Snap(z.pos + dirIn * (z.r + 8f) + Random.insideUnitSphere.WithY(0f) * 5f);
-                if (air) { AirBorn(u, z); AirMove(new List<DawgsUnit> { u }, z.pos + dirIn * (z.r + 14f), true); }
-                else u.OrderMove(rally, true, Grid.FindPath(u.Pos, rally));
+                SendOut(u, z);   // (27.29) the garrison first, then the base's (or the army's) rally point, else just outside
                 if (z.owner == player) Msg($"{u.def.name} ready at {z.name}.", player);
             }
         }

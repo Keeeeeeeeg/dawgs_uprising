@@ -1265,3 +1265,136 @@
 .hi-tile-hp-f { height: 100%; background-color: #e04838; }
 .hi-tile.ally .hi-tile-hp-f { background-color: #7cc94f; }
 .hi-empty { padding: 14px 10px; border-width: 1px; border-color: rgba(255, 255, 255, 0.15); color: #8a9488; font-size: 11px; -unity-text-align: middle-center; width: 100%; }
+
+/* ---------- (27.29) the command bar's live state ---------- */
+.gs-btn.on {
+    border-color: var(--militia);
+    background-color: rgba(124, 201, 79, 0.18);
+}
+.gs-x {
+    padding: 3px 5px;
+    margin-left: -4px;
+}
+.gs-auto.on {
+    opacity: 1;
+}
+.gs-chk.on {
+    background-color: var(--militia);
+    border-color: var(--militia);
+}
+
+/* ---------- (27.29) the Overview: your bases ---------- */
+.empire {
+    width: 1100px;
+    max-height: 760px;
+    padding: 18px 22px 14px 22px;
+}
+.emp-scroll {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+.emp-list {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+.emp-empty {
+    color: var(--dim);
+    font-size: 14px;
+    padding: 20px;
+}
+.emp-card {
+    width: 336px;
+    margin: 0 10px 10px 0;
+    padding: 10px 12px;
+}
+.emp-h {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+}
+.emp-sq {
+    width: 10px;
+    height: 10px;
+    margin-right: 6px;
+}
+.emp-name {
+    font-size: 17px;
+    -unity-font-style: bold;
+    color: var(--text);
+    margin-right: 8px;
+}
+.emp-tags {
+    font-size: 10.5px;
+    color: var(--dim);
+}
+.emp-tags.warn {
+    color: var(--warn);
+}
+.emp-meta {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-top: 6px;
+}
+.emp-m {
+    flex-direction: row;
+    margin-right: 12px;
+}
+.emp-mk {
+    font-size: 11px;
+    color: var(--dim);
+    margin-right: 4px;
+}
+.emp-mv {
+    font-size: 11px;
+    color: var(--text);
+}
+.emp-prod {
+    margin-top: 5px;
+    font-size: 11px;
+    color: var(--militia);
+}
+.emp-facs {
+    margin-top: 6px;
+    padding-top: 5px;
+    border-top-width: 1px;
+    border-top-color: var(--line);
+}
+.emp-none {
+    font-size: 11px;
+    color: var(--faint);
+    white-space: normal;
+}
+.emp-fac {
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 2px 0;
+}
+.emp-fn {
+    font-size: 12px;
+    color: var(--text);
+}
+.emp-fs {
+    font-size: 11px;
+    color: var(--dim);
+}
+.emp-go {
+    margin-top: 8px;
+    align-self: flex-start;
+    padding: 3px 8px;
+    border-width: 1px;
+    border-color: var(--line-hi);
+    font-size: 11px;
+    color: var(--text);
+}
+.emp-go:hover {
+    border-color: var(--militia);
+}
+.empire .ov-title {
+    white-space: nowrap;
+    margin-right: 18px;
+}
+.empire .ov-stats {
+    flex-shrink: 1;
+    white-space: normal;
+    -unity-text-align: lower-right;
+}

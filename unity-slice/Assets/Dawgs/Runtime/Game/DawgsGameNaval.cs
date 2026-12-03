@@ -354,7 +354,7 @@ public partial class DawgsGame
                 foreach (var u in units)
                 {
                     if (u.army != hold || !u.alive || !u.infantry || !u.Military || u.order != DOrder.Idle || u.post != null || u.form != null || u.waving ||
-                        u.guardOf != null || u.Hidden || u.boardTarget != null || u.forced != null) continue;
+                        u.guardOf != null || u.Hidden || u.boardTarget != null || u.forced != null || u.hasGround || u.patrol != null || u.job != null) continue;   // (27.29) not someone with orders
                     float dz = Flat(u.Pos, z.pos); if (dz > z.r + 4f) continue;
                     float d = Flat(u.Pos, P.foot); if (d < bd) { bd = d; best = u; }
                 }

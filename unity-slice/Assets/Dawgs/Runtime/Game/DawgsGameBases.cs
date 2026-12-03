@@ -121,6 +121,7 @@ public partial class DawgsGame
             foreach (var z in zones) { if (z.wall != null) WallTick(z.wall); ProductionTick(z, sdt); }
             RoversTick(sdt);
             FacilitiesTick(sdt);   // (27.29) construction, production, rovers at their sites, base upgrades
+            OrdersTick(sdt);       // (27.29) patrols, nukes on Auto
         }
         if (healT >= 1f) { HealTick(healT); healT = 0f; }
         if (flagT >= 0.5f) { flagT = 0f; FlagTick(); }

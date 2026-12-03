@@ -190,12 +190,7 @@ public partial class DawgsHud : MonoBehaviour
         cardGrid.RegisterCallback<GeometryChangedEvent>(_ => FitCardGrid());   // a resized window or panel refits the tiles
         cardHint = L("", null, card); cardHint.name = "cardHint";
         gstrip = E("gstrip", card);
-        var ms = E("gs-btn off", gstrip); L("MISSILE", null, ms, F.Display); L("0", "gs-b", ms, F.Mono); L("NO SILO", "gs-b", ms, F.Display); L("Q", "gs-b", ms, F.Mono);
-        var auto = E("gs-auto", gstrip); E("gs-chk", auto); L("Auto", "sel-dim", auto);
-        E("gs-btn off", gstrip).Add(L("RALLY ALL", null, null, F.Display));
-        Btn(E("gs-btn", gstrip), _ => cmd.SelectAllMilitary()).Add(L("ALL MILITARY", null, null, F.Display));
-        E("gs-btn off", gstrip).Add(L("ALL BUILDERS", null, null, F.Display));
-        E("gs-btn off", gstrip).Add(L("ALL AIRCRAFT", null, null, F.Display));
+        BuildStrip();   // (27.29) the web game's command bar, all of it live
     }
 
     void MakeZoneTag(DawgsGame.Zone z)
@@ -206,6 +201,7 @@ public partial class DawgsHud : MonoBehaviour
         var cap = E("zl-cap", box); var capF = E("zl-capf", cap);
         var sub = L("", "zl-sub", box, F.Display);
         foreach (var e in box.Query<VisualElement>().ToList()) e.pickingMode = PickingMode.Ignore;
+        if (z.farm == null) Btn(nbox, _ => ZoneLabelClick(z));   // (27.29, the web's zoneLabelAtScreen) the name plate selects its base
         zoneTags[z] = (box, kick, sq, nm, capF, sub, nbox);
     }
 
@@ -225,6 +221,8 @@ public partial class DawgsHud : MonoBehaviour
             refreshT = 0.15f;
             RefreshTop(); RefreshArmies(); RefreshLog(); RefreshSelection(); RefreshCard();
             if (overlay == "score") FillScore();
+            if (overlay == "overview") FillOverview();
+            UpdateStrip();
             pingBtn.EnableInClassList("on", cmd.armed == DawgsCommand.Armed.Ping);
         }
         if (game.over && !endShown) ShowEnd();
@@ -370,19 +368,22 @@ public partial class DawgsHud : MonoBehaviour
     {
         bool own = cmd.OwnSelection;
         if (inspectZone != null && (own || inspectZone.owner == game.player)) inspectZone = null;
-        if (inspectPlot != null && (own || inspectPlot.gone || inspectPlot.fac == null || inspectPlot.z.owner != game.player)) inspectPlot = null;
+        if (inspectPlot != null && (own || inspectPlot.gone || inspectPlot.fac == null || inspectPlot.z.owner < 0)) inspectPlot = null;
+        var foe = !own && game.selection.Count > 0 && game.selection[0] && game.selection[0].alive ? game.selection[0] : null;   // (27.29) an enemy unit: its Info card
         bool intel = inspectZone != null, plot = !intel && inspectPlot != null, bld = game.Building, rov = bld && HasRovers;
-        string mode = intel ? "intel" : plot ? "plot" : cardMode != "" ? cardMode : own ? (rov && !game.selection.Any(u => u && u.alive && u.Military && !u.def.builder) ? "construct" : "orders") : "recruit";
+        string mode = intel ? "intel" : plot ? (inspectPlot.z.owner == game.player ? "plot" : "infoB") : foe != null ? "info" : cardMode != "" ? cardMode : own ? (rov && !game.selection.Any(u => u && u.alive && u.Military && !u.def.builder) ? "construct" : "orders") : "recruit";
         if (!own && (mode == "orders" || mode == "construct")) mode = "recruit";
         if (own && (mode == "build" || mode == "base")) mode = "orders";
         if (mode == "construct" && !rov) mode = "orders";
         var dz = DeployZone();
-        string sig = mode + "|" + selSig + "|" + (dz != null ? dz.name : "-") + "|" + cmd.armed + "|" + SiloSig(dz) + (intel ? IntelSig(inspectZone) : "") + BuildSig(dz, mode);
+        string sig = mode + "|" + selSig + "|" + (foe != null ? foe.id.ToString() : "") + "|" + (dz != null ? dz.name : "-") + "|" + cmd.armed + "|" + SiloSig(dz) + (intel ? IntelSig(inspectZone) : "") + BuildSig(dz, mode);
         if (sig != cardSig)
         {
             cardSig = sig; cardTabs.Clear(); cardGrid.Clear(); recruitTiles.Clear(); orderBtns.Clear(); actBtns.Clear(); cardTop = null;
             cardGrid.EnableInClassList("intel-mode", intel);
             if (intel) BuildIntel(inspectZone);
+            else if (mode == "info") BuildInfo(foe);
+            else if (mode == "infoB") BuildInfoB(inspectPlot);
             else if (plot) BuildPlotCard(inspectPlot);
             else
             {
@@ -405,6 +406,7 @@ public partial class DawgsHud : MonoBehaviour
         // live state
         foreach (var (ic, btn, on) in orderBtns) { bool o = on(); btn.EnableInClassList("on", o); ic.SetColor(o ? Ink : Militia); }
         if (intel) cardHint.text = IntelHint(inspectZone);
+        else if (mode == "info" || mode == "infoB") { }
         else if (UpdateBuildCard(mode, dz)) { }
         else if (mode == "recruit") UpdateRecruit(dz);
         else
@@ -582,6 +584,11 @@ public partial class DawgsHud : MonoBehaviour
     {
         var sel = game.selection;
         bool All(DStance s) => sel.Count > 0 && sel.All(u => u.stance == s);
+        if (sel.All(u => !u || u.def.builder))
+        {   // (27.29) Construction Rovers don't fight: Halt only
+            OrderButton("Halt", "H", DawgsIcon.Kind.Halt, () => false, () => { game.OrderHalt(game.selection); Toast("Halt"); });
+            return;
+        }
         OrderButton("Fight", "F", DawgsIcon.Kind.Fight, () => cmd.armed == DawgsCommand.Armed.Fight, () => cmd.SetArmed(cmd.armed == DawgsCommand.Armed.Fight ? DawgsCommand.Armed.None : DawgsCommand.Armed.Fight));
         OrderButton("Halt", "H", DawgsIcon.Kind.Halt, () => false, () => { game.OrderHalt(game.selection); Toast("Halt"); });
         OrderButton("Guard", "G", DawgsIcon.Kind.Guard, () => cmd.armed == DawgsCommand.Armed.Guard, () => cmd.SetArmed(cmd.armed == DawgsCommand.Armed.Guard ? DawgsCommand.Armed.None : DawgsCommand.Armed.Guard));
@@ -593,6 +600,16 @@ public partial class DawgsHud : MonoBehaviour
         bool lc = sel.Any(u => u && u.alive && game.IsLandingCraft(u));
         OrderButton("Unload", "", DawgsIcon.Kind.Unload, () => false, () => { int n = game.OrderUnload(game.selection); Toast(n > 0 ? "Unloading" : "Nobody aboard to unload", n == 0); }, lc);
         OrderButton("Man walls", "", DawgsIcon.Kind.Walls, () => false, () => { int n = game.ManWalls(game.selection); Toast(n > 0 ? $"{n} soldier{(n == 1 ? "" : "s")} to the farm's fighting decks" : "No free fighting deck on a farm of yours nearby", n == 0); }, game.CanManWalls(sel));
+        // (27.29) the web game's other orders
+        OrderButton("Patrol", "E", DawgsIcon.Kind.Patrol, () => cmd.armed == DawgsCommand.Armed.Patrol, () => cmd.SetArmed(cmd.armed == DawgsCommand.Armed.Patrol ? DawgsCommand.Armed.None : DawgsCommand.Armed.Patrol), sel.Any(game.CanPatrol));
+        OrderButton("Attack ground", "Ctrl", DawgsIcon.Kind.Ground, () => cmd.armed == DawgsCommand.Armed.Ground, () => cmd.SetArmed(cmd.armed == DawgsCommand.Armed.Ground ? DawgsCommand.Armed.None : DawgsCommand.Armed.Ground), sel.Any(u => u && game.AgOK(u)));
+        if (sel.Any(u => u && u.def.plane))
+        {
+            var planes = sel.Where(u => u && u.def.plane).ToList();
+            OrderButton("Air: Auto", "", DawgsIcon.Kind.Auto, () => planes.All(u => !u.manual), () => { game.SetAirManual(game.selection, false); Toast("Aircraft pick their own targets"); });
+            OrderButton("Air: Manual", "", DawgsIcon.Kind.Manual, () => planes.All(u => u.manual), () => { game.SetAirManual(game.selection, true); Toast("Aircraft wait for your orders: right-click a target"); });
+        }
+        OrderButton("Delete", "Del", DawgsIcon.Kind.Demolish, () => false, ConfirmScuttle);
     }
 
     void BuildRecruit(DawgsGame.Zone dz)
@@ -821,7 +838,7 @@ public partial class DawgsHud : MonoBehaviour
     }
 
     // ---------------------------------------------------------------- scoreboard (Tab) and full-screen map (M)
-    public void CloseOverlays() { overlay = ""; if (overlayBg != null) { overlayBg.Clear(); Show(overlayBg, false); } bigMap = null; scoreBody = null; }
+    public void CloseOverlays() { overlay = ""; if (overlayBg != null) { overlayBg.Clear(); Show(overlayBg, false); } bigMap = null; scoreBody = null; empBody = null; }
     public void ToggleScore() { if (overlay == "score") CloseOverlays(); else OpenOverlay("score"); }
     public void ToggleBigMap() { if (overlay == "map") CloseOverlays(); else OpenOverlay("map"); }
 
@@ -829,10 +846,11 @@ public partial class DawgsHud : MonoBehaviour
     {
         if (modalOpen || endShown) return;
         CloseOverlays(); overlay = which; Show(overlayBg, true);
-        var box = new DawgsPanel(); box.AddToClassList(which == "score" ? "score" : "bigmap"); overlayBg.Add(box);
+        var box = new DawgsPanel(); box.AddToClassList(which == "score" ? "score" : which == "overview" ? "empire" : "bigmap"); overlayBg.Add(box);
         var head = E("ov-head", box); var hl = E(null, head);
-        L(which == "score" ? "SCOREBOARD" : "MAP", "modal-kick", hl, F.Display);
-        L(which == "score" ? "Armies" : game.zones.Count > 0 ? game.MapName : "Map", "ov-title", hl, F.Display);
+        L(which == "score" ? "SCOREBOARD" : which == "overview" ? "OVERVIEW" : "MAP", "modal-kick", hl, F.Display);
+        L(which == "score" ? "Armies" : which == "overview" ? "Your bases" : game.zones.Count > 0 ? game.MapName : "Map", "ov-title", hl, F.Display);
+        if (which == "overview") { BuildOverview(box, head); return; }
         if (which == "score")
         {
             scoreStats = L("", "ov-stats", head, F.Mono);
