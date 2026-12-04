@@ -1,78 +1,81 @@
 # Dawgs Uprising
 
-RTS, being ported from the single-file HTML game (v22.5) to **Godot 4.7.2**.
-This repo is the source of truth for the whole team.
+A Halo Wars-style RTS made by Keegan, Andrew and Chris. **This README is the ground truth**: what the game is built in,
+where everything lives and which documents are current. If something here is out of date, fix it in the same commit
+that changes the thing.
 
-```
-godot/    Godot project (open godot/project.godot)
-blender/  Blender source files (.blend, via Git LFS)
-web/      The original single-file HTML game, kept for reference
-```
+## Where the game is (December 2026)
 
-## Setup
+- **The game is the Unity 6 project in [`unity-slice/`](unity-slice/README.md)** (Unity **6000.3.27f2**, URP 17.3).
+  Everything new goes there.
+- **The browser game is frozen** at **v27.31** (`web/live/`, and the claude.ai artifact). It is the reference the Unity
+  port copies its rules, maps and numbers from; no new features go into it.
+- **The Godot port (`godot/`) was dropped.** Its folder stays for its notes only; don't build on it.
 
-1. Install **Godot 4.7.2** (standard build, not .NET): https://godotengine.org/download
-2. Install **Git LFS** once per machine: https://git-lfs.com, then run
-   ```
-   git lfs install
-   ```
-3. Clone:
-   ```
-   git clone https://github.com/Keeeeeeeeg/dawgs_uprising.git
-   cd dawgs_uprising
-   git lfs pull
-   ```
-4. Open Godot, click **Import**, and pick `godot/project.godot`.
-5. Press **F5** to run. The first open takes a moment while Godot builds its `.godot/` cache.
+## Getting started
 
-## Team rules
+1. Install **Unity Hub** and Unity **6000.3.27f2** (never upgrade without all three of us agreeing).
+2. Install **Git LFS** once (`git lfs install`), then clone and `git lfs pull` (about 2 GB the first time).
+3. Unity Hub > **Add project from disk** > `unity-slice/`.
+4. In Unity: **Dawgs > Build Skirmish Maps** (about 5 minutes, outputs are git-ignored), then open
+   `Assets/Dawgs/Scenes/DawgsMainMenu.unity` and press **Play**.
 
-- **Pull before you start.** `git pull` every time you sit down, before touching anything.
-- **Push when you're done.** Small commits with clear messages, e.g. `sim: port orderMove pathing`.
-- **One person per scene file.** `.tscn` files merge badly. Claim a scene in the team chat before editing it, and say when you're finished.
-- **Never commit `.godot/`.** It's in `.gitignore`. If it ever shows up in `git status`, stop and ask.
-- **No numbers in engine code.** Every gameplay number goes in `godot/data/balance.json` (the old `BALANCE` object).
-- **The SIM never touches rendering.** Nothing under `godot/sim/` may use nodes, scenes, input or the renderer.
-- Big binary files (`.blend`, `.glb`, images, audio, fonts) go through Git LFS automatically. Check `git lfs ls-files` if unsure.
+Full steps, controls and the Dawgs menu: [`unity-slice/README.md`](unity-slice/README.md). Branching, merging Unity
+files and Smart Merge setup: [`docs/TEAM_UNITY_WORKFLOW.md`](docs/TEAM_UNITY_WORKFLOW.md).
 
-## Project layout (godot/)
+## What's in the Unity game
 
-| Folder | Web version equivalent | Rule |
+- The four skirmish maps (Twin Valleys, Four Crowns, Hexfall, Isthmus), exported from the web game with its roads,
+  rails, bridges and harbours.
+- Walled bases with gates and wall posts, the Locals (neutral militia), garrisons, healing, the Flag Bearer.
+- Base building: Military and Economic buildings, rover-built fortifications, building cards, upgrades, Garrison Drill,
+  hospitals.
+- Ports and shipyards (Gunboat, Monitor, Boarding Marines, Landing Craft), sea gates, freighters and cranes.
+- Aircraft (Helipad and Hangar), Nuke Silos and tactical nukes.
+- Ring Farms and the Watchtower from Keegan's Blender packs, health bars, base intel card, post-processing.
+
+The commit history on `main` is the detailed changelog.
+
+## Next up
+
+1. **Infantry:** ankles and feet (foot pivot and weights in Blender, `unity-slice/DawgsRig/du_infantry.py`), arms
+   holding the rifle with proper elbow targets, close-up approval shots before merging.
+2. Keegan's backlog: [`docs/roadmap-keegan-backlog.md`](docs/roadmap-keegan-backlog.md) (written for the web game;
+   still the list of what he wants, now to be done in Unity).
+3. Specs waiting for Unity: [`docs/POI_SYSTEM_SPEC.md`](docs/POI_SYSTEM_SPEC.md),
+   [`docs/UNITY_MAP_CLEANUP_SPEC.md`](docs/UNITY_MAP_CLEANUP_SPEC.md), [`docs/destruction-plan.md`](docs/destruction-plan.md).
+
+## Repo map
+
+| Folder | What it is | Status |
 |---|---|---|
-| `sim/` | SIM script | Pure logic. `RefCounted` only, no `Node`, deterministic, seeded RNG. Use `dmath.gd` for sin/cos/atan2/pow/hypot/round, and plain floats or `[x, z]` arrays, never `Vector2`/`Vector3` (32-bit). |
-| `render/` | Renderer and HUD script | Reads SIM state, draws it. Never changes the SIM directly; sends commands. |
-| `menus/` | Menus and campaign script | Main menu, battle setup, campaign, settings, changelog. |
-| `data/` | `BALANCE` and map/army data | `balance.json`, `maps.json`, `mapgen.json`, `factions.json`, `version.json` (version and changelog). |
-| `tests/` | Node headless harness | Headless SIM checks (see below). |
+| `unity-slice/` | The Unity game | **current** |
+| `packages/com.dawgs.sim/` | C# SIM package (deterministic rules) | current |
+| `tests/SimTests/`, `tests/golden/` | `dotnet test tests/SimTests`: SIM checks against the web game | current |
+| `blender/` | Blender sources and asset packs (ring farm, watchtower, fort, vehicles), via Git LFS | current |
+| `tools/unity_export/` | Re-exports the web game's maps for Unity (see its README) | current |
+| `tools/*.js`, `data/` | Balance and map extraction from the web game | reference |
+| `web/` | The browser game: `live/` (v27.31, frozen), `dawgs_uprising_v22.5.html`, `26.79/` | reference |
+| `godot/` | The dropped Godot port | history |
 
-Other folders: `web/` holds the web game the port is based on (v22.5, frozen during the port), and `tools/extract_balance.js` regenerates balance numbers from it without running it.
+## Documents
 
-**Run the tests:** open `tests/run_tests.tscn` and press **F6**, or from the repo root:
-```
-godot --headless --path godot res://tests/run_tests.tscn
-```
-It prints `TESTS PASSED n/n` when everything is fine. Run it before every push. A check that crashes counts as a failure. If the run never finishes, a script failed to compile: look in the Debugger's **Errors** tab.
+| Document | Status |
+|---|---|
+| `docs/TEAM_UNITY_WORKFLOW.md` | current: how the three of us work in Unity and git |
+| `docs/roadmap-keegan-backlog.md` | current list of Keegan's requests (web wording) |
+| `docs/POI_SYSTEM_SPEC.md`, `docs/UNITY_MAP_CLEANUP_SPEC.md`, `docs/destruction-plan.md` | current specs |
+| `docs/team-playbook.md` | current team rules |
+| `docs/roadmap.md` | history of the web game (long); read for background |
+| `ventora conventions.md`, `docs/handoff.md`, `docs/roadmap-keegan-11-25.md`, `docs/asset-store.md` | web-game history (the "asset store" there is the claude.ai artifact's upload store, not Unity's) |
 
-**Commit the `.uid` files.** Godot 4.7 writes a `something.gd.uid` next to each script the first time it opens the project. They belong in git; `.godot/` does not.
+## Rules
 
-## Port status
-
-- [x] Repo, LFS and folder setup
-- [x] Godot project skeleton (30/30 tests pass in Godot 4.7.2) (sim / render / menus / data)
-- [x] SIM phase 1: exact maths, maps, terrain, pathfinding, spatial hash, unit/base tables (identical to web v22.5)
-- [ ] SIM: core loop, units, orders, movement, combat
-- [ ] SIM: zones, base types, capture, garrisons
-- [ ] SIM: walls, gates, team grids, manning
-- [ ] SIM: air (airbase cycle, carriers), naval
-- [ ] SIM: AI (`aiThink`, `carrierAI`)
-- [ ] SIM: fog of war
-- [ ] SIM: determinism check (`stateHash` matches across runs)
-- [ ] Renderer: terrain, camera, units, buildings
-- [ ] Renderer: Blender models (HQ, Fortress, light perimeters)
-- [ ] Renderer: effects, scorch, tone mapping, art direction
-- [ ] HUD: selection, command bar, minimap
-- [ ] Menus: main menu, battle setup, settings, changelog
-- [ ] Campaign: ocean of continents, carrier fleets
-- [ ] Tutorial (Training Grounds)
-- [ ] Music rotation
-- [ ] Multiplayer (lockstep, rejoin)
+- `main` always compiles and plays. Work on short branches (`keeg/...`, `andrew/...`, `chris/...`), merge by PR.
+- Commit `.meta` files with their assets; move and rename assets inside Unity only.
+- One person per `.unity` scene at a time.
+- Never commit `Library/`, `Temp/`, `Logs/`, `UserSettings/`.
+- **This repo is public. Never commit paid or licensed third-party assets** (Unity Asset Store packs, Sonniss sound
+  bundles, Mixamo downloads). Each of us imports Asset Store packs into our own copy from Unity's Package Manager
+  (My Assets), into git-ignored folders, until we decide on a private home for them.
+- Free CC0 assets (Poly Haven, ambientCG) are fine; note the source next to them.
