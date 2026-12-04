@@ -2,10 +2,30 @@
 (function(){
 'use strict';
 // Game version shown on the main menu. Bump it with every update.
-const GAME_VERSION={number:'27.31',name:'Map Symbology',date:'2026-12-01'};
+const GAME_VERSION={number:'27.34',name:'Garages',date:'2026-12-03'};
 // CHANGELOG: every editor (person or AI) adds an entry here for each update, newest first, and bumps GAME_VERSION.
 // Put the name of the person who asked for the change in `by` (shown next to the version). Older entries whose author wasn't recorded say 'Unrecorded'.
 const CHANGELOG=[
+  {v:'27.34',by:'Andrew',name:'Garages',date:'2026-12-03',changes:[
+    'New Motor Pool: a concrete bunker with sloped steel armour and three buttress fins down each side, a deep lit vehicle bay under a dark steel visor, chevron-striped door posts and a roll-up door. On the roof: a vent unit, a lattice mast with a blinking beacon, and a yellow crane holding an ammo crate.',
+    'New Artillery Foundry: an arched hangar of riveted, rust-streaked steel with dark ribs and skylights along the ridge, a yellow gantry with a light bar over two swing doors, and pipes along its side. A riveted silo is piped into a furnace tower with glowing vents and a smoking stack.',
+    'Both carry your army colour, and vehicles they make now drive out of their own garage: the Motor Pool door rolls up and the Foundry doors swing open as each one comes out. Units from other buildings still leave from the base\'s keep, bay or deploy hatch.',
+  ]},
+  {v:'27.33',by:'Andrew',name:'Build Hatches',date:'2026-12-03',changes:[
+    'Build hatches: every spot inside a base where a military building can go (HQs, Fortresses, Airbases, Ports and Towns) now has a blast hatch set into the ground, like the one on the Fortress landing pad. Buy a Barracks, Motor Pool, Artillery Foundry or Helipad there and the hatch slides open, then the building slowly rises out of the shaft on its lift as it is built, with warning lamps flashing and dust kicking up. It stands on the lift when finished. If it is destroyed or demolished, the lift sinks and the hatch closes again.',
+    'Fortresses: the two curved gun-pit barricades in the courtyard are gone. Artillery Battery guns still stand at the same two spots, and troops now only walk around the gun itself.',
+  ]},
+  {v:'27.32',by:'Andrew',name:'Bases and Bridges',date:'2026-12-03',changes:[
+    'Brought in the team\'s latest work from GitHub (everything since 27.31):',
+    'Shipyards: a new baked, textured Shipyard with robotic welding arms that slide along rails beside the slip, welding arcs and spark showers while it builds, and smoking rooftop stacks. The Port yard is laid out anew: a shorter slip, the Shipyard and its water further along the quay, and the command post, ops building, garage and crane in new places.',
+    'Ports: coastal Fortresses and Towns are now Ports, each with a walled harbour, a sea gate and a Shipyard. Only Ports build boats, and a Port Town builds only a Barracks and a Shipyard. Base incomes: HQ 18, Fortress 6, Town 15, Port 12, Airbase 10.',
+    'Base building: buy Military buildings (one of each) and Economy buildings (two of each) straight from a base\'s Build tab, and train units in its Train tab. Every base keeps one Construction Rover for the fortifications outside it (Pillboxes, Watchtowers, Radar Stations, Flamethrower and AA Emplacements): rovers are no longer recruited, and a lost one is replaced after 60 s. Right-click a rover onto an unfinished site to help build it.',
+    'Armoured health bars: a chamfered bezel with the army\'s crest, a damage trail, a pulse when critical, squad notches and HP ticks, rank pips, a healing cross, and markers for rovers and garrisons.',
+    'Base Intel: click an enemy or Locals base to see its gate, sea gate and defence health, wall posts, sea guns and defenders (from your last look at it under the fog of war). Clicking a base\'s name plate picks that base.',
+    'Bigger HQs and Fortresses, smaller Airbases. Airbases build Barracks, Helipads and Hangars.',
+    'Roads and bridges: smooth grades with gravel embankments and white edge lines, cleaner junctions, roads lined up with the bridges; new bridges with asphalt decks, parapets, box girders and stay cables; reworked railway ballast and embankments.',
+    'Twin Valleys has a new layout: 13 bases, among them Midvale Keep, Saltbay, Frostridge and the Ports of Aldwick and Brennock, with a reshaped coast and new bridges.',
+  ]},
   {v:'27.31',by:'Keegan',name:'Map Symbology',date:'2026-12-01',changes:[
     'Fixed and sharpened the top-layer minimap and strategic map icons so HQ stars, Fortress shields, Town skylines, Airbase jets, Port anchors and Tactical POI diamonds all render in crisp faction/neutral colors with tight dark halos.',
   ]},

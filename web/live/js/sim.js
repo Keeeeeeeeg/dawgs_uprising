@@ -757,7 +757,7 @@ const BALANCE={
     // move along the walk toward a threat
     fortCap:[28,40,51], hqCap:[20,28,36], towerT:1.0, pitRange:1.3, shiftArc:1.0, threatR:75,
     // (v25.7) every Fortress also keeps one self-propelled gun of its own in a gun pit (on top of its garrison), rebuilt this long after it is lost
-    battery:{pitR:6.9, cost:280, build:30, rebuild:60, deadPad:4},   // (v25.7) the Fortress Artillery Battery, bought one gun pit at a time
+    battery:{pitR:6.9, solidR:2.8, cost:280, build:30, rebuild:60, deadPad:4},   // (v25.7) the Fortress Artillery Battery, bought one gun pit at a time
     duckCover:.4,
     slitCover:.5, halfCover:.85,   // (v25.23) behind a gatehouse window slit / a half-height wall (they crouch) on top of the base's cover   // chance to be hit while ducked behind wall cover (reloading), on top of the base's cover
     // per base type: damage taken (armor), chance to be hit (cover) and range for infantry on the walls; posts = infantry, pits = artillery
@@ -766,6 +766,9 @@ const BALANCE={
     // a city's wall-top posts besides its four corner towers (two per face, these faces of the 12-gon; face 0 holds the gate)
     cityWallFaces:[2,4,8,10]},
   recruitQ:{k:.5, max:6, walk:1.9, drive:2.5, rise:3.2, lift:3.2, float:1, door:.6, exitSpeed:.9, syIn:2.66, sailK:.42},
+  // (27.34, Andrew) the Motor Pool and Artillery Foundry are garages: what they make drives out of their door. z = the door's distance in
+  // front of the building's centre (m, x.78 in a Town's compact slots), in = how far inside it starts, out = how far out it drives
+  garage:{motorpool:{z:1.58, in:1.45, out:4.4}, foundry:{z:1.79, in:1.6, out:4.8}},
   production:{fieldPerFacility:2, jitterMin:.9, jitterSpread:.2, afterBuild:.5, afterCapture:.7, zoneAfterCapture:.6, planeReady:2},
   // ---------------- combat ----------------
   // ---------------- movement physics (23.25) ----------------
@@ -3152,6 +3155,8 @@ function createGame(opts){
     ];
     return [];
   }
+  // (27.33) the build hatches: every military-building slot of a base, in world metres, facing as its building would
+  G.milSlots=z=>baseMilSlots(z).map(s=>{const pt=wallWorld(z,s.a,s.b);return {x:pt.x,z:pt.z,ang:(z.gate||0)+(s.angOff||0),compact:!!s.compact,type:s.type};});
   function findInnerMilSpot(z,type){
     const slots=baseMilSlots(z);if(!slots.length)return null;
     const ordered=slots.filter(s=>s.type===type).concat(slots.filter(s=>s.type!==type));
@@ -3501,7 +3506,7 @@ function createGame(opts){
           const inBasin=W.port&&((a<W.coveHead+1.2&&Math.abs(b-W.coveB)<W.coveR+1.2)||(a<7.0&&Math.abs(b-W.coveB)<4.5));
           const inner=oct?od<W.ap-W.inner:poly?od<W.ap-(fat?W.fat.in:W.inner):(a>W.back+W.inner&&a<W.front-W.inner&&b>-hL+W.inner&&b<hR-W.inner),lane=Math.abs(b-(W.gateB||0))<W.gateHalf&&a>0;
           const blocked=!inBasin&&((!inner&&!lane)||(inner&&(W.blocks.some(q=>a>q[0]&&a<q[1]&&b>q[2]&&b<q[3])||(W.towers&&W.towers.some(t=>Math.abs(a-t[0])<.9&&Math.abs(b-t[1])<.9)))));
-          const pitB=inner&&z.type==='fortress'&&FORT_LAYOUT.v2&&FORT_LAYOUT.pits.some(q=>Math.hypot(a-q[0]*FORT_LAYOUT.k,b-q[1]*FORT_LAYOUT.k)<BALANCE.manning.battery.pitR);   // (v25.59, Keegan) the gun pits are solid: troops path round them
+          const pitB=inner&&z.type==='fortress'&&FORT_LAYOUT.v2&&FORT_LAYOUT.pits.some(q=>Math.hypot(a-q[0]*FORT_LAYOUT.k,b-q[1]*FORT_LAYOUT.k)<BALANCE.manning.battery.solidR);   // (v25.59, Keegan) the gun pits are solid: troops path round them ((27.33) only the gun's own platform, now the revetments are gone)
           if(blocked||pitB){pass[k]=0;wallCell[k]=1;continue;}
           if(cellZone[k])continue;
           cellZone[k]=z.id+1;z.wallCells.push(k);if(inner&&!lane&&!inBasin&&pass[k]&&!(W.yardR&&Math.hypot(a,b)>W.yardR))z.yard.push(k);}
@@ -6421,6 +6426,10 @@ function createGame(opts){
       if(d&&d.portSy){const L=Math.hypot(w.x-d.x,w.z-d.z)||1,k=Math.min(.9,R.syIn/L),fx=d.x+(w.x-d.x)*k,fz=d.z+(w.z-d.z)*k;   // (27.24, Andrew) built in the Shipyard's slip: it sails out to the basin
         return {kind:'sail',fx,fz,tx:w.x,tz:w.z,T:R.door+Math.hypot(w.x-fx,w.z-fz)/Math.max(1.5,def.speed*R.sailK),pi:d.i};}
       return {kind:'float',fx:w.x,fz:w.z,tx:w.x,tz:w.z,T:R.float,pi:d?d.i:-1};}
+    {const GA=bp&&bp.fac&&!bp.gone&&!def.air&&BALANCE.garage[bp.fac.type];   // (27.34) out of the garage that made it
+      if(GA){const k=bp.compact?.78:1,ux=-Math.cos(bp.ang),uz=-Math.sin(bp.ang),lx=-uz,lz=ux,o=(rnd()-.5)*1.8,din=(GA.z-GA.in)*k,dout=GA.z*k+GA.out;
+        const fx=bp.x+ux*din,fz=bp.z+uz*din,t=snapPassable(bp.x+ux*dout+lx*o,bp.z+uz*dout+lz*o,pass),dist=Math.hypot(t.x-fx,t.z-fz);
+        return {kind:ground,fx,fz,tx:t.x,tz:t.z,T:R.door+dist/Math.max(2,def.speed*R.exitSpeed),pi:bp.i};}}
     if(z.type==='fortress'){
       if(def.air){const c=fortW(z,FL.pad.x,FL.pad.z);return {kind:'rise',fx:c.x,fz:c.z,tx:c.x,tz:c.z,T:R.rise,pi:-4};}
       const a=fortW(z,FL.bay.x,0),o=(rnd()-.5)*2.4,b=gar?fortW(z,FL.courtX+rnd()*2,(rnd()<.5?-1:1)*(2.4+rnd()*1.2)):fortW(z,FL.gateOut,o);

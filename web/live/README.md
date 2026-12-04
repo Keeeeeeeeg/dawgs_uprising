@@ -6,7 +6,7 @@ laid out exactly as published: `index.html`, `js/`, `data/`, `tex/`, `env/`, `md
 paths like `sfx/w_rifle1.mp3` to `/_blob/<id>`).
 Images, audio, `_blob/` and the big generated data files (`data/*.js`, `tex/**/*.js`, `mdl/**/*.json` ...) are stored in Git LFS.
 
-**Current copy: 27.28 "Shipyard Walkways"** (artifact version 1796143752-3932, updated 2026-12-01): 461 published files + 232 store
+**Current copy: 27.34 "Garages"** (artifact version 1796323429-5a7f, updated 2026-12-03): 472 published files + 232 store
 files, about 200 MB. `VERSION` holds the version number.
 
 ## Run it locally

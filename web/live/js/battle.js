@@ -4416,7 +4416,8 @@ function startEmerge(u,z){const e=u.emerge;if(!e)return;
   if(e.k==='walk'||e.k==='drive'){let b;
     if(e.pi===-2){if(z.wall){const d0=G.wallWorld(z,z.wall.keepDoor+.06*G.HQ_LAYOUT.k,0);b={w:2.3,h:1.75,x:0,z:0,y:0};A.g.position.set(d0.x,z.y,d0.z);A.g.scale.set(G.HQ_LAYOUT.k,G.WALL_KY,G.HQ_LAYOUT.k);A.g.rotation.y=HALF-(z.gate||0);}
       else{b={w:2,h:2.2,x:0,z:2.22,y:0};A.g.position.set(z.x,z.y,z.z);}}   // the HQ keep's great door
-    else{const p=G.plotOf(z,e.pi),fc=p&&p.fac;b=fc&&BAY[fc.type];if(!b)return;A.g.position.set(p.x,p.y,p.z);A.g.rotation.y=-p.ang-HALF;A.g.scale.setScalar(STRUCT_SCALE);}
+    else{const p=G.plotOf(z,e.pi),fc=p&&p.fac;if(fc&&gkHas(fc.type)){GK_DOOR.set(p,G.time+e.T*.75+.5);return;}   // (27.34) a garage opens its own door
+      b=fc&&BAY[fc.type];if(!b)return;A.g.position.set(p.x,p.y,p.z);A.g.rotation.y=-p.ang-HALF;A.g.scale.setScalar(STRUCT_SCALE);}
     const lit=add(A.g,new THREE.PlaneGeometry(b.w,b.h),BAYLIT.clone(),b.x,b.y+b.h/2,b.z+.01);lit.castShadow=false;
     const top=new THREE.Group();top.position.set(b.x,b.y+b.h,b.z+.05);A.g.add(top);const sh=add(top,B(b.w+.08,b.h,.06),SHUT,0,-b.h/2,0);
     for(let k=1;k<5;k++)add(sh,B(b.w+.1,.03,.08),M.concDark,0,-b.h/2+k*b.h/5,0);
@@ -4438,6 +4439,55 @@ function fortDoorsTick(dt){for(const id in FORT_DOORS){const D=FORT_DOORS[id],z=
     if(k==='bay'){D.bay.scale.y=Math.max(.04,1-o);}
     else{D.leafA.position.x=-1.42*o;D.leafB.position.x=1.42*o;D.leafA.position.y=D.leafB.position.y=-.05*o;   // (v25.7) the square blast hatch: two leaves slide apart into the frame
       if(o>0&&want&&Math.random()<dt*10){const w=G.fortW(z,G.FORT_LAYOUT.pad.x+(Math.random()-.5)*2,G.FORT_LAYOUT.pad.z+(Math.random()-.5)*2);fx(w.x,z.y+.5,w.z,0xe9ecee,1+Math.random()*.8,.9,false);}}}}}
+// ---- (27.33, Andrew) BUILD HATCHES: the Fortress landing pad's blast hatch, laid into the ground over each of a base's military
+// building slots (G.milSlots: HQs, Fortresses, Airbases, Ports and Towns). Buy a building there (the base's Build tab) and the
+// leaves slide apart into the frame, then the building rises out of the shaft on its lift as it is built (lamps flashing, dust
+// kicking up) and stands on the lift once finished; lose it and the lift sinks and the leaves close over the shaft again.
+// The leaves are the pad's own (WALLED fortHatchA/B, 2.96 model units square) stretched to the opening, BH.W m across the building
+// by BH.D m deep (x.78 at a Town's compact slots: room for the widest, a Barracks, 5.7 x 3.8 m). Each hatch is one frame mesh (frame,
+// hazard band, deck, corner lamps) and two leaves; its shaft, lift and flashing lamps are made the first time it is used.
+const BH={W:6.3,D:4.9,dy:.08,open:1.2,close:1.8,list:[],init:false,geo:{},   // dy: the frame sits just over a base's paving (INF.lift)
+  frameMat:new THREE.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),
+  liftMat:new THREE.MeshLambertMaterial({color:0x6c6f68}),holeMat:new THREE.MeshBasicMaterial({color:0x07080a,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),blinkMat:new THREE.MeshBasicMaterial({color:0xffb020})};
+function bhGeo(W,D){const key=W.toFixed(2)+'|'+D.toFixed(2);if(BH.geo[key])return BH.geo[key];const r=W/2.96,q=D/2.96,m=Math.min(r,q),C=hexC;   // proportions of the Fortress pad (model units x r across, x q deep)
+  const frame=merge([part(B(3.4*r,.03,3.4*q),C(0x9a9d9f),0,.015,0),part(B(3.2*r,.006,3.2*q),C(0xcfa84a),0,.033,0),part(B(3.0*r,.006,3.0*q),C(0x55585a),0,.039,0),   // layered like the pad, each a few mm over the last
+    ...[[-1,-1],[1,-1],[-1,1],[1,1]].map(([a,b])=>part(B(.2*m,.08,.2*m),C(0xe8a61c),a*(1.7*r-.1*m),.06,b*(1.7*q-.1*m)))]);
+  const blink=merge([[-1,-1],[1,-1],[-1,1],[1,1]].map(([a,b])=>part(B(.21*m,.09,.21*m),C(0xffffff),a*(1.7*r-.1*m),.06,b*(1.7*q-.1*m))));
+  const lift=new THREE.BoxGeometry(2.9*r,.6,2.9*q).translate(0,-.3,0);   // top at y 0
+  const hole=new THREE.PlaneGeometry(2.98*r,2.98*q).rotateX(-HALF).translate(0,.046,0);   // the open shaft
+  return BH.geo[key]={frame,blink,lift,hole};}
+function bhInit(){BH.init=true;if(!G.milSlots||!WALLED.fortHatchA)return;
+  BH.leafMat=WMAT.body.clone();BH.leafMat.polygonOffset=true;BH.leafMat.polygonOffsetFactor=-1;BH.leafMat.polygonOffsetUnits=-2;BH.leafMat.color.setScalar(1.5);   // as pale as the pad's own leaves read in the courtyard
+  for(const z of G.zones){if(z.farm||!z.wall)continue;
+    for(const s of G.milSlots(z)){const k=s.compact?.78:1,W=BH.W*k,D=BH.D*k,gs=bhGeo(W,D),g=new THREE.Group();g.position.set(s.x,z.y+BH.dy,s.z);g.rotation.y=-s.ang-HALF;
+      const fm=new THREE.Mesh(gs.frame,BH.frameMat);fm.receiveShadow=true;fm.renderOrder=-1;g.add(fm);
+      const leaf=(part,sx)=>{const lg=new THREE.Group();lg.scale.set(W/2.96,4,D/2.96);lg.position.y=-.06;g.add(lg);   // as thick as the pad's (its ribs clear the plate)
+        const q=new THREE.Group();q.position.z=7.35;lg.add(q);wput(q,part);
+        q.traverse(o=>{if(o.isMesh){o.castShadow=false;o.material=BH.leafMat;}});lg.userData.sx=sx;return lg;};
+      const H={z,x:s.x,zz:s.z,W,D,g,la:leaf('fortHatchA',-1),lb:leaf('fortHatchB',1),o:0,k:0,ly:null,lift:null,blink:null,hole:null};
+      const p=bhPlot(H);if(p&&p.fac&&p.fac.state!=='building'){H.o=1;H.k=1;}bhPose(H);
+      scene.add(g);BH.list.push(H);}}}
+function bhPlot(H){for(const p of H.z.plots)if(p.inBase&&!p.gone&&Math.abs(p.x-H.x)<1.2&&Math.abs(p.z-H.zz)<1.2)return p;return null;}
+function bhAt(z,p){if(!BH.init)bhInit();for(const H of BH.list)if(H.z===z&&Math.abs(p.x-H.x)<1.2&&Math.abs(p.z-H.zz)<1.2)return H;return null;}
+function bhPose(H){const o=H.o,e=o<.5?2*o*o:1-Math.pow(-2*o+2,2)/2;   // each leaf runs back into its side of the frame, pinned at its outer edge
+  for(const lg of [H.la,H.lb]){lg.scale.x=H.W/2.96*Math.max(.02,1-e);lg.position.x=lg.userData.sx*H.W*.5*e;lg.visible=o<.985;}}
+function bhTick(dt){if(!BH.init)bhInit();if(!BH.list.length)return;const t=performance.now()/1000,PV=plotVis;let flash=false;
+  for(const H of BH.list){const z=H.z,p=bhPlot(H),f=p&&p.fac,bld=!!(f&&f.state==='building'),want=p&&f?1:0,o0=H.o;
+    if(dt>0&&want!==H.o)H.o=want>H.o?Math.min(1,H.o+dt/BH.open):Math.max(0,H.o-dt/BH.close);
+    const v=p&&PV[z.id]&&PV[z.id][p.i],m=v&&(v.scaf||v.fac);
+    // the lift (and the building on it): held down the shaft until the leaves are open, then up with the work done
+    const kT=!f?0:bld?(H.o<1?0:Math.max(0,Math.min(1,f.t/f.T))):1;H.k=dt>0?(kT>H.k?Math.min(kT,H.k+dt*.6):kT):kT;
+    let top=null;
+    if(m&&m.userData.rise){const R=m.userData.rise;if(R.drop==null){const bb=new THREE.Box3().setFromObject(m);R.drop=Math.max(2,bb.max.y-m.position.y)+.5;}
+      const ke=H.k>.9?.9+(1-Math.pow(1-(H.k-.9)/.1,2))*.1:H.k;m.position.y=R.y-R.drop*(1-ke);top=m.position.y-z.y-BH.dy;   // steady, easing onto its stops
+      if(dt>0&&H.o>=1&&H.k<1&&Math.random()<dt*7&&fxNear(H.x,H.zz)){const a=Math.random()*Math.PI*2,rr=(H.W+H.D)*.27;fx(H.x+Math.cos(a)*rr,z.y+.3,H.zz+Math.sin(a)*rr,0xd9d5ca,.9+Math.random()*.8,.9,false);}}
+    else if(p&&f&&m)top=m.position.y-z.y-BH.dy;
+    if(top!=null||H.lift){if(!H.lift){H.lift=new THREE.Mesh(bhGeo(H.W,H.D).lift,BH.liftMat);H.lift.receiveShadow=true;H.g.add(H.lift);}
+      const tgt=top!=null&&H.o>.2?Math.min(top,.5):-3.2;H.ly=H.ly==null?tgt:(top!=null&&H.o>.2?tgt:Math.max(tgt,H.ly-dt*1.6));H.lift.position.y=H.ly;H.lift.visible=H.ly>-3.1&&H.o>.02;}
+    if(H.o>0&&!H.hole){H.hole=new THREE.Mesh(bhGeo(H.W,H.D).hole,BH.holeMat);H.g.add(H.hole);}if(H.hole)H.hole.visible=H.o>0&&(H.ly==null||H.ly<-.06);
+    const act=bld||(H.o!==o0);if(act&&!H.blink){H.blink=new THREE.Mesh(bhGeo(H.W,H.D).blink,BH.blinkMat);H.g.add(H.blink);}if(H.blink)H.blink.visible=act;flash=flash||act;
+    if(H.o!==o0)bhPose(H);}
+  if(flash)BH.blinkMat.color.setHex((t*3.2|0)%2?0xffd040:0x3a2a08);}
 function updateEmerges(){for(const id in HATCHES){const H=HATCHES[id];H.o=0;H.lift=null;}
   for(let i=emerges.length-1;i>=0;i--){const A=emerges[i],t=G.time-A.t0,T=A.T,u=A.u;
     if(A.H){const H=A.H,up=A.k==='rise'?.42:.55,op=Math.min(1,t/.6),cl=t>T*up+.5?Math.min(1,(t-T*up-.5)/.6):0,o=op*(1-cl);H.o=Math.max(H.o,o);H.lift=Math.max(H.lift||0,Math.min(1,t/(T*up)));
@@ -9110,7 +9160,7 @@ function groundAt(sx,sy,exact){
 }
 const pv=new THREE.Vector3();
 function proj(x,y,z){pv.set(x,y,z).project(camera);return {x:(pv.x+1)/2*VW,y:(1-pv.y)/2*VH,ok:pv.z<1&&pv.z>-1};}
-if(window.__dawgsTest){window.__proj=(x,y,z)=>proj(x,y,z);window.__bodies=()=>bodies;window.__setSpeed=v=>setSpeed(v);window.__shown=u=>shown(u);window.__sel=()=>selected;window.__ME=()=>ME;window.__issueAt=(x,y,f,sh)=>issueAt(x,y,f,sh);window.__R={renderer,scene,meshes,camera};window.__bodies=()=>bodies;}   // (v26.35) test hooks ((v26.52) __bodies: the fallen, for the death checks)
+if(window.__dawgsTest){window.__proj=(x,y,z)=>proj(x,y,z);window.__bodies=()=>bodies;window.__setSpeed=v=>setSpeed(v);window.__shown=u=>shown(u);window.__sel=()=>selected;window.__ME=()=>ME;window.__issueAt=(x,y,f,sh)=>issueAt(x,y,f,sh);window.__R={renderer,scene,meshes,camera};window.__cam=cam;window.__plotVis=()=>plotVis;window.__BH=BH;window.__bodies=()=>bodies;}   // (v26.35) test hooks ((v26.52) __bodies: the fallen, for the death checks)
 
 // ---------- (v26.18) STRATEGIC ZOOM ICONS ((v26.74) silhouettes, Andrew's pick: the icon is the shape of the unit's class in its army's
 // colour with one dark edge round it: a squad's three heads, a tank, a gun raised for artillery, twin barrels at the sky for
@@ -10912,6 +10962,41 @@ function ecoMesh(g,type,level,tm){
     for(const [x,z] of [[-1.7,1.0],[1.9,-1.6]])add(g,B(.5,.35,.4),LWM.steel,x,.38,z);
     for(const z of [-1.6,-.4])add(g,B(.06,.06,.06),LWM.lampW,-.38,1.2,z);return;}
 }
+// ---- (27.34, Andrew) GARAGES: the Motor Pool and the Artillery Foundry, modelled and baked in Blender from Andrew's picks of the concepts
+// (blender/veh2/garages: gklib.py, mp.py, af.py). window.GARAGE_KIT[type] = {tex, texv, parts {body, shutter | doorL, doorR}, pivots,
+// rig {door {x,z,w,h,y}, stack, beacon}}: SHIPYARD_HQ-style parts (int16 mm positions, uint16 uv, int8 normals) in true metres, front
+// = +z; colour, normal and mask maps (R army colour, G glow). The vehicles they make drive out of the garage (sim exitSpot,
+// BALANCE.garage); its door rolls up / swings open while one comes out (GK_DOOR, set in startEmerge).
+const GK_G={},GK_T={},GK_DOOR=new Map();
+const gkHas=t=>!!(window.GARAGE_KIT&&window.GARAGE_KIT[t]&&window.GARAGE_KIT[t].parts&&window.GARAGE_KIT[t].parts.body);
+function gkTex(type,k){const K=window.GARAGE_KIT[type],n=K.tex+'_'+k+(k==='m'?'.png':'.jpg');if(GK_T[n])return GK_T[n];const t=new THREE.Texture();t.anisotropy=Math.min(8,ANISO);
+  const im=new Image();im.onload=()=>{t.image=im;t.needsUpdate=true;};im.src='tex/bld/'+n+(K.texv&&K.texv[k]?'?v='+K.texv[k]:'');return GK_T[n]=t;}
+if(window.GARAGE_KIT)for(const t in window.GARAGE_KIT)for(const k of ['c','n','m'])gkTex(t,k);   // start loading the maps with the battle (the building cards render them early)
+function gkGeo(type,part){const key=type+'|'+part;if(GK_G[key])return GK_G[key];const d=window.GARAGE_KIT[type].parts[part],b=atob(d.p),uv=atob(d.uv),nm=atob(d.nm),n=b.length/6,P=new Float32Array(n*3),U=new Float32Array(n*2),N=new Float32Array(n*3);
+  const i16=(q,j)=>((q.charCodeAt(j*2+1)<<8|q.charCodeAt(j*2))<<16>>16),u16=(q,j)=>q.charCodeAt(j*2+1)<<8|q.charCodeAt(j*2);
+  for(let i=0;i<n;i++){for(let c=0;c<3;c++){P[i*3+c]=i16(b,i*3+c)/1000;N[i*3+c]=(nm.charCodeAt(i*3+c)<<24>>24)/127;}U[i*2]=u16(uv,i*2)/65535;U[i*2+1]=u16(uv,i*2+1)/65535;}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('uv',new THREE.BufferAttribute(U,2));g.computeBoundingSphere();return GK_G[key]=g;}
+function gkMat(type,tc){const m=new THREE.MeshPhongMaterial({map:gkTex(type,'c'),normalMap:gkTex(type,'n'),shininess:14,specular:new THREE.Color(0x1c1e1e)});m.color.setScalar(1.3);
+  const mk=gkTex(type,'m');m.onBeforeCompile=sh=>{sh.uniforms.tMask={value:mk};sh.uniforms.uTeam={value:tc};
+    sh.fragmentShader='uniform sampler2D tMask;\nuniform vec3 uTeam;\n'+sh.fragmentShader
+      .replace('#include <map_fragment>','#include <map_fragment>\n  vec3 mkk=texture2D(tMask,vUv).rgb;float lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(diffuseColor.rgb,uTeam*(.35+lum*1.6),mkk.r);')
+      .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n  totalEmissiveRadiance+=mkk.g*(diffuseColor.rgb*1.5+.06);');};
+  m.customProgramCacheKey=()=>'gkit';return m;}
+function gkBuild(g,type,level,tm){const K=window.GARAGE_KIT[type],R=K.rig||{},q=new THREE.Group();q.scale.set(1/PLOT_SCALE,1/(PLOT_SCALE*STRUCT_KY),1/PLOT_SCALE);g.add(q);
+  const mat=gkMat(type,tm.color),mk=part=>{const m=new THREE.Mesh(gkGeo(type,part),mat);m.castShadow=m.receiveShadow=true;return m;};
+  q.add(mk('body'));const mov={};
+  for(const pn in K.parts){if(pn==='body')continue;const pv=(K.pivots&&K.pivots[pn])||[0,0,0],h=new THREE.Group();h.position.set(pv[0],pv[1],pv[2]);const m=mk(pn);m.userData.dynamic=true;h.add(m);h.userData.dynamic=true;q.add(h);mov[pn]=h;}
+  if(R.stack){const st=new THREE.Object3D();st.position.set(R.stack[0],R.stack[1],R.stack[2]);q.add(st);   // the furnace stack smokes
+    st.userData.anim=(o,t,dt)=>{if(!dt||Math.random()>dt*2.2)return;o.getWorldPosition(_fv);if(fxNear(_fv.x,_fv.z))fx(_fv.x+(Math.random()-.5)*.3,_fv.y+.15,_fv.z+(Math.random()-.5)*.3,Math.random()<.5?0x6e6a63:0x8a857b,.9+Math.random()*.5,2.8,false);};}
+  if(R.beacon)blinker(q,AMBER_LAMP,[R.beacon],1.1);
+  if(level>1&&R.door){const d=R.door;blinker(q,AMBER_LAMP,[[-d.w/2-.3,d.y+d.h+.12,d.z+.12],[d.w/2+.3,d.y+d.h+.12,d.z+.12]],1.1,.5);}   // upgraded: warning lamps flank the door
+  q.userData.gk={mov,o:0,v:0};q.userData.anim=(o,t,dt)=>gkAnim(o,dt);}
+function gkAnim(o,dt){const S=o.userData.gk,p=o.userData.plot,until=p?GK_DOOR.get(p):null,want=until!=null&&until>G.time?1:0;
+  if(until!=null&&!want)GK_DOOR.delete(p);
+  const o0=S.o;if(want!==S.o)S.o=want>S.o?Math.min(1,S.o+dt/.55):Math.max(0,S.o-dt/.85);if(S.o===o0&&S.v)return;S.v=1;
+  const e=S.o<.5?2*S.o*S.o:1-Math.pow(-2*S.o+2,2)/2,M=S.mov;
+  if(M.shutter)M.shutter.scale.y=Math.max(.05,1-e);   // the roll-up door winds up into the visor
+  if(M.doorL)M.doorL.rotation.y=-1.75*e;if(M.doorR)M.doorR.rotation.y=1.75*e;}   // the hangar doors swing out
 // ---- military buildings in the plated base style (front = local +z, where units roll out: see BAY). Moving parts run through facAnims.
 const AMBER_LAMP=new THREE.MeshBasicMaterial({color:0xffa31a});
 function blinker(g,m,pts,rate,ph){const L=new THREE.Group();g.add(L);for(const [x,y,z] of pts)add(L,B(.14,.14,.14),m,x,y,z);dynAll(L);
@@ -10920,6 +11005,7 @@ function sparkAt(obj,rate,dt,n){if(!dt||Math.random()>dt*rate)return;obj.getWorl
   for(let i=0;i<(n||2);i++)fx(_fv.x+(Math.random()-.5)*.3,_fv.y+Math.random()*.2,_fv.z+(Math.random()-.5)*.3,Math.random()<.6?0xffd27a:0xfff4d0,.1+Math.random()*.08,.22+Math.random()*.2,true);}
 function smokeAt(obj,rate,dt){if(!dt||Math.random()>dt*rate)return;obj.getWorldPosition(_fv);if(fxNear(_fv.x,_fv.z))fx(_fv.x+(Math.random()-.5)*.5,_fv.y+.2,_fv.z,0x8c877c,.7,2.4,false);}
 function milMesh(g,type,level,tm){
+  if((type==='motorpool'||type==='foundry')&&gkHas(type)){gkBuild(g,type,level,tm);return;}   // (27.34) the baked garages
   if(type==='barracks'){   // Blender: a vaulted barracks hall with gable trusses and a control tower over the entrance (level 2: a turning comms dish)
     const k=1/PLOT_SCALE,ky=1/(PLOT_SCALE*STRUCT_KY),geo=n=>_infG[n+'@b']||(_infG[n+'@b']=INF_G(n).clone().translate(0,-FND_H,0).scale(k,ky,k));
     const m=new THREE.Mesh(geo('brk'),INF_MAT);m.castShadow=m.receiveShadow=true;g.add(m);const t=new THREE.Mesh(geo('brkT'),tm);t.castShadow=true;g.add(t);
@@ -11144,6 +11230,9 @@ function refreshPlotVis(z,p){
     if(pkit){const ang=p.water?Math.atan2(p.water.x-p.x,p.water.z-p.z):(-p.ang-HALF),py=Math.max(.15,p.y);m.position.set(p.x,py,p.z);m.rotation.y=ang;m.scale.set(.95,.95,.95);if(m.userData.sySetZone)m.userData.sySetZone(z);setWaterSy(m,py);v.plate.visible=false;}
     else{m.position.set(p.x,baseY,p.z);m.rotation.y=-p.ang-HALF;m.scale.set(sc,sc*STRUCT_KY,sc);}
     m.traverse(o=>{if(o.userData.syFxSprite||o.userData.syFxMesh){o.visible=false;return;}if(o.isMesh){o.material=FM.queued;o.castShadow=false;o.receiveShadow=false;}});scene.add(m);v.scaf=m;return;}
+  if(f.state==='building'&&p.inBase&&bhAt(z,p)){   // (27.33) bought into a build hatch: the building itself rises out of the shaft as it is built (bhTick)
+    const m=facMesh(f.type,1,zoneVis[z.id].beaconMat);m.position.set(p.x,baseY-12,p.z);m.rotation.y=-p.ang-HALF;m.scale.set(sc,sc*STRUCT_KY,sc);m.userData.rise={y:baseY};
+    scene.add(m);v.scaf=m;return;}
   if(f.state==='building'){
     const s=new THREE.Group();s.position.set(p.x,baseY,p.z);s.scale.setScalar(sc);
     const box=B(3.8,3,3.8),gh=new THREE.Mesh(box,FM.ghost);gh.position.y=1.5;s.add(gh);
@@ -12997,7 +13086,7 @@ function frameStep(now){
   if(ASAVE&&!NET){if(!ASAVE.on&&!RESUME)ASAVE.on=true;   // (from the first frame: orders given while the battle is built are given again by building it)
     if(ASAVE.on&&!G.over&&performance.now()-ASAVE.t>AUTOSAVE_MS)autosave(false);}
   updateCam(dt);
-  syncScene(dt);updateLaunches(dt);updateFlights();updateEmerges();updateGates(planning?0:dt);fortDoorsTick(planning?0:dt);updateAuras(performance.now()/1000);upgradeFX(planning?0:dt);updateFX(dt);updateMushrooms(dt);updateDebris(dt);updateMarkers(dt);updateBeacons(dt);spinDishes(planning?0:dt);
+  syncScene(dt);updateLaunches(dt);updateFlights();updateEmerges();updateGates(planning?0:dt);fortDoorsTick(planning?0:dt);bhTick(planning?0:dt);updateAuras(performance.now()/1000);upgradeFX(planning?0:dt);updateFX(dt);updateMushrooms(dt);updateDebris(dt);updateMarkers(dt);updateBeacons(dt);spinDishes(planning?0:dt);
   if(placing)updatePlacing();else if(!roverZone)buildRing.visible=false;
   {const tN=performance.now()/1000;hangarDoorsTick(tN);rigsTick(tN,tN-(window.__rigT||tN));window.__rigT=tN;liftsTick(tN);if(window.__fireTick)__fireTick(Math.min(.1,tN-(window.__ctT||tN)));setpTick(Math.min(.1,tN-(window.__ctT||tN)));if(window.__jetTick)__jetTick(Math.min(.1,tN-(window.__ctT||tN)),tN);courtTick(tN,Math.min(.1,tN-(window.__ctT||tN)));window.__ctT=tN;}
   updateFortRing();updateRadarRing();updateTowerRing();updateAreaRing(dt);updateMslRing();

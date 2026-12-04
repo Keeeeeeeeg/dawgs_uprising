@@ -1,4 +1,4 @@
-# Dawgs Uprising: handoff for a new Claude chat (started 2026-11-28; updated 2026-12-01, after 27.28)
+# Dawgs Uprising: handoff for a new Claude chat (started 2026-11-28; updated 2026-12-03, after 27.34)
 
 Written by Claude during long sessions with Andrew. Read this first, then work from the live artifact and this folder.
 The "Recent versions" list below is the history; the sections before it are what a new chat needs to work.
@@ -6,8 +6,8 @@ The "Recent versions" list below is the history; the sections before it are what
 ## Where things are
 - **The live game**: the shared claude.ai artifact https://claude.ai/code/artifact/f19e611d-226f-4d81-b847-d27ca14a589b
   (short link claude.ai/artifact/WqVeoPojxcumQAcHMH8c82). Shared with the org; others (Keegan, Chris, other Claude
-  sessions) also publish to it. Live version at last update: **27.28 "Shipyard Walkways"** (artifact version id 1796143752-3932),
-  461 published files + 232 upload-store files (Chris added the Ring Farm models/textures to the store in 27.26).
+  sessions) also publish to it. Live version at last update: **27.34 "Garages"** (artifact version id 1796323429-5a7f),
+  472 published files + 232 upload-store files (Chris added the Ring Farm models/textures to the store in 27.26).
 - **The repo**: `Keeeeeeeeg/dawgs_uprising` (Keegan's, public), Andrew's clone at `C:\Users\andre\Documents\GitHub\dawgs_uprising`.
   `web\live\` holds a full copy of the published game (+ `_blob\` = the upload store), kept current after every publish (rule
   below); older code snapshots like `web\26.79\` are history. Blender sources are in `blender\veh2\`.
@@ -381,6 +381,62 @@ see-through holes fixed · 26.79 Construction Rover rebuilt · 26.80 Medium AA (
   recoloured when the port changes hands), the placeholder hull never shown, glow/sparks only while busy.
   Checks: quick test PASS; tests/sgtest.js (NR=1, Great Clench): all four walled ports have the gate at b 42, lane cells open, the old
   gate cell blocked, the gate unit there, the street from the gate and a country road within .6 m of it, no errors.
+
+· 27.32 Bases and Bridges (build2732.py): GitHub main 6eb71f3 web/live published. Since 27.28 (= commit cb8216d "pube", which matched the
+  artifact byte for byte) web/live changed in 9 files only: index.html, js/battle.js, sim.js, menus.js, editor.js, new data/shipyard-data.js
+  and tex/bld/shipyard_c.jpg/_m.png/_n.jpg (published files 461 -> 465). Commits: Andrew's more/updates/more (Dec 1: the baked Shipyard
+  SHIPYARD_HQ with welding arms, arcs, sparks, stacks; road grades, embankments, edge lines), Keegan's 27.29-27.31 (versioned), then
+  Andrew's update/more5/moo/gravity (unversioned: base Build/Train tabs, rovers per base, armoured health bars, Base Intel card, bigger
+  HQs/Fortresses, Ports as their own base type, road and bridge rebuild, Twin Valleys layout, Port yard relaid). One 27.32 changelog entry
+  covers the unversioned ones. Their index.html ?v= stamps were stale: --stamp fixed them.
+  How: sparse partial clone of the repo (git clone --filter=blob:none --no-checkout; sparse-checkout web/live); git lfs pull was far
+  too slow through the proxy, so patches/lfsget.py fetches LFS files from media.githubusercontent.com and checks each sha256 against
+  its pointer. Checks: quick test PASS (22 unit types: the rover is no longer recruitable); tests/mapsmoke.js boots Twin Valleys,
+  Isthmus, Four Crowns and Hexfall without drawing: no errors (Ports 2 / 4 / 12 / 18).
+  Note: 27.30's changelog (Keegan) names other games ("Halo Wars-style", "Helldivers 2-style") in player-facing text.
+· 27.33 Build Hatches (patches\fortpits_remove.py + the battle.js/sim.js edits below; 5 files: index.html, js/battle.js, sim.js,
+  menus.js, data/battle-data.js). Andrew, from two Fortress screenshots: "remove the barricades inside the fortresses" and "add these
+  hatches [the landing pad's blast hatch] that will open and slowly raise up military buildings that are constructed at a base. Place
+  these building hatches at any base where additional military building can be built".
+  (1) The two gun-pit revetments were part of the Fortress model: fortpits_remove.py drops them from WALLED.fort in battle-data.js
+  (triangles grouped by shared vertices; 35 groups / 948 triangles within 2.8 model units of FORT_LAYOUT.pits: walls, rims, deck,
+  ammo crates, lamps, floor stripes; the landing pad's corner lamps stay). The Blender source (fort2.blend) still has them. The
+  Artillery Battery still uses the two pit spots; sim.js path blocking there is now BALANCE.manning.battery.solidR 2.8 m (the gun),
+  not pitR 6.9.
+  (2) sim.js: G.milSlots(z) = baseMilSlots(z) in world metres ({x,z,ang,compact,type}). battle.js "BUILD HATCHES" (BH, bhInit,
+  bhTick next to fortDoorsTick in the frame loop, bhGeo, bhPose, bhPlot, bhAt): a hatch at every slot of every walled base (62 on a
+  2-army Isthmus), 6.3 m across x 4.9 m deep (x.78 at a Town's compact slots), frame .08 m over the paving (INF.lift .06). Frame,
+  hazard band, deck and corner lamps are one merged vertex-colour mesh; the leaves are WALLED fortHatchA/B (the pad's own) stretched
+  to the opening, 4x as thick (thinner, their ribs z-fight with the plate), material WMAT.body clone x1.5 colour (reads like the pad).
+  refreshPlotVis: an inBase plot in state 'building' with a hatch draws the real building (userData.rise) instead of the scaffold;
+  bhTick opens the leaves (1.2 s; they shrink into their frame side), then raises building + lift (a .6 m slab) with f.t/f.T
+  (H.k, at most .6/s, easing over the last 10%), flashing corner lamps and dust; finished, it stands on the lift; when the plot goes,
+  the lift sinks and the leaves close (1.8 s). Upgrades keep the scaffold. Test-only hooks added (like __R): window.__cam,
+  __plotVis, __BH. Checks: quick test PASS; tests/mapsmoke.js (4 maps) clean; tests/hatchtest.js (devtest: demolish, buy a Barracks
+  into a Fortress hatch, shots as it rises), tests/hatch_overlap.js (hatch frames vs deploy hatches, pads, pit guns, silos: none overlap).
+· 27.34 Garages (patches\garage_patch.py; Blender kit blender\veh2\garages\). Andrew: Motor Pool and Artillery Foundry as "halo-style"
+  garages the units come out of, built in Blender. Concepts first (blender\veh2\concepts\garages\: concepts.py/conlib.py, 3 directions
+  x 2 buildings rendered in Cycles); Andrew picked A "Bunker Bay" for the Motor Pool and B "Arch Hangar" for the Foundry and sent
+  painted-over versions of them as the target (match their details).
+  The kit (cloud Blender = pip `bpy` 5.3 in a venv; no Blender binary): gklib.py (procedural Cycles materials: triplanar concrete with
+  panel seams and rain streaks, riveted painted/rusty steel, chevron hazard paint, paint with dirt, plain lamps/glass/interior; bevel +
+  bump normals; realize() applies modifiers, deletes ground-facing undersides and triangles buried inside another closed part
+  (cull_hidden: ray parity), ring() for arch ribs), mp.py / af.py (the models, Blender -Y = front, origin = hatch centre, true
+  metres, fit the hatch |x|<=3.05, |y|<=2.35), bake.py (smart-project all parts into one atlas; bake DIFFUSE colour 2048, AO 1024 x24
+  spp, tangent NORMAL 2048 with the Bevel node, EMIT mask 1024 = R army colour / G glow from each material's team/glow props; ~8 min
+  each on 2 CPUs), post.py (AO and bevel-edge wear folded into the colour; _c.jpg q88, _n.jpg q90, _m.png), pack.py
+  (data/garage-data.js window.GARAGE_KIT {motorpool, foundry}: SHIPYARD_HQ-style parts int16 mm / uint16 uv / int8 normals in game
+  axes x, y up, z front; pivots; rig door/stack/beacon; texv = texture fingerprints). Motor Pool 4422 + shutter 432 tris, Foundry
+  3927 + doorL 98 + doorR 142. preview.py renders a model with its procedural materials.
+  Game (battle.js "GARAGES"): milMesh -> gkBuild when GARAGE_KIT has the type (counter-scaled by 1/PLOT_SCALE, 1/(PLOT_SCALE*STRUCT_KY)
+  so the parts are true metres; x.78 at compact slots), gkMat = syHQMat's mask shader, maps preloaded at battle start for the building
+  cards; gkAnim (facAnims): shutter scale.y rolls up / doorL,doorR swing +-1.75 rad while GK_DOOR(plot) > G.time, set in startEmerge
+  for a drive/walk emerge from that plot (until T*.75+.5 s); the Foundry stack smokes; the Motor Pool mast beacon blinks; level 2 adds
+  two blinking lamps by the door. sim.js: BALANCE.garage {motorpool:{z:1.58,in:1.45,out:4.4}, foundry:{z:1.79,in:1.6,out:4.8}};
+  exitSpot: a non-air unit made by a Motor Pool / Foundry plot (bp) leaves through its door (kind drive, pi = plot) instead of the
+  keep / bay / deploy hatch (Keegan's v26.42 rule still holds for every other building). 7 new published files (465 -> 472).
+  Checks: quick test PASS; devtest shots: Foundry doors open with an SPG rolling out; Motor Pool door rolls up; HQ, Fortress and Town
+  (compact) slots; rising from the build hatch. Note: a Town centre's parked forklift prop can overlap the compact Motor Pool.
 
 ## Open items / ideas
 - Crossway's great wall has one gate; offered more gates. Rover boom reads greyish in snowy light (texture is sand).
